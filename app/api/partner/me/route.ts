@@ -28,6 +28,10 @@ export async function PATCH(req: Request): Promise<Response> {
   if (d.logoUrl !== undefined) partner.logoUrl = d.logoUrl;
   if (d.style !== undefined) partner.style = d.style;
   if (d.telegramAutoApprove !== undefined) partner.telegramAutoApprove = d.telegramAutoApprove;
+  if (d.email !== undefined) partner.email = d.email;
+  if (d.phoneCountryCode !== undefined) partner.phoneCountryCode = d.phoneCountryCode;
+  if (d.phoneNumber !== undefined) partner.phoneNumber = d.phoneNumber;
+  if (d.bynixReferralLink !== undefined) partner.bynixReferralLink = d.bynixReferralLink || undefined;
   if (d.primaryColor !== undefined) partner.theme = { primaryColor: d.primaryColor };
 
   let newHash: string | undefined;
@@ -40,6 +44,13 @@ export async function PATCH(req: Request): Promise<Response> {
   }
 
   await partner.save();
+  // Guard against fields being dropped silently (e.g. a stale schema): report it instead of a false "saved".
+  const fresh = await Partner.findById(partner._id).select("email phoneCountryCode phoneNumber bynixReferralLink").lean();
+  const lost = (["email", "phoneCountryCode", "phoneNumber"] as const).filter((k) => d[k] !== undefined && fresh?.[k] !== d[k]);
+  if (lost.length) {
+    console.error("[partner/me] fields not persisted:", lost);
+    return fail(500, "Your details could not be saved. Please try again.");
+  }
   // Password change invalidates every session (including this one): issue a fresh cookie.
   if (newHash) await createPartnerSession({ _id: partner._id, passwordHash: newHash });
 
@@ -49,5 +60,13 @@ export async function PATCH(req: Request): Promise<Response> {
   } catch {
     /* ignore */
   }
-  return json({ ok: true });
+  return json({
+    ok: true,
+    partner: {
+      email: fresh?.email ?? "",
+      phoneCountryCode: fresh?.phoneCountryCode ?? "",
+      phoneNumber: fresh?.phoneNumber ?? "",
+      bynixReferralLink: fresh?.bynixReferralLink ?? "",
+    },
+  });
 }

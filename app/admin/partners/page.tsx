@@ -15,6 +15,7 @@ import { slugify, isReservedSlug } from "@/lib/validation/partner";
 import { getReadableTextColor } from "@/lib/theme-utils";
 import { compactINR, formatINR } from "@/lib/format";
 import { ArrowRight, Check, Copy, ExternalLink, Plus, Shuffle, Trash2, X } from "lucide-react";
+import { PhoneInput } from "@/components/partner/ContactFields";
 
 interface TestimonialInput {
   name: string;
@@ -28,6 +29,13 @@ interface PartnerItem {
   _id: string;
   name: string;
   slug: string;
+  email?: string;
+  phoneCountryCode?: string;
+  phoneNumber?: string;
+  bynixReferralLink?: string;
+  onboarding?: { contact: boolean; telegram: boolean; bynix: string; club: string; clubAccountId: string | null; clubError: string | null; leads: boolean };
+  onboardingDone?: number;
+  telegram?: { channels: number; primary: boolean; sent: number; lastSentAt: string | null };
   telegramLink: string;
   whatsappGroupLink?: string;
   zoomLink?: string;
@@ -69,6 +77,9 @@ export default function PartnersPage() {
   const [slug, setSlug] = useState("");
   const [slugStatus, setSlugStatus] = useState<"idle" | "checking" | "available" | "unavailable">("idle");
   const [slugReason, setSlugReason] = useState("");
+  const [email, setEmail] = useState("");
+  const [phoneCountryCode, setPhoneCountryCode] = useState("+91");
+  const [phoneNumber, setPhoneNumber] = useState("");
   const [telegramLink, setTelegramLink] = useState("");
   const [whatsappLink, setWhatsappLink] = useState("");
   const [zoomLink, setZoomLink] = useState("");
@@ -148,6 +159,9 @@ export default function PartnersPage() {
     setSlug("");
     setSlugStatus("idle");
     setSlugReason("");
+    setEmail("");
+    setPhoneCountryCode("+91");
+    setPhoneNumber("");
     setTelegramLink("");
     setWhatsappLink("");
     setZoomLink("");
@@ -167,6 +181,9 @@ export default function PartnersPage() {
     setSlug(partner.slug);
     setSlugStatus("available");
     setSlugReason("");
+    setEmail(partner.email || "");
+    setPhoneCountryCode(partner.phoneCountryCode || "+91");
+    setPhoneNumber(partner.phoneNumber || "");
     setTelegramLink(partner.telegramLink);
     setWhatsappLink(partner.whatsappGroupLink || "");
     setZoomLink(partner.zoomLink || "");
@@ -313,6 +330,9 @@ export default function PartnersPage() {
         const payload = {
           name: name.trim(),
           slug: slug.toLowerCase().trim(),
+          email: email.trim(),
+          phoneCountryCode,
+          phoneNumber: phoneNumber.trim(),
           telegramLink: telegramLink.trim(),
           whatsappGroupLink: whatsappLink.trim() || undefined,
           zoomLink: zoomLink.trim() || undefined,
@@ -401,6 +421,44 @@ export default function PartnersPage() {
         {partner.name.slice(0, 2).toUpperCase()}
       </div>
     );
+
+  const renderOnboarding = (partner: PartnerItem): ReactNode => {
+    const o = partner.onboarding;
+    if (!o) return null;
+    const chip = (ok: boolean, label: string, title: string, warn = false) => (
+      <span
+        title={title}
+        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+          ok ? "bg-up/15 text-up" : warn ? "bg-[#f2b33d]/15 text-[#c48a14]" : "bg-mute/15 text-mute"
+        }`}
+      >
+        {ok && <Check className="size-3" aria-hidden />}
+        {label}
+      </span>
+    );
+    const t = partner.telegram;
+    return (
+      <div className="space-y-1">
+        <div className="flex flex-wrap gap-1">
+          {chip(o.contact, "Contact", o.contact ? "Phone and email saved" : "Phone / email missing")}
+          {chip(o.telegram, "Channel", o.telegram ? `Landing page channel connected (${t?.channels ?? 0} total)` : "Landing page channel not connected")}
+          {chip(o.bynix === "opened", "Bynix", `Bynix: ${o.bynix.replace("_", " ")}`, o.bynix === "redirected")}
+          {chip(
+            o.club === "opened",
+            "Club",
+            o.club === "opened" ? `Club account opened${o.clubAccountId ? ` (ID ${o.clubAccountId})` : ""}` : o.clubError ? `Club: ${o.clubError}` : `Club: ${o.club.replace("_", " ")}`,
+            o.club === "pending" || o.club === "failed"
+          )}
+          {chip(o.leads, "Leads", o.leads ? "Has leads" : "No leads yet")}
+        </div>
+        {t && t.channels > 0 && (
+          <div className="text-[11px] text-mute">
+            {t.channels} channel{t.channels === 1 ? "" : "s"} · {t.sent} sent{t.lastSentAt ? ` · last ${new Date(t.lastSentAt).toLocaleDateString()}` : ""}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   const renderToggle = (partner: PartnerItem): ReactNode => (
     <button
@@ -600,6 +658,7 @@ export default function PartnersPage() {
                   </a>
                   <span>{new Date(partner.createdAt).toLocaleDateString()}</span>
                 </div>
+                <div className="mt-3">{renderOnboarding(partner)}</div>
 
                 <div className="mt-3 grid grid-cols-3 gap-2 text-center">
                   <div className="rounded-xl bg-bg-alt/50 p-2.5">
@@ -640,6 +699,7 @@ export default function PartnersPage() {
                 <th className="px-4 py-4">Partner</th>
                 <th className="px-4 py-4">Leads</th>
                 <th className="px-4 py-4">Joined</th>
+                <th className="px-4 py-4">Onboarding</th>
                 <th className="px-4 py-4 text-right">Revenue</th>
                 <th className="px-4 py-4 text-right">Share %</th>
                 <th className="px-4 py-4 text-right">Share value</th>
@@ -650,13 +710,13 @@ export default function PartnersPage() {
             <tbody className="divide-y divide-hairline">
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="px-6 py-12 text-center text-sm text-mute">
+                  <td colSpan={9} className="px-6 py-12 text-center text-sm text-mute">
                     Loading partners...
                   </td>
                 </tr>
               ) : partners.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-6 py-12 text-center text-sm text-mute">
+                  <td colSpan={9} className="px-6 py-12 text-center text-sm text-mute">
                     No partners created yet. Click "+ Add New Partner" to launch your first partner!
                   </td>
                 </tr>
@@ -705,6 +765,9 @@ export default function PartnersPage() {
                         <span className="font-bold text-up">{(partner.joinedCount ?? 0).toLocaleString()}</span>
                         <span className="ml-1 text-[11px] text-mute">({conv}%)</span>
                       </td>
+
+                      {/* Onboarding */}
+                      <td className="px-4 py-4">{renderOnboarding(partner)}</td>
 
                       {/* Revenue from this partner's leads */}
                       <td className="px-4 py-4 text-right">
@@ -794,9 +857,30 @@ export default function PartnersPage() {
             </p>
           </div>
 
+          {/* Official contact (used to open the partner's Bynix account) */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label="Official Phone Number" required>
+              <PhoneInput code={phoneCountryCode} number={phoneNumber} onCode={setPhoneCountryCode} onNumber={setPhoneNumber} required />
+            </Field>
+            <Field label="Official Email" required>
+              <Input
+                required
+                type="email"
+                placeholder="partner@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </Field>
+          </div>
+          {editingPartner?.bynixReferralLink && (
+            <p className="-mt-3 break-all text-[11px] text-mute">
+              Bynix referral link (set by partner): <span className="font-mono">{editingPartner.bynixReferralLink}</span>
+            </p>
+          )}
+
           {/* Links */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="Telegram Channel / Group Link" required>
+            <Field label="Telegram Channel Link (landing page)" required>
               <Input
                 required
                 type="url"
@@ -804,6 +888,7 @@ export default function PartnersPage() {
                 value={telegramLink}
                 onChange={(e) => setTelegramLink(e.target.value)}
               />
+              <p className="mt-1 text-[11px] text-mute">A channel, not a group. The partner must connect this same channel to the bot.</p>
             </Field>
 
             <Field label="WhatsApp Community Link (Optional)">

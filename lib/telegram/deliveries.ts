@@ -5,12 +5,16 @@
  */
 import type { Types } from "mongoose";
 import { dbConnect } from "@/lib/db";
-import { BotError, rewrite, sendToGroup } from "@/lib/bot";
+import { BotError, rewrite } from "@/lib/bot";
+import { postToChat } from "./post";
 import { Broadcast } from "@/lib/models/Broadcast";
 import { Delivery, type IDelivery } from "@/lib/models/Delivery";
 import { Partner } from "@/lib/models/Partner";
 import { TelegramGroup } from "@/lib/models/TelegramGroup";
+import type { BroadcastScope } from "@/lib/models/Broadcast";
+import { getSettings } from "@/lib/settings";
 import { DEFAULT_STYLE } from "./styles";
+import { personalize, replaceSenderNames } from "./personalize";
 
 export const APPROVAL_WINDOW_MS = 24 * 3600 * 1000;
 /** A `generating` delivery untouched for this long was left behind by a process that died. */
@@ -42,16 +46,29 @@ async function rewriteWithRetry(text: string, style: string): Promise<{ text: st
   }
 }
 
-type Claimed = Pick<IDelivery, "_id" | "broadcastId" | "partnerId" | "style" | "preview" | "pendingSince">;
+type Claimed = Pick<IDelivery, "_id" | "broadcastId" | "partnerId" | "style" | "preview" | "pendingSince"> & { sourceText?: string | null };
+
+/** Names the admin uses in broadcasts: Settings list + the default mentor name. */
+export async function adminSenderNames(): Promise<string[]> {
+  const s = await getSettings();
+  return [...(s.telegramSenderNames ?? []), s.defaultMentorName].filter((n): n is string => !!n && n.trim().length >= 2);
+}
+
+const siteUrl = () => (process.env.NEXT_PUBLIC_SITE_URL ?? "").trim();
 
 /** Rewrites a delivery that this caller has already moved to `generating`. */
 async function runRewrite(d: Claimed): Promise<{ ok: true; preview: string } | { ok: false; error: string }> {
   let preview: string;
   let version: number;
+  let autoSend = false;
+  const partner = await Partner.findById(d.partnerId).select("name telegramAutoApprove").lean();
   try {
-    const b = await Broadcast.findById(d.broadcastId).select("text").lean();
+    const b = await Broadcast.findById(d.broadcastId).select("text autoSend").lean();
     if (!b) throw new Error("broadcast_missing");
-    const r = await rewriteWithRetry(b.text, d.style);
+    autoSend = b.autoSend === true;
+    const r = await rewriteWithRetry(d.sourceText || b.text, d.style);
+    // The model may put an admin name back: the partner's channel always speaks as the partner.
+    if (partner?.name) r.text = replaceSenderNames(r.text, partner.name, await adminSenderNames());
     const done = await Delivery.findOneAndUpdate(
       { _id: d._id, status: "generating" },
       {
@@ -81,10 +98,10 @@ async function runRewrite(d: Claimed): Promise<{ ok: true; preview: string } | {
     return { ok: false, error };
   }
 
-  const partner = await Partner.findById(d.partnerId).select("telegramAutoApprove").lean();
-  if (partner?.telegramAutoApprove) {
+  // Admin chose "send automatically" for this broadcast, or the partner opted into auto-approval.
+  if (autoSend || partner?.telegramAutoApprove) {
     const result = await approveDelivery(String(d._id), d.partnerId, version, { autoApproved: true });
-    if (!result.ok) console.error(`[telegram] auto-approval failed for delivery ${d._id}: ${result.error}`);
+    if (!result.ok) console.error(`[telegram] auto-send failed for delivery ${d._id}: ${result.error}`);
   }
   return { ok: true, preview };
 }
@@ -106,26 +123,55 @@ export async function generateBroadcast(broadcastId: Types.ObjectId | string): P
   }
 }
 
-/** Fan-out: one Delivery per active group of an active partner. Previews are generated separately. */
-export async function createBroadcast(text: string, createdBy: string): Promise<{ id: string; deliveries: number }> {
-  await dbConnect();
-  const groups = await TelegramGroup.find({ active: true }).select("_id partnerId").lean();
-  const partners = await Partner.find({ _id: { $in: groups.map((g) => g.partnerId) }, isActive: true }).select("_id style").lean();
-  const styleOf = new Map(partners.map((p) => [String(p._id), p.style?.trim() || DEFAULT_STYLE]));
-  const targets = groups.filter((g) => styleOf.has(String(g.partnerId)));
+export interface BroadcastOptions {
+  /** Post right after the rewrite, without partner approval. */
+  autoSend?: boolean;
+  scope?: BroadcastScope;
+}
 
-  const b = await Broadcast.create({ text, createdBy, deliveryCount: targets.length });
+/** Channels a new broadcast would reach (active chats of active partners). */
+export async function broadcastTargets(scope: BroadcastScope = "all") {
+  await dbConnect();
+  const groups = await TelegramGroup.find({ active: true, ...(scope === "primary" ? { isPrimary: true } : {}) })
+    .select("_id partnerId")
+    .lean();
+  const partners = await Partner.find({ _id: { $in: groups.map((g) => g.partnerId) }, isActive: true })
+    .select("_id name slug telegramLink style")
+    .lean();
+  const byId = new Map(partners.map((p) => [String(p._id), p]));
+  const targets = groups.filter((g) => byId.has(String(g.partnerId)));
+  return { targets, partners: byId };
+}
+
+/**
+ * Fan-out: one Delivery per target channel, with the text personalised for that partner
+ * (their name instead of the admin's). Previews are generated separately.
+ */
+export async function createBroadcast(
+  text: string,
+  createdBy: string,
+  opts: BroadcastOptions = {}
+): Promise<{ id: string; deliveries: number }> {
+  const scope = opts.scope ?? "all";
+  const { targets, partners } = await broadcastTargets(scope);
+  const senderNames = targets.length ? await adminSenderNames() : [];
+
+  const b = await Broadcast.create({ text, createdBy, deliveryCount: targets.length, autoSend: opts.autoSend === true, scope });
   if (targets.length) {
     const now = new Date();
     await Delivery.insertMany(
-      targets.map((g) => ({
-        broadcastId: b._id,
-        groupId: g._id,
-        partnerId: g.partnerId,
-        style: styleOf.get(String(g.partnerId))!,
-        status: "generating",
-        generatingSince: now,
-      }))
+      targets.map((g) => {
+        const p = partners.get(String(g.partnerId))!;
+        return {
+          broadcastId: b._id,
+          groupId: g._id,
+          partnerId: g.partnerId,
+          sourceText: personalize(text, { name: p.name, slug: p.slug, telegramLink: p.telegramLink }, { senderNames, siteUrl: siteUrl() }),
+          style: p.style?.trim() || DEFAULT_STYLE,
+          status: "generating",
+          generatingSince: now,
+        };
+      })
     );
   }
   return { id: String(b._id), deliveries: targets.length };
@@ -229,11 +275,18 @@ export async function approveDelivery(
   }
 
   try {
-    const sent = await sendToGroup(group.chatId, claimed.preview, String(claimed._id));
-    await Delivery.updateOne(
+    const sent = await postToChat(group.chatId, claimed.preview, String(claimed._id));
+    const sentAt = new Date();
+    const marked = await Delivery.updateOne(
       { _id: id, status: "sending" },
-      { $set: { status: "sent", sentAt: new Date(), telegramMessageId: sent.message_id, error: null } }
+      { $set: { status: "sent", sentAt, telegramMessageId: sent.message_id, error: null } }
     );
+    if (marked.modifiedCount) {
+      await TelegramGroup.updateOne(
+        { _id: group._id },
+        { $set: { lastSentAt: sentAt, lastSentText: claimed.preview.slice(0, 500), lastDeliveryId: claimed._id }, $inc: { sentCount: 1 } }
+      );
+    }
     return { ok: true, messageId: sent.message_id };
   } catch (e) {
     const error = errCode(e);

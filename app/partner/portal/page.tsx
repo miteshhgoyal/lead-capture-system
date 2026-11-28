@@ -9,6 +9,8 @@ import { maskEmail, maskPhone } from "@/lib/mask";
 import { compactINR, formatINR } from "@/lib/format";
 import { Badge, Card, PageHeader, StatTile } from "@/components/admin/AdminPrimitives";
 import { ShareLinkCard } from "./PortalClient";
+import { OnboardingCard } from "./OnboardingCard";
+import { getOnboarding } from "@/lib/onboarding";
 
 export const dynamic = "force-dynamic";
 
@@ -28,13 +30,14 @@ export default async function PartnerDashboardPage() {
   startOfToday.setHours(0, 0, 0, 0);
   const weekAgo = new Date(Date.now() - 7 * 24 * 3600 * 1000);
 
-  const [revenue, total, today, week, recent, pendingTelegram] = await Promise.all([
+  const [revenue, total, today, week, recent, pendingTelegram, onboarding] = await Promise.all([
     getPartnerRevenue(partner),
     Lead.countDocuments(match),
     Lead.countDocuments({ $and: [match, { createdAt: { $gte: startOfToday } }] } as never),
     Lead.countDocuments({ $and: [match, { createdAt: { $gte: weekAgo } }] } as never),
     Lead.find(match).select("name phone email status createdAt").sort({ createdAt: -1 }).limit(6).lean(),
     countPendingApprovals(partner._id),
+    getOnboarding(partner),
   ]);
 
   const percent = partner.sharePercent ?? 0;
@@ -43,6 +46,8 @@ export default async function PartnerDashboardPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <PageHeader title={`Welcome, ${partner.name}`} description="Your leads and the revenue they brought in." />
+
+      <OnboardingCard data={onboarding} slug={partner.slug} />
 
       {pendingTelegram > 0 && (
         <Link href="/partner/portal/telegram" className="block">

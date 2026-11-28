@@ -2,15 +2,22 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, ExternalLink, Link2, Loader2, RefreshCw, Send, Sparkles, Unlink, X } from "lucide-react";
+import { Check, Loader2, RefreshCw, Send, Sparkles, Unlink, X } from "lucide-react";
 import { Badge, Button, Card, EmptyState, Field, Select, Textarea, type BadgeVariant } from "@/components/admin/AdminPrimitives";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { useToast } from "@/components/admin/Toast";
 import { STYLE_MAX, STYLE_PRESETS, isPresetStyle } from "@/lib/telegram/styles";
+import { ChannelConnect } from "@/components/partner/ChannelConnect";
 
 export interface GroupView {
   _id: string;
   title: string;
+  username: string | null;
+  chatType: "channel" | "group" | "supergroup";
+  isPrimary: boolean;
+  linkMatched: boolean | null;
+  sentCount: number;
+  lastSentAt: string | null;
   active: boolean;
   connectedAt: string;
   disconnectedAt: string | null;
@@ -45,10 +52,10 @@ const STATUS: Record<DeliveryView["status"], { label: string; variant: BadgeVari
 };
 
 const REASONS: Record<string, string> = {
-  removed_from_group: "The bot was removed from this group.",
-  disconnected_by_partner: "You disconnected this group.",
-  bot_removed_or_blocked: "The bot can no longer post in this group.",
-  unknown_group: "The bot no longer has access to this group.",
+  removed_from_group: "The bot was removed from this channel.",
+  disconnected_by_partner: "You disconnected this channel.",
+  bot_removed_or_blocked: "The bot can no longer post in this channel.",
+  unknown_group: "The bot no longer has access to this channel.",
 };
 
 const CUSTOM = "__custom__";
@@ -76,11 +83,15 @@ export function TelegramClient({
   deliveries,
   style,
   autoApprove,
+  landingLink,
+  expectedUsername,
 }: {
   groups: GroupView[];
   deliveries: DeliveryView[];
   style: string;
   autoApprove: boolean;
+  landingLink: string;
+  expectedUsername: string | null;
 }) {
   const router = useRouter();
   const pending = deliveries.filter((d) => d.status === "pending_approval" || d.status === "generating" || d.status === "sending");
@@ -96,7 +107,7 @@ export function TelegramClient({
 
   return (
     <div className="space-y-6">
-      <GroupsCard groups={groups} />
+      <GroupsCard groups={groups} landingLink={landingLink} expectedUsername={expectedUsername} />
       <StyleCard initial={style} autoApprove={autoApprove} />
 
       <section className="space-y-3">
@@ -105,7 +116,7 @@ export function TelegramClient({
           <EmptyState
             icon={<Send className="size-6" aria-hidden />}
             title="Nothing to approve"
-            description="When the company sends a message, a version written in your style shows up here for you to approve."
+            description="Most company messages are posted to your channels automatically. When one needs your approval, it shows up here."
           />
         ) : (
           pending.map((d) => <PendingCard key={d._id} d={d} autoApprove={autoApprove} />)
@@ -117,48 +128,24 @@ export function TelegramClient({
   );
 }
 
-function GroupsCard({ groups }: { groups: GroupView[] }) {
+function GroupsCard({ groups, landingLink, expectedUsername }: { groups: GroupView[]; landingLink: string; expectedUsername: string | null }) {
   const router = useRouter();
   const { showToast } = useToast();
-  const [link, setLink] = useState<{ url: string; expiresAt: string } | null>(null);
-  const [connecting, setConnecting] = useState(false);
   const [toDisconnect, setToDisconnect] = useState<GroupView | null>(null);
   const [disconnecting, setDisconnecting] = useState(false);
   const active = groups.filter((g) => g.active);
   const inactive = groups.filter((g) => !g.active);
-
-  // The bot connects in the background: poll for the new group while a link is out.
-  useEffect(() => {
-    if (!link) return;
-    const t = setInterval(() => router.refresh(), 4000);
-    const stop = setTimeout(() => setLink(null), Math.max(0, new Date(link.expiresAt).getTime() - Date.now()));
-    return () => {
-      clearInterval(t);
-      clearTimeout(stop);
-    };
-  }, [link, router]);
-
-  const connect = async () => {
-    setConnecting(true);
-    try {
-      const { ok, data } = await post("/api/partner/telegram/connect");
-      if (!ok) return showToast(errorText(data, "Could not create a connect link."), "error");
-      const next = { url: String(data.url), expiresAt: String(data.expiresAt) };
-      setLink(next);
-      window.open(next.url, "_blank", "noopener");
-    } catch {
-      showToast("Network error. Please try again.", "error");
-    } finally {
-      setConnecting(false);
-    }
-  };
+  const primary = active.find((g) => g.isPrimary) ?? null;
+  const others = active.filter((g) => !g.isPrimary);
+  // Changes whenever a channel is connected, which closes the connect panel.
+  const watchKey = active.map((g) => `${g._id}:${g.isPrimary ? 1 : 0}`).join(",");
 
   const disconnect = async () => {
     if (!toDisconnect) return;
     setDisconnecting(true);
     try {
       const { ok, data } = await post(`/api/partner/telegram/groups/${toDisconnect._id}/disconnect`);
-      showToast(ok ? "Group disconnected." : errorText(data, "Could not disconnect."), ok ? "success" : "error");
+      showToast(ok ? "Channel disconnected." : errorText(data, "Could not disconnect."), ok ? "success" : "error");
       if (ok) router.refresh();
     } catch {
       showToast("Network error. Please try again.", "error");
@@ -168,60 +155,82 @@ function GroupsCard({ groups }: { groups: GroupView[] }) {
     }
   };
 
-  return (
-    <Card className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="font-semibold text-ink">Telegram groups</h2>
-          <p className="text-cell text-mute">Add the bot to a group you are an admin of. It can only post what you approve.</p>
+  const row = (g: GroupView) => (
+    <li key={g._id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="truncate font-medium text-ink">{g.title}</span>
+          {g.username && <span className="font-mono text-meta text-mute">@{g.username}</span>}
+          {g.isPrimary && <Badge variant="accent">Landing page channel</Badge>}
+          {g.chatType !== "channel" && <Badge variant="mute">Group (old)</Badge>}
+          <Badge variant={g.active ? "up" : "down"}>{g.active ? "Connected" : "Disconnected"}</Badge>
         </div>
-        <Button onClick={connect} loading={connecting} icon={<Link2 className="size-4" aria-hidden />}>
-          Connect Telegram group
+        <p className="text-meta text-mute">
+          {g.active
+            ? `Connected ${fmt(g.connectedAt)} · ${g.sentCount} message${g.sentCount === 1 ? "" : "s"} posted${g.lastSentAt ? ` · last ${fmt(g.lastSentAt)}` : ""}`
+            : `${REASONS[g.disconnectReason ?? ""] ?? "Disconnected."}${g.disconnectedAt ? ` (${fmt(g.disconnectedAt)})` : ""}`}
+        </p>
+        {g.isPrimary && g.linkMatched === false && (
+          <p className="text-meta text-down">This is not the channel on your landing page{expectedUsername ? ` (@${expectedUsername})` : ""}. Connect the right one.</p>
+        )}
+      </div>
+      {g.active && (
+        <Button variant="ghost" size="sm" onClick={() => setToDisconnect(g)} icon={<Unlink className="size-4" aria-hidden />}>
+          Disconnect
         </Button>
+      )}
+    </li>
+  );
+
+  return (
+    <Card className="space-y-5">
+      <div>
+        <h2 className="font-semibold text-ink">Telegram channels</h2>
+        <p className="text-cell text-mute">
+          Add the bot as an admin of your channel. Company messages are rewritten in your style, use your name, and are posted there.
+        </p>
       </div>
 
-      {link && (
-        <div className="rounded-xl border border-accent/30 bg-accent/5 p-4 text-cell">
-          <p className="text-ink">
-            Telegram should open. Pick your group and keep the &quot;Post messages&quot; permission on. This link works once and expires at{" "}
-            {new Date(link.expiresAt).toLocaleTimeString("en-IN", { timeStyle: "short" })}.
-          </p>
-          <a href={link.url} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1.5 font-semibold text-accent">
-            Open Telegram <ExternalLink className="size-3.5" aria-hidden />
-          </a>
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="text-cell font-semibold text-ink">Landing page channel</h3>
+            <p className="break-all text-meta text-mute">
+              Must be the channel your page links to:{" "}
+              <a href={landingLink} target="_blank" rel="noreferrer" className="text-accent">{expectedUsername ? `@${expectedUsername}` : landingLink}</a>
+            </p>
+          </div>
+          {!primary && <ChannelConnect kind="primary" watchKey={watchKey} />}
         </div>
-      )}
+        {primary ? (
+          <ul className="divide-y divide-hairline rounded-xl border border-hairline">{row(primary)}</ul>
+        ) : (
+          <p className="rounded-xl border border-dashed border-hairline p-4 text-cell text-mute">Not connected yet. Connect it first: this is the channel your leads join.</p>
+        )}
+        {primary && primary.linkMatched === false && <ChannelConnect kind="primary" watchKey={watchKey} label="Connect the right channel" />}
+      </section>
 
-      {groups.length === 0 ? (
-        <p className="text-cell text-mute">No groups connected yet.</p>
-      ) : (
-        <ul className="divide-y divide-hairline rounded-xl border border-hairline">
-          {[...active, ...inactive].map((g) => (
-            <li key={g._id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="truncate font-medium text-ink">{g.title}</span>
-                  <Badge variant={g.active ? "up" : "down"}>{g.active ? "Connected" : "Disconnected"}</Badge>
-                </div>
-                <p className="text-meta text-mute">
-                  {g.active
-                    ? `Connected ${fmt(g.connectedAt)}`
-                    : `${REASONS[g.disconnectReason ?? ""] ?? "Disconnected."}${g.disconnectedAt ? ` (${fmt(g.disconnectedAt)})` : ""} Use Connect to add it again.`}
-                </p>
-              </div>
-              {g.active && (
-                <Button variant="ghost" size="sm" onClick={() => setToDisconnect(g)} icon={<Unlink className="size-4" aria-hidden />}>
-                  Disconnect
-                </Button>
-              )}
-            </li>
-          ))}
-        </ul>
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="text-cell font-semibold text-ink">Other channels</h3>
+            <p className="text-meta text-mute">Optional. More channels of yours that should get the same messages.</p>
+          </div>
+          <ChannelConnect kind="extra" watchKey={watchKey} variant="secondary" label="Add another channel" />
+        </div>
+        {others.length > 0 && <ul className="divide-y divide-hairline rounded-xl border border-hairline">{others.map(row)}</ul>}
+      </section>
+
+      {inactive.length > 0 && (
+        <details className="text-cell">
+          <summary className="cursor-pointer select-none text-meta font-medium text-mute">Disconnected ({inactive.length})</summary>
+          <ul className="mt-2 divide-y divide-hairline rounded-xl border border-hairline">{inactive.map(row)}</ul>
+        </details>
       )}
 
       <ConfirmDialog
         isOpen={!!toDisconnect}
-        title="Disconnect this group?"
+        title="Disconnect this channel?"
         message={`The bot will leave "${toDisconnect?.title ?? ""}" and it will stop receiving messages.`}
         confirmLabel="Disconnect"
         loading={disconnecting}
@@ -314,8 +323,8 @@ function StyleCard({ initial, autoApprove }: { initial: string; autoApprove: boo
           <p className="font-medium text-ink">Auto-approve future previews</p>
           <p className="text-meta text-mute">
             {autoApprove
-              ? "On — future messages in your style will post to connected groups automatically. The admin can see each result in Telegram broadcasts."
-              : "Off — review each preview before it posts. Switch on to auto-approve future messages."}
+              ? "On — every message in your style posts to your connected channels automatically."
+              : "Off — messages the admin marks for review wait for you here. Messages the admin sends automatically still post right away."}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -388,7 +397,7 @@ function SelfPreviewCard({ style }: { style: string }) {
           maxLength={4000}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Type a message you might send to your group…"
+          placeholder="Type a message you might send to your channel…"
         />
       </Field>
       <Button
@@ -429,7 +438,7 @@ function PendingCard({ d, autoApprove }: { d: DeliveryView; autoApprove: boolean
           action === "approve"
             ? enableAutoApprove
               ? "Posted. Auto-approval is now on for future previews."
-              : "Posted to your group."
+              : "Posted to your channel."
             : action === "regenerate"
               ? "New version ready. Review it before approving."
               : "Message rejected.",
@@ -475,7 +484,7 @@ function PendingCard({ d, autoApprove }: { d: DeliveryView; autoApprove: boolean
           {d.status === "sending" ? "The last send attempt did not finish. Retrying is safe: it will not post twice." : "Could not create a new version, so the previous one is kept."}
         </p>
       )}
-      {!d.groupActive && <p className="text-meta text-down">This group is disconnected. Reconnect it to post this message.</p>}
+      {!d.groupActive && <p className="text-meta text-down">This channel is disconnected. Reconnect it to post this message.</p>}
 
       <details className="text-meta text-mute">
         <summary className="cursor-pointer select-none">Original message · style: {d.style}</summary>
@@ -524,7 +533,7 @@ function HistoryCard({ items }: { items: DeliveryView[] }) {
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] text-left text-cell">
           <thead className="bg-alt text-meta font-semibold uppercase tracking-wider text-mute">
-            <tr>{["Group", "Message", "Status", "Date"].map((h) => <th key={h} className="px-4 py-3">{h}</th>)}</tr>
+            <tr>{["Channel", "Message", "Status", "Date"].map((h) => <th key={h} className="px-4 py-3">{h}</th>)}</tr>
           </thead>
           <tbody className="divide-y divide-hairline">
             {items.map((d) => (

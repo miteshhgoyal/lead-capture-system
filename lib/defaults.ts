@@ -20,6 +20,13 @@ export interface SiteSettingsData {
   primaryColor?: string;
   faqs: { q: string; a: string }[];
   disclaimer: string;
+  /** Where "Open Bynix Club account" sends partners (onboarding). */
+  bynixSignupUrl: string;
+  /** Names used by the admin in broadcasts; replaced with each partner's name in their channels. */
+  telegramSenderNames: string[];
+  /** Onboarding "Open club account" POST endpoint. */
+  clubAccountApiUrl: string;
+  clubAccountApiSecret: string;
   analytics?: {
     metaPixelId?: string;
     gaMeasurementId?: string;
@@ -41,6 +48,10 @@ export const DEFAULT_SETTINGS: SiteSettingsData = {
   brandTagline: "Zero To Profitable Trader",
   logoUrl: "/logo-light.png",
   primaryColor: "",
+  bynixSignupUrl: "",
+  telegramSenderNames: [],
+  clubAccountApiUrl: "",
+  clubAccountApiSecret: "",
   faqs: [
     {
       q: "Is this trading masterclass really 100% free?",

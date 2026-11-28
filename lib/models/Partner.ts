@@ -1,4 +1,5 @@
-import { Schema, model, models, type Model, type Types } from "mongoose";
+import { Schema, type Model, type Types } from "mongoose";
+import { defineModel } from "./define";
 import type {
   ContentConfig,
   LayoutConfig,
@@ -12,10 +13,61 @@ export interface IPartnerTheme {
   primaryColor: string;
 }
 
+export const BYNIX_STATUSES = ["not_started", "redirected", "opened", "failed"] as const;
+export type BynixStatus = (typeof BYNIX_STATUSES)[number];
+
+/** Onboarding step "Open Bynix Club account". Redirect-only for now; later opened through the Bynix API. */
+export interface IPartnerBynix {
+  status: BynixStatus;
+  /** "redirect" today; "api" once the account is opened server-side. */
+  mode?: "redirect" | "api" | null;
+  /** First / latest time the partner pressed the button. */
+  requestedAt?: Date | null;
+  lastRequestedAt?: Date | null;
+  attempts?: number;
+  /** Partner confirmed (or the API reported) the account exists. */
+  openedAt?: Date | null;
+  /** Account / client id returned by the Bynix API (future). */
+  externalId?: string | null;
+  error?: string | null;
+}
+
+export const CLUB_STATUSES = ["not_started", "pending", "opened", "failed"] as const;
+export type ClubStatus = (typeof CLUB_STATUSES)[number];
+
+/** Onboarding step "Open club account": the partner's details are POSTed to the admin's account API. */
+export interface IPartnerClub {
+  status: ClubStatus;
+  requestedAt?: Date | null;
+  openedAt?: Date | null;
+  attempts?: number;
+  /** Account / client id from the API response (accountId, id or clientId), when it sends one. */
+  externalId?: string | null;
+  /** message / error from the last response. */
+  message?: string | null;
+  error?: string | null;
+  /** HTTP status of the last call (0 = unreachable / timeout). */
+  lastHttpStatus?: number | null;
+}
+
 export interface IPartner {
   _id: Types.ObjectId;
   name: string;
   slug: string;
+  /** Official contact email (used for the Bynix account). */
+  email?: string;
+  /** Dial code with plus, e.g. "+91". */
+  phoneCountryCode?: string;
+  /** National number, digits only. */
+  phoneNumber?: string;
+  /** The partner's own Bynix referral link (stored for later use). */
+  bynixReferralLink?: string;
+  bynix?: IPartnerBynix;
+  club?: IPartnerClub;
+  /** Telegram user who added the bot to the partner's landing-page channel. Used to match their next channels. */
+  telegramUserId?: string;
+  telegramUsername?: string;
+  /** Landing page channel: the Telegram channel the partner must connect first. */
   telegramLink: string;
   whatsappGroupLink?: string;
   zoomLink?: string;
@@ -54,6 +106,34 @@ const partnerThemeSchema = new Schema<IPartnerTheme>(
   { _id: false }
 );
 
+const bynixSchema = new Schema<IPartnerBynix>(
+  {
+    status: { type: String, enum: BYNIX_STATUSES, default: "not_started" },
+    mode: { type: String, enum: ["redirect", "api", null], default: null },
+    requestedAt: { type: Date, default: null },
+    lastRequestedAt: { type: Date, default: null },
+    attempts: { type: Number, default: 0 },
+    openedAt: { type: Date, default: null },
+    externalId: { type: String, default: null },
+    error: { type: String, default: null },
+  },
+  { _id: false }
+);
+
+const clubSchema = new Schema<IPartnerClub>(
+  {
+    status: { type: String, enum: CLUB_STATUSES, default: "not_started" },
+    requestedAt: { type: Date, default: null },
+    openedAt: { type: Date, default: null },
+    attempts: { type: Number, default: 0 },
+    externalId: { type: String, default: null },
+    message: { type: String, default: null },
+    error: { type: String, default: null },
+    lastHttpStatus: { type: Number, default: null },
+  },
+  { _id: false }
+);
+
 const testimonialSchema = new Schema<PartnerTestimonial>(
   {
     name: { type: String, required: true, trim: true },
@@ -72,6 +152,14 @@ const partnerSchema = new Schema<IPartner>(
       lowercase: true,
       trim: true,
     },
+    email: { type: String, trim: true, lowercase: true },
+    phoneCountryCode: { type: String, trim: true },
+    phoneNumber: { type: String, trim: true },
+    bynixReferralLink: { type: String, trim: true },
+    bynix: { type: bynixSchema, default: () => ({}) },
+    club: { type: clubSchema, default: () => ({}) },
+    telegramUserId: { type: String, trim: true },
+    telegramUsername: { type: String, trim: true },
     telegramLink: { type: String, required: true, trim: true },
     whatsappGroupLink: { type: String, trim: true },
     zoomLink: { type: String, trim: true },
@@ -101,8 +189,9 @@ const partnerSchema = new Schema<IPartner>(
 
 partnerSchema.index({ slug: 1 }, { unique: true });
 partnerSchema.index({ isActive: 1, createdAt: -1 });
+partnerSchema.index({ telegramUserId: 1 }, { partialFilterExpression: { telegramUserId: { $type: "string" } } });
 // Partial index (not sparse) so partners without a loginId never collide.
 partnerSchema.index({ loginId: 1 }, { unique: true, partialFilterExpression: { loginId: { $type: "string" } } });
 
 export const Partner: Model<IPartner> =
-  (models.Partner as Model<IPartner> | undefined) ?? model<IPartner>("Partner", partnerSchema);
+  defineModel<IPartner>("Partner", partnerSchema);

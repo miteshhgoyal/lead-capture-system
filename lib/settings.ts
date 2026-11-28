@@ -24,6 +24,10 @@ export async function getSettings(): Promise<SiteSettingsData> {
       primaryColor: doc.primaryColor || "",
       faqs: doc.faqs && doc.faqs.length > 0 ? doc.faqs : DEFAULT_SETTINGS.faqs,
       disclaimer: doc.disclaimer || DEFAULT_SETTINGS.disclaimer,
+      bynixSignupUrl: doc.bynixSignupUrl || "",
+      telegramSenderNames: Array.isArray(doc.telegramSenderNames) ? doc.telegramSenderNames : [],
+      clubAccountApiUrl: doc.clubAccountApiUrl || "",
+      clubAccountApiSecret: doc.clubAccountApiSecret || "",
       analytics: doc.analytics || DEFAULT_SETTINGS.analytics,
     };
   } catch (error) {
@@ -55,6 +59,10 @@ export async function updateSettings(data: Partial<SiteSettingsData>): Promise<S
     primaryColor: updated.primaryColor || "",
     faqs: updated.faqs,
     disclaimer: updated.disclaimer,
+    bynixSignupUrl: updated.bynixSignupUrl || "",
+    telegramSenderNames: Array.isArray(updated.telegramSenderNames) ? updated.telegramSenderNames : [],
+    clubAccountApiUrl: updated.clubAccountApiUrl || "",
+    clubAccountApiSecret: updated.clubAccountApiSecret || "",
     analytics: updated.analytics,
   };
 }

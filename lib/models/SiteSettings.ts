@@ -1,4 +1,5 @@
-import { Schema, model, models, type Model } from "mongoose";
+import { Schema, type Model } from "mongoose";
+import { defineModel } from "./define";
 import type { ContentConfig, LayoutConfig, SectionKey, ThemeConfig } from "../page-builder/types";
 
 export interface ISiteSettings {
@@ -23,6 +24,14 @@ export interface ISiteSettings {
   seed?: number | null;
   faqs: { q: string; a: string }[];
   disclaimer: string;
+  /** Sign-up link partners are sent to by the "Open Bynix Club account" onboarding step. */
+  bynixSignupUrl?: string;
+  /** Names the admin writes in broadcasts; each is replaced with the partner's name in their channels. */
+  telegramSenderNames?: string[];
+  /** Onboarding "Open club account": partner details are POSTed here; the step completes on `{ success: true }`. */
+  clubAccountApiUrl?: string;
+  /** Optional secret sent as `Authorization: Bearer …` and `X-Api-Key` with that request. */
+  clubAccountApiSecret?: string;
   analytics?: {
     metaPixelId?: string;
     gaMeasurementId?: string;
@@ -102,6 +111,10 @@ const siteSettingsSchema = new Schema<ISiteSettings>(
       default:
         "Trading financial instruments involves significant risk of loss and is not suitable for everyone. All content provided is strictly for educational and informational purposes only. No guaranteed returns or investment advice.",
     },
+    bynixSignupUrl: { type: String, default: "" },
+    telegramSenderNames: { type: [String], default: [] },
+    clubAccountApiUrl: { type: String, default: "" },
+    clubAccountApiSecret: { type: String, default: "" },
     analytics: {
       metaPixelId: { type: String, default: "" },
       gaMeasurementId: { type: String, default: "" },
@@ -113,5 +126,4 @@ const siteSettingsSchema = new Schema<ISiteSettings>(
 );
 
 export const SiteSettings: Model<ISiteSettings> =
-  (models.SiteSettings as Model<ISiteSettings> | undefined) ??
-  model<ISiteSettings>("SiteSettings", siteSettingsSchema);
+  defineModel<ISiteSettings>("SiteSettings", siteSettingsSchema);

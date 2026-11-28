@@ -13,7 +13,7 @@ const NAV = [
   { href: "/partner/portal/leads", label: "My Leads", Icon: Users },
   { href: "/partner/portal/my-page", label: "My Page", Icon: Palette },
   { href: "/partner/portal/telegram", label: "Telegram", Icon: Send },
-  { href: "/partner/portal/account", label: "Account", Icon: KeyRound },
+  { href: "/partner/portal/account", label: "Settings", Icon: KeyRound },
 ];
 
 /** Shown only when the admin has switched AutoDM on for this partner (the `autodm` prop). */

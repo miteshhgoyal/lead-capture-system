@@ -25,6 +25,27 @@ export async function PUT(req: Request) {
     if (body.primaryColor !== undefined && body.primaryColor !== "" && !/^#[0-9a-f]{6}$/i.test(body.primaryColor)) {
       return NextResponse.json({ ok: false, error: "Brand colour must be a hex value like #0f766e" }, { status: 400 });
     }
+    if (body.bynixSignupUrl !== undefined) {
+      const u = String(body.bynixSignupUrl ?? "").trim();
+      if (u && !/^https:\/\/\S+$/i.test(u)) {
+        return NextResponse.json({ ok: false, error: "Bynix sign-up link must be an https:// URL" }, { status: 400 });
+      }
+      body.bynixSignupUrl = u;
+    }
+    if (body.clubAccountApiUrl !== undefined) {
+      const u = String(body.clubAccountApiUrl ?? "").trim();
+      if (u && !/^https?:\/\/\S+$/i.test(u)) {
+        return NextResponse.json({ ok: false, error: "Club account API URL must start with https:// (or http://)" }, { status: 400 });
+      }
+      body.clubAccountApiUrl = u;
+    }
+    if (body.clubAccountApiSecret !== undefined) body.clubAccountApiSecret = String(body.clubAccountApiSecret ?? "").trim().slice(0, 500);
+    if (body.telegramSenderNames !== undefined) {
+      const list: unknown[] = Array.isArray(body.telegramSenderNames)
+        ? body.telegramSenderNames
+        : String(body.telegramSenderNames ?? "").split(/[\n,]/);
+      body.telegramSenderNames = [...new Set(list.map((s) => String(s ?? "").trim()).filter((s) => s.length >= 2 && s.length <= 80))].slice(0, 20);
+    }
     const updated = await updateSettings(body);
     try {
       revalidatePath("/");

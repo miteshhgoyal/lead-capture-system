@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { dialCodeSchema, emailSchema, phoneNumberSchema } from "./contact";
 
 export const RESERVED_SLUGS = new Set([
   "admin",
@@ -63,6 +64,9 @@ export const PartnerSchema = z.object({
     .refine((s) => !isReservedSlug(s), {
       message: "This slug is reserved and cannot be used",
     }),
+  email: emailSchema,
+  phoneCountryCode: dialCodeSchema,
+  phoneNumber: phoneNumberSchema,
   telegramLink: z
     .string()
     .trim()

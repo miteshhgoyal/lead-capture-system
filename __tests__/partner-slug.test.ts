@@ -23,6 +23,9 @@ describe("Partner Slug & Validation", () => {
     const valid = {
       name: "Aman Singh",
       slug: "aman-singh",
+      email: "aman@example.com",
+      phoneCountryCode: "+91",
+      phoneNumber: "9876543210",
       telegramLink: "https://t.me/amansingh",
       theme: {
         primaryColor: "#059669",

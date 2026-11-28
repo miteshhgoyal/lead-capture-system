@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { HexColorRegex, PartnerSchema } from "./partner";
+import { dialCodeSchema, emailSchema, phoneNumberSchema } from "./contact";
 
 /** Partner-supplied links end up as href on a public page: allow only http(s), never javascript: etc. */
 const httpUrl = (msg: string) =>
@@ -44,6 +45,9 @@ export const PartnerSignupSchema = z.object({
   slug: PartnerSchema.shape.slug,
   loginId: loginIdSchema,
   password: passwordSchema,
+  email: emailSchema,
+  phoneCountryCode: dialCodeSchema,
+  phoneNumber: phoneNumberSchema,
   ...profileFields,
   primaryColor: profileFields.primaryColor.default("#3b36e0"),
   hp_company: z.string().optional(), // honeypot
@@ -56,6 +60,11 @@ export const PartnerSelfUpdateSchema = z
     ...profileFields,
     style: z.string().trim().min(1, "Pick a style").max(300, "Style can be at most 300 characters"),
     telegramAutoApprove: z.boolean(),
+    email: emailSchema,
+    phoneCountryCode: dialCodeSchema,
+    phoneNumber: phoneNumberSchema,
+    /** Partner's own Bynix referral link. Stored now, used later. */
+    bynixReferralLink: httpUrl("Enter a valid referral link (https://…)").max(500).or(z.literal("")),
     currentPassword: z.string().max(100).optional(),
     newPassword: passwordSchema.optional(),
   })

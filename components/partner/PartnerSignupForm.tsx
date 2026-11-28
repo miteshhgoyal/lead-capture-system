@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, Check, ImagePlus, Loader2 } from "lucide-react";
 import { Button, Field, Input, Textarea } from "@/components/admin/AdminPrimitives";
 import { slugify } from "@/lib/validation/partner";
 import { getReadableTextColor } from "@/lib/theme-utils";
+import { PhoneInput } from "@/components/partner/ContactFields";
 
 const PRESETS = ["#3b36e0", "#0ea5e9", "#10b981", "#f59e0b", "#ef4444", "#ec4899", "#8b5cf6", "#0f172a"];
 
@@ -23,6 +24,9 @@ export function PartnerSignupForm() {
   const [name, setName] = useState("");
   const [loginId, setLoginId] = useState("");
   const [password, setPassword] = useState("");
+  const [email, setEmail] = useState("");
+  const [phoneCountryCode, setPhoneCountryCode] = useState("+91");
+  const [phoneNumber, setPhoneNumber] = useState("");
   const [telegramLink, setTelegramLink] = useState("");
   const [whatsappGroupLink, setWhatsappGroupLink] = useState("");
 
@@ -69,6 +73,8 @@ export function PartnerSignupForm() {
     e.preventDefault();
     setError("");
     if (password.length < 8) return setError("Password must be at least 8 characters.");
+    if (!/^\d{6,14}$/.test(phoneNumber.replace(/[\s-]/g, ""))) return setError("Enter a valid phone number (without the country code).");
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("Enter a valid email address.");
     setStep(2);
   };
 
@@ -101,7 +107,7 @@ export function PartnerSignupForm() {
       const res = await fetch("/api/partners/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, slug, loginId, password, telegramLink, whatsappGroupLink, tagline, mentorBio, logoUrl, primaryColor, hp_company: hp }),
+        body: JSON.stringify({ name, slug, loginId, password, email, phoneCountryCode, phoneNumber, telegramLink, whatsappGroupLink, tagline, mentorBio, logoUrl, primaryColor, hp_company: hp }),
       });
       const data = (await res.json()) as { ok?: boolean; error?: string };
       if (res.ok && data.ok) {
@@ -145,7 +151,15 @@ export function PartnerSignupForm() {
               <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete="new-password" placeholder="8+ characters" />
             </Field>
           </div>
-          <Field label="Telegram link" required hint="Shown to your leads after they sign up">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Official phone" required>
+              <PhoneInput code={phoneCountryCode} number={phoneNumber} onCode={setPhoneCountryCode} onNumber={setPhoneNumber} required />
+            </Field>
+            <Field label="Official email" required>
+              <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required maxLength={200} autoComplete="email" placeholder="you@email.com" />
+            </Field>
+          </div>
+          <Field label="Telegram channel link" required hint="Your channel; leads join it after signing up">
             <Input type="url" value={telegramLink} onChange={(e) => setTelegramLink(e.target.value)} required placeholder="https://t.me/yourchannel" />
           </Field>
           <Field label="WhatsApp group link">

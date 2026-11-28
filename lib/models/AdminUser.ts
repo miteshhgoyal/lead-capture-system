@@ -1,4 +1,5 @@
-import { Schema, model, models, type Model, type Types } from "mongoose";
+import { Schema, type Model, type Types } from "mongoose";
+import { defineModel } from "./define";
 
 export interface IAdminUser {
   _id: Types.ObjectId;
@@ -27,4 +28,4 @@ const adminUserSchema = new Schema<IAdminUser>(
 adminUserSchema.index({ email: 1 }, { unique: true });
 
 export const AdminUser: Model<IAdminUser> =
-  (models.AdminUser as Model<IAdminUser> | undefined) ?? model<IAdminUser>("AdminUser", adminUserSchema);
+  defineModel<IAdminUser>("AdminUser", adminUserSchema);

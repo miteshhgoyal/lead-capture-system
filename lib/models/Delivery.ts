@@ -1,4 +1,5 @@
-import { Schema, model, models, type Model, type Types } from "mongoose";
+import { Schema, type Model, type Types } from "mongoose";
+import { defineModel } from "./define";
 
 export const DELIVERY_STATUSES = ["generating", "pending_approval", "sending", "sent", "rejected", "failed", "expired"] as const;
 export type DeliveryStatus = (typeof DELIVERY_STATUSES)[number];
@@ -18,6 +19,8 @@ export interface IDelivery {
   groupId: Types.ObjectId;
   /** Copied from the group at fan-out: ownership checks never depend on the group's current owner. */
   partnerId: Types.ObjectId;
+  /** Broadcast text personalised for this partner (their name in place of the admin's). Rewrites start from this. */
+  sourceText?: string | null;
   /** Style snapshot used for the latest rewrite. */
   style: string;
   preview?: string | null;
@@ -49,6 +52,7 @@ const deliverySchema = new Schema<IDelivery>(
     broadcastId: { type: Schema.Types.ObjectId, ref: "Broadcast", required: true },
     groupId: { type: Schema.Types.ObjectId, ref: "TelegramGroup", required: true },
     partnerId: { type: Schema.Types.ObjectId, ref: "Partner", required: true },
+    sourceText: { type: String, default: null },
     style: { type: String, required: true },
     preview: { type: String, default: null },
     unchanged: { type: Boolean, default: false },
@@ -72,6 +76,8 @@ deliverySchema.index({ broadcastId: 1, groupId: 1 }, { unique: true });
 deliverySchema.index({ partnerId: 1, status: 1, createdAt: -1 });
 deliverySchema.index({ status: 1, pendingSince: 1 });
 deliverySchema.index({ status: 1, generatingSince: 1 });
+deliverySchema.index({ createdAt: -1 });
+deliverySchema.index({ groupId: 1, createdAt: -1 });
 
 export const Delivery: Model<IDelivery> =
-  (models.Delivery as Model<IDelivery> | undefined) ?? model<IDelivery>("Delivery", deliverySchema);
+  defineModel<IDelivery>("Delivery", deliverySchema);

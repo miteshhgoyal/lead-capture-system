@@ -1,4 +1,5 @@
-import { Schema, model, models, type Model, type Types } from "mongoose";
+import { Schema, type Model, type Types } from "mongoose";
+import { defineModel } from "./define";
 
 export interface ILead {
   _id: Types.ObjectId;
@@ -92,4 +93,4 @@ leadSchema.index({ createdAt: -1 });
 leadSchema.index({ status: 1, createdAt: -1 });
 
 export const Lead: Model<ILead> =
-  (models.Lead as Model<ILead> | undefined) ?? model<ILead>("Lead", leadSchema);
+  defineModel<ILead>("Lead", leadSchema);

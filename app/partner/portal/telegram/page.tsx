@@ -6,6 +6,7 @@ import { Delivery } from "@/lib/models/Delivery";
 import { TelegramGroup } from "@/lib/models/TelegramGroup";
 import { APPROVAL_WINDOW_MS, expireStale } from "@/lib/telegram/deliveries";
 import { DEFAULT_STYLE } from "@/lib/telegram/styles";
+import { channelUsername } from "@/lib/telegram/links";
 import { PageHeader } from "@/components/admin/AdminPrimitives";
 import { TelegramClient, type DeliveryView, type GroupView } from "./TelegramClient";
 
@@ -18,7 +19,7 @@ export default async function TelegramPage() {
   await expireStale(); // read-time check, so nothing stale is shown as approvable even if cron is late
 
   const [groups, deliveries] = await Promise.all([
-    TelegramGroup.find({ partnerId: partner._id }).sort({ active: -1, connectedAt: -1 }).lean(),
+    TelegramGroup.find({ partnerId: partner._id }).sort({ active: -1, isPrimary: -1, connectedAt: -1 }).lean(),
     Delivery.find({ partnerId: partner._id }).sort({ createdAt: -1 }).limit(60).lean(),
   ]);
   const broadcasts = await Broadcast.find({ _id: { $in: deliveries.map((d) => d.broadcastId) } }).select("text").lean();
@@ -26,9 +27,16 @@ export default async function TelegramPage() {
   const groupTitle = new Map(groups.map((g) => [String(g._id), g.title]));
   const groupActive = new Map(groups.map((g) => [String(g._id), g.active]));
 
+  const expected = channelUsername(partner.telegramLink);
   const groupViews: GroupView[] = groups.map((g) => ({
     _id: String(g._id),
     title: g.title || g.chatId,
+    username: g.username ?? null,
+    chatType: g.chatType ?? "group",
+    isPrimary: g.isPrimary ?? false,
+    linkMatched: g.isPrimary ? (expected && g.username ? g.username === expected : (g.linkMatched ?? null)) : null,
+    sentCount: g.sentCount ?? 0,
+    lastSentAt: g.lastSentAt?.toISOString() ?? null,
     active: g.active,
     connectedAt: g.connectedAt.toISOString(),
     disconnectedAt: g.disconnectedAt?.toISOString() ?? null,
@@ -37,7 +45,7 @@ export default async function TelegramPage() {
 
   const deliveryViews: DeliveryView[] = deliveries.map((d) => ({
     _id: String(d._id),
-    group: groupTitle.get(String(d.groupId)) ?? "Unknown group",
+    group: groupTitle.get(String(d.groupId)) ?? "Unknown channel",
     groupActive: groupActive.get(String(d.groupId)) ?? false,
     original: original.get(String(d.broadcastId)) ?? "",
     preview: d.preview ?? null,
@@ -56,13 +64,15 @@ export default async function TelegramPage() {
     <div className="mx-auto max-w-5xl space-y-6">
       <PageHeader
         title="Telegram"
-        description="Connect your Telegram groups and review the company's messages before they are posted. You can opt in to auto-approve future previews after reviewing one."
+        description="Connect your Telegram channels. Company messages are rewritten in your style, use your name, and are posted there automatically."
       />
       <TelegramClient
         groups={groupViews}
         deliveries={deliveryViews}
         style={partner.style?.trim() || DEFAULT_STYLE}
         autoApprove={partner.telegramAutoApprove ?? false}
+        landingLink={partner.telegramLink}
+        expectedUsername={expected}
       />
     </div>
   );

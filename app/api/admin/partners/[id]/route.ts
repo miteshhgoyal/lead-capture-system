@@ -85,6 +85,9 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
     }
 
     if (data.name !== undefined) existing.name = data.name;
+    if (data.email !== undefined) existing.email = data.email;
+    if (data.phoneCountryCode !== undefined) existing.phoneCountryCode = data.phoneCountryCode;
+    if (data.phoneNumber !== undefined) existing.phoneNumber = data.phoneNumber;
     if (data.telegramLink !== undefined) existing.telegramLink = data.telegramLink;
     if (data.whatsappGroupLink !== undefined) existing.whatsappGroupLink = data.whatsappGroupLink;
     if (data.zoomLink !== undefined) existing.zoomLink = data.zoomLink;

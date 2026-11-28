@@ -1,4 +1,5 @@
-import { Schema, model, models, type Model } from "mongoose";
+import { Schema, type Model } from "mongoose";
+import { defineModel } from "./define";
 
 export interface IRateLimit {
   key: string;
@@ -14,4 +15,4 @@ const schema = new Schema<IRateLimit>({
 // TTL: the window document disappears once resetAt passes.
 schema.index({ resetAt: 1 }, { expireAfterSeconds: 0 });
 
-export const RateLimit: Model<IRateLimit> = (models.RateLimit as Model<IRateLimit> | undefined) ?? model<IRateLimit>("RateLimit", schema);
+export const RateLimit: Model<IRateLimit> = defineModel<IRateLimit>("RateLimit", schema);

@@ -1,5 +1,52 @@
 # CRM ↔ Telegram bot integration (Next.js)
 
+> **Update (28 Nov 2026): partners now connect Telegram _channels_, not groups, with one tap.** The CRM side is done;
+> the bot needs the `channel_added` webhook in "Channels (v2)" below. Existing group connections keep working.
+
+## Channels (v2) — bot changes required
+
+Partners connect with **one tap**, nothing is posted in the channel:
+
+1. Partner portal → "Connect Telegram channel". The CRM opens a 30-minute connect session for that partner and sends
+   them to `https://t.me/BOT?startchannel&admin=post_messages+edit_messages+delete_messages`.
+2. The partner picks their channel and taps "Add as admin".
+3. **Bot:** on the `my_chat_member` update where the bot becomes an administrator of a chat, POST this webhook:
+
+| event | data | CRM reply |
+|---|---|---|
+| `channel_added` (`channel_connected` / `group_connected` also accepted) | `chat_id, chat_type` (`"channel"`, `"supergroup"`, …), `title, username` (channel @username if public), `added_by_user_id, added_by_username` (`my_chat_member.from`) | `{ok:true, influencer_name, message}` or `{ok:false, error, message}` |
+| `channel_removed` (or `group_removed`) | `chat_id` | marks the channel disconnected |
+| `channel_updated` | `chat_id, title?, username?` | refreshes title / username |
+
+On `ok:false` the bot should leave the chat (as it already does for unclaimed chats). The partner's page shows the
+refusal reason and lets them try again.
+
+**Works without the webhook too (site-side check).** Set `TELEGRAM_BOT_TOKEN` (same bot) in the site's env. While
+the partner's page waits (and on every cron run), the site calls Telegram `getChat(@landing_channel)` +
+`getChatMember(bot)` and connects the channel as soon as the bot is an admin with "Post messages". Messages to channels
+the bot service does not know are then sent with Telegram `sendMessage` directly (`lib/telegram/post.ts`), and the cron
+marks them disconnected if the bot is removed. This only works for public channels (t.me/username).
+**Bot service: do not auto-leave channels after 10 minutes** — the "leave unclaimed chats" rule must skip channels
+(or ask the CRM first), otherwise the bot leaves channels the site connected this way.
+
+How the CRM matches the chat to a partner (first hit wins): `token` (older bots) → the channel @username equals a
+partner's landing-page link → `added_by_user_id` is the Telegram user who connected that partner's channel before →
+exactly one partner has an open connect session (needed for private invite-link channels). A public channel equal to
+one partner's landing link is accepted even without an open session (only its admins can add the bot).
+
+`error` values: `no_session`, `not_a_channel` (a group was used), `wrong_channel` (landing-page step, but the channel
+@username differs from the landing link; reply includes `expected_username`), `session_used`.
+
+### What the CRM does with broadcasts now
+
+- Admin writes one message (Admin → Telegram). Each delivery stores `sourceText`: the message with the admin's names
+  (Settings → "Names to replace" + the default mentor name) replaced by the partner's name, and `{name}`, `{link}`,
+  `{telegram}` filled in. `/rewrite` starts from that text; the result is checked again for admin names.
+- "Send automatically" (default on) posts each rewrite right away (`Delivery.autoApproved = true`). When off, partners
+  approve as before (unless they turned on auto-approve).
+- "Send to: only landing page channels" limits a broadcast to each partner's primary channel.
+- Every successful post updates the channel's `sentCount`, `lastSentAt`, `lastSentText` (Admin → Telegram → Connected channels / Message log).
+
 ## How it works
 
 ```

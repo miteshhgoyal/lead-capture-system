@@ -7,6 +7,7 @@ import { PartnerSchema, isReservedSlug } from "@/lib/validation/partner";
 import { requireAdmin } from "@/lib/admin-auth";
 import { generatePartnerPage } from "@/lib/page-builder/generate";
 import { getRevenueForPartners, shareOf } from "@/lib/partner-revenue";
+import { TelegramGroup } from "@/lib/models/TelegramGroup";
 
 export async function GET() {
   try {
@@ -20,7 +21,7 @@ export async function GET() {
     const thirtyDaysAgo = new Date(now - 30 * 24 * 3600 * 1000);
 
     // Lead stats per partner slug (replaces the old Partner Performance page)
-    const [stats, revenue] = await Promise.all([
+    const [stats, revenue, channels] = await Promise.all([
       Lead.aggregate([
         {
           $group: {
@@ -33,7 +34,20 @@ export async function GET() {
         },
       ]),
       getRevenueForPartners(partners),
+      TelegramGroup.aggregate<{ _id: unknown; active: number; primary: number; lastSentAt: Date | null; sent: number }>([
+        { $match: { active: true } },
+        {
+          $group: {
+            _id: "$partnerId",
+            active: { $sum: 1 },
+            primary: { $sum: { $cond: ["$isPrimary", 1, 0] } },
+            lastSentAt: { $max: "$lastSentAt" },
+            sent: { $sum: { $ifNull: ["$sentCount", 0] } },
+          },
+        },
+      ]),
     ]);
+    const chMap = new Map(channels.map((c) => [String(c._id), c]));
     const statMap = new Map<string, { total: number; last7Days: number; last30Days: number; joined: number }>();
     for (const item of stats) if (item._id) statMap.set(item._id, item);
 
@@ -42,9 +56,27 @@ export async function GET() {
       const rev = revenue.byPartner.get(p._id.toString());
       const totalRevenue = rev?.totalRevenue ?? 0;
       const sharePercent = p.sharePercent ?? 0;
+      const ch = chMap.get(p._id.toString());
+      const onboarding = {
+        contact: !!(p.email && p.phoneCountryCode && p.phoneNumber),
+        telegram: (ch?.primary ?? 0) > 0,
+        bynix: p.bynix?.status ?? "not_started",
+        club: p.club?.status ?? "not_started",
+        clubAccountId: p.club?.externalId ?? null,
+        clubError: p.club?.error ?? null,
+        leads: (st?.total ?? 0) > 0,
+      };
       return {
         ...p,
         _id: p._id.toString(),
+        onboarding,
+        onboardingDone: [onboarding.contact, onboarding.telegram, onboarding.bynix === "opened", onboarding.club === "opened", onboarding.leads].filter(Boolean).length,
+        telegram: {
+          channels: ch?.active ?? 0,
+          primary: (ch?.primary ?? 0) > 0,
+          sent: ch?.sent ?? 0,
+          lastSentAt: ch?.lastSentAt ? ch.lastSentAt.toISOString() : null,
+        },
         leadsCount: st?.total ?? 0,
         last7Days: st?.last7Days ?? 0,
         last30Days: st?.last30Days ?? 0,

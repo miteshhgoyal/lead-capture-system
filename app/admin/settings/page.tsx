@@ -21,6 +21,8 @@ export default function SettingsPage() {
   const [isSaving, startSaving] = useTransition();
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [shuffleOpen, setShuffleOpen] = useState(false);
+  /** "Names to replace" textarea, one name per line (the API splits and cleans it). */
+  const [namesText, setNamesText] = useState("");
 
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -76,6 +78,7 @@ export default function SettingsPage() {
       .then((data) => {
         if (data.ok && data.settings) {
           setSettings(data.settings);
+          setNamesText((data.settings.telegramSenderNames ?? []).join("\n"));
         }
       })
       .catch(() => showToast("Failed to load settings", "error"))
@@ -91,10 +94,14 @@ export default function SettingsPage() {
         const res = await fetch("/api/admin/settings", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(settings),
+          body: JSON.stringify({ ...settings, telegramSenderNames: namesText }),
         });
         const data = await res.json();
         if (res.ok && data.ok) {
+          if (data.settings) {
+            setSettings(data.settings);
+            setNamesText((data.settings.telegramSenderNames ?? []).join("\n"));
+          }
           showToast("Settings updated successfully", "success");
         } else {
           showToast(data.error || "Failed to update settings", "error");
@@ -342,6 +349,75 @@ export default function SettingsPage() {
               className="bg-accent text-accent-ink font-semibold"
             >
               {isSaving ? "Saving Settings..." : "Save Settings"}
+            </Button>
+          </div>
+        </form>
+      </Card>
+
+      {/* Partner onboarding & Telegram */}
+      <Card className="p-6">
+        <SectionHeader
+          title="Partner Onboarding & Telegram"
+          description="The Bynix account step partners see after they sign in, and how broadcasts are personalised in partners' channels."
+        />
+
+        <form onSubmit={handleSaveSettings} className="mt-6 space-y-4">
+          <Field label="Bynix Club sign-up link">
+            <Input
+              type="url"
+              placeholder="https://…"
+              value={settings.bynixSignupUrl || ""}
+              onChange={(e) => setSettings({ ...settings, bynixSignupUrl: e.target.value })}
+            />
+          </Field>
+          <p className="-mt-2 text-xs text-mute">
+            Partners are sent here by the &quot;Open Bynix Club account&quot; button. Until it is set, partners who press it are told the link is not ready yet.
+          </p>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label="Club account API URL (POST)">
+              <Input
+                type="url"
+                placeholder="https://api.example.com/club/accounts"
+                value={settings.clubAccountApiUrl || ""}
+                onChange={(e) => setSettings({ ...settings, clubAccountApiUrl: e.target.value })}
+              />
+            </Field>
+            <Field label="Club account API secret (optional)">
+              <Input
+                type="password"
+                autoComplete="off"
+                placeholder="Sent as Authorization: Bearer …"
+                value={settings.clubAccountApiSecret || ""}
+                onChange={(e) => setSettings({ ...settings, clubAccountApiSecret: e.target.value })}
+              />
+            </Field>
+          </div>
+          <p className="-mt-2 text-xs text-mute">
+            &quot;Open club account&quot; POSTs the partner&apos;s name, email, phone (with country code), page and Telegram details as JSON to this URL.
+            The step is marked complete only when the response is JSON with <code className="font-mono">{"\"success\": true"}</code>
+            (an <code className="font-mono">accountId</code> in the response is saved too).
+          </p>
+
+          <Field label="Names to replace with the partner's name">
+            <textarea
+              rows={3}
+              value={namesText}
+              onChange={(e) => setNamesText(e.target.value)}
+              placeholder={"One per line, e.g.\nRahul Sir\nOneStock Team"}
+              className="w-full rounded-xl border border-hairline bg-bg p-3 text-sm text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+            />
+          </Field>
+          <p className="-mt-2 text-xs text-mute">
+            Any of these names in a broadcast is swapped for the partner&apos;s own name before it is posted in their channel. The default mentor name
+            ({settings.defaultMentorName}) is always replaced. You can also write{" "}
+            <code className="font-mono">{"{name}"}</code>, <code className="font-mono">{"{link}"}</code> (their landing page) and{" "}
+            <code className="font-mono">{"{telegram}"}</code> in a message.
+          </p>
+
+          <div className="flex justify-end pt-2">
+            <Button type="submit" disabled={isSaving} className="bg-accent text-accent-ink font-semibold">
+              {isSaving ? "Saving..." : "Save"}
             </Button>
           </div>
         </form>

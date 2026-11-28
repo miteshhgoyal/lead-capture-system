@@ -70,8 +70,25 @@ export const groupInfo = (chatId: string) =>
 export const leaveGroup = (chatId: string) =>
   call<{ ok: true }>(`/groups/${encodeURIComponent(chatId)}/leave`, { method: "POST", timeoutMs: 10_000 });
 
-export function connectLink(token: string): string {
+export function botUsername(): string {
   const username = (process.env.BOT_USERNAME ?? "").trim().replace(/^@/, "");
   if (!username) throw new BotError(0, "bot_not_configured");
-  return `https://t.me/${username}?startgroup=${token}&admin=post_messages`;
+  return username;
+}
+
+/**
+ * Deep link that opens Telegram's "add bot as channel admin" screen with posting rights.
+ * Telegram passes no payload for channels, so the channel is linked to the partner by the
+ * one-time `/connect TOKEN` command posted in it afterwards (see connectCommand).
+ */
+export function channelAddLink(): string {
+  return `https://t.me/${botUsername()}?startchannel&admin=post_messages+edit_messages+delete_messages`;
+}
+
+/** Text the partner posts in their channel once the bot is an admin there. The bot deletes it. */
+export const connectCommand = (token: string) => `/connect ${token}`;
+
+/** Legacy group link (kept for existing group connections; new connections are channels). */
+export function connectLink(token: string): string {
+  return `https://t.me/${botUsername()}?startgroup=${token}&admin=post_messages`;
 }

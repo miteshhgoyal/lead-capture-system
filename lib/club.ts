@@ -111,6 +111,6 @@ export async function openClubAccount(p: IPartner): Promise<ClubResult> {
     const externalId = pickStr(body, ["accountId", "account_id", "clientId", "client_id", "id"]) ?? pickStr(data, ["accountId", "account_id", "clientId", "client_id", "id"]);
     return { ok: true, externalId, message, httpStatus: res.status };
   }
-  const reason = pickStr(body, ["error", "message", "msg", "detail"]) ?? `HTTP ${res.status}`;
+  const reason = pickStr(body, ["message", "msg", "detail", "error"]) ?? `HTTP ${res.status}`;
   return { ok: false, status: 502, error: `Account not opened: ${reason}`, httpStatus: res.status };
 }

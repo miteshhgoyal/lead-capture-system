@@ -22,14 +22,14 @@ export interface ChatInfo {
 }
 
 export interface AttachPartner {
-  _id: Types.ObjectId | unknown;
+  _id: Types.ObjectId;
   name: string;
   telegramLink: string;
   telegramUserId?: string;
 }
 
 export interface AttachSession {
-  _id: unknown;
+  _id: Types.ObjectId;
   kind?: "primary" | "extra";
 }
 

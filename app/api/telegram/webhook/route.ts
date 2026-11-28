@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import type { Types } from "mongoose";
 import { json } from "@/lib/http";
 import { dbConnect } from "@/lib/db";
 import { ConnectToken } from "@/lib/models/ConnectToken";
@@ -97,8 +98,8 @@ export async function POST(req: Request): Promise<Response> {
 
 const CHAT_TYPES = new Set<TelegramChatType>(["channel", "group", "supergroup"]);
 
-type Session = { _id: unknown; partnerId: unknown; kind?: "primary" | "extra"; createdAt: Date };
-type PartnerLite = { _id: unknown; name: string; isActive: boolean; telegramLink: string; telegramUserId?: string };
+type Session = { _id: Types.ObjectId; partnerId: Types.ObjectId; kind?: "primary" | "extra"; createdAt: Date };
+type PartnerLite = { _id: Types.ObjectId; name: string; isActive: boolean; telegramLink: string; telegramUserId?: string };
 
 /**
  * The bot was added to a chat as an admin (`channel_added`, or the older `channel_connected` /

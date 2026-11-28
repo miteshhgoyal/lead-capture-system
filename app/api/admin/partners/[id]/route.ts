@@ -5,6 +5,7 @@ import { dbConnect } from "@/lib/db";
 import { Partner } from "@/lib/models/Partner";
 import { PartnerSchema, isReservedSlug } from "@/lib/validation/partner";
 import { requireAdmin } from "@/lib/admin-auth";
+import { applyContactChange } from "@/lib/partner-contact";
 
 export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
   try {
@@ -85,9 +86,9 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
     }
 
     if (data.name !== undefined) existing.name = data.name;
-    if (data.email !== undefined) existing.email = data.email;
-    if (data.phoneCountryCode !== undefined) existing.phoneCountryCode = data.phoneCountryCode;
-    if (data.phoneNumber !== undefined) existing.phoneNumber = data.phoneNumber;
+    // Phone / email: validated like the 50cr app; moved on the partner's club account first when it is open.
+    const contact = await applyContactChange(existing, { email: data.email, phoneCountryCode: data.phoneCountryCode, phoneNumber: data.phoneNumber });
+    if (!contact.ok) return NextResponse.json({ ok: false, error: contact.error }, { status: contact.status });
     if (data.telegramLink !== undefined) existing.telegramLink = data.telegramLink;
     if (data.whatsappGroupLink !== undefined) existing.whatsappGroupLink = data.whatsappGroupLink;
     if (data.zoomLink !== undefined) existing.zoomLink = data.zoomLink;

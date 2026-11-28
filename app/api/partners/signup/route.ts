@@ -7,6 +7,7 @@ import { PartnerSignupSchema } from "@/lib/validation/partner-portal";
 import { hashPassword } from "@/lib/admin-auth";
 import { createPartnerSession } from "@/lib/partner-auth";
 import { generatePartnerPage } from "@/lib/page-builder/generate";
+import { checkMobile } from "@/lib/validation/contact";
 
 export async function POST(req: Request): Promise<Response> {
   if (!sameOrigin(req)) return fail(403, "forbidden");
@@ -20,6 +21,9 @@ export async function POST(req: Request): Promise<Response> {
 
   const { hp_company, password, loginId, primaryColor, whatsappGroupLink, logoUrl, ...rest } = parsed.data;
   if (hp_company && hp_company.trim()) return json({ ok: true, slug: rest.slug }); // bot: fake success
+  const mobile = checkMobile(rest.phoneCountryCode, rest.phoneNumber);
+  if (!mobile.ok) return fail(400, mobile.error);
+  rest.phoneNumber = mobile.number;
 
   await dbConnect();
   if (await Partner.exists({ slug: rest.slug })) return fail(409, `The link "${rest.slug}" is already taken. Pick another.`);

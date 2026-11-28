@@ -8,6 +8,7 @@ import { requireAdmin } from "@/lib/admin-auth";
 import { generatePartnerPage } from "@/lib/page-builder/generate";
 import { getRevenueForPartners, shareOf } from "@/lib/partner-revenue";
 import { TelegramGroup } from "@/lib/models/TelegramGroup";
+import { checkMobile } from "@/lib/validation/contact";
 
 export async function GET() {
   try {
@@ -113,6 +114,9 @@ export async function POST(req: Request) {
     }
 
     const data = parsed.data;
+    const mobile = checkMobile(data.phoneCountryCode, data.phoneNumber);
+    if (!mobile.ok) return NextResponse.json({ ok: false, error: mobile.error }, { status: 400 });
+    data.phoneNumber = mobile.number;
     const slug = data.slug.toLowerCase().trim();
 
     if (isReservedSlug(slug)) {

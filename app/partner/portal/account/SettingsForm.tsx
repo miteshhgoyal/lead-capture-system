@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Card, Field, Input } from "@/components/admin/AdminPrimitives";
 import { useToast } from "@/components/admin/Toast";
-import { PhoneInput } from "@/components/partner/ContactFields";
+import { PhoneInput, isValidMobile } from "@/components/partner/ContactFields";
 
 interface Values {
   email: string;
@@ -22,6 +22,7 @@ export function SettingsForm({ initial }: { initial: Values }) {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (!isValidMobile(v.phoneCountryCode, v.phoneNumber)) return showToast("Enter a valid mobile number first.", "error");
     setBusy(true);
     try {
       const res = await fetch("/api/partner/me", {
@@ -34,9 +35,9 @@ export function SettingsForm({ initial }: { initial: Values }) {
           bynixReferralLink: v.bynixReferralLink.trim(),
         }),
       });
-      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; clubSynced?: boolean };
       if (res.ok && data.ok) {
-        showToast("Settings saved.", "success");
+        showToast(data.clubSynced ? "Saved. Your club account login now uses the new details." : "Settings saved.", "success");
         router.refresh();
       } else showToast(data.error ?? "Could not save.", "error");
     } catch {
@@ -58,6 +59,10 @@ export function SettingsForm({ initial }: { initial: Values }) {
             <Input type="email" required value={v.email} onChange={(e) => set("email")(e.target.value)} autoComplete="email" />
           </Field>
         </div>
+        <p className="text-meta text-mute">
+          These are your official details. If your club account is open, changing the phone or email moves its login to the new
+          ones and signs out the old number.
+        </p>
         <div className="border-t border-hairline pt-4">
           <Field label="Your Bynix referral link" hint="Saved for later">
             <Input

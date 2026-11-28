@@ -6,7 +6,7 @@ import { AlertTriangle, BadgeCheck, Building2, Check, ChevronDown, ExternalLink,
 import { Badge, Button, Card, Field, Input } from "@/components/admin/AdminPrimitives";
 import { useToast } from "@/components/admin/Toast";
 import { ChannelConnect } from "@/components/partner/ChannelConnect";
-import { PhoneInput } from "@/components/partner/ContactFields";
+import { PhoneInput, isValidMobile } from "@/components/partner/ContactFields";
 import type { OnboardingData, StepState } from "@/lib/onboarding";
 
 const fmt = (iso: string) => new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
@@ -53,7 +53,7 @@ export function OnboardingCard({ data, slug }: { data: OnboardingData; slug: str
         <ol className="space-y-3">
           <Step n={1} icon={<Phone className="size-4" aria-hidden />} title="Your contact details" {...step("contact")}
             summary={data.steps.contact === "done" ? `${data.contact.phoneCountryCode} ${data.contact.phoneNumber} · ${data.contact.email}` : "Official phone and email, used to open your accounts."}>
-            <ContactForm initial={data.contact} />
+            <ContactForm initial={data.contact} done={data.steps.contact === "done"} clubOpen={data.club.status === "opened"} />
           </Step>
 
           <Step n={2} icon={<Send className="size-4" aria-hidden />} title="Connect your Telegram channel" {...step("telegram")}
@@ -84,7 +84,7 @@ export function OnboardingCard({ data, slug }: { data: OnboardingData; slug: str
                   ? "Last attempt failed. Try again."
                   : "One click, using your saved details."
             }>
-            <ClubStep club={data.club} contactDone={data.steps.contact === "done"} />
+            <ClubStep club={data.club} contactDone={data.steps.contact === "done"} onEditContact={() => setOpenStep("contact")} />
           </Step>
 
           <Step n={5} icon={<Megaphone className="size-4" aria-hidden />} title="Collect leads with your content" {...step("leads")}
@@ -141,7 +141,7 @@ function Step({
   );
 }
 
-function ContactForm({ initial }: { initial: OnboardingData["contact"] }) {
+function ContactForm({ initial, done, clubOpen }: { initial: OnboardingData["contact"]; done: boolean; clubOpen: boolean }) {
   const router = useRouter();
   const { showToast } = useToast();
   const [email, setEmail] = useState(initial.email);
@@ -158,6 +158,7 @@ function ContactForm({ initial }: { initial: OnboardingData["contact"] }) {
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
+    if (!isValidMobile(code, number)) return showToast("Enter a valid mobile number first.", "error");
     setBusy(true);
     try {
       const res = await fetch("/api/partner/me", {
@@ -165,9 +166,9 @@ function ContactForm({ initial }: { initial: OnboardingData["contact"] }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, phoneCountryCode: code, phoneNumber: number }),
       });
-      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; partner?: { email: string; phoneNumber: string } };
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; clubSynced?: boolean; partner?: { email: string; phoneNumber: string } };
       if (res.ok && data.ok && data.partner?.email && data.partner.phoneNumber) {
-        showToast("Contact details saved.", "success");
+        showToast(data.clubSynced ? "Saved. Your club account login now uses these details." : "Contact details saved.", "success");
         router.refresh();
       } else showToast(data.error ?? "Your details could not be saved. Please try again.", "error");
     } catch {
@@ -185,8 +186,13 @@ function ContactForm({ initial }: { initial: OnboardingData["contact"] }) {
       <Field label="Official email" required>
         <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="you@example.com" />
       </Field>
+      {clubOpen && (
+        <p className="text-meta text-mute sm:col-span-2">
+          Your club account signs in with this phone. Changing it moves the login to the new number and signs out the old one.
+        </p>
+      )}
       <div className="sm:col-span-2">
-        <Button type="submit" loading={busy}>Save and continue</Button>
+        <Button type="submit" loading={busy}>{done ? "Save changes" : "Save and continue"}</Button>
       </div>
     </form>
   );
@@ -289,7 +295,7 @@ function BynixStep({ status }: { status: string }) {
   );
 }
 
-function ClubStep({ club, contactDone }: { club: OnboardingData["club"]; contactDone: boolean }) {
+function ClubStep({ club, contactDone, onEditContact }: { club: OnboardingData["club"]; contactDone: boolean; onEditContact: () => void }) {
   const router = useRouter();
   const { showToast } = useToast();
   const [busy, setBusy] = useState(false);
@@ -317,7 +323,7 @@ function ClubStep({ club, contactDone }: { club: OnboardingData["club"]; contact
   if (club.status === "opened") {
     return (
       <p className="flex items-center gap-2 text-cell font-medium text-up">
-        <BadgeCheck className="size-4" aria-hidden /> Your club account is open{club.accountId ? ` (ID ${club.accountId})` : ""}.
+        <BadgeCheck className="size-4" aria-hidden /> Your club account is open{club.accountId ? ` (ID ${club.accountId})` : ""}. Sign in to the app with your phone number.
       </p>
     );
   }
@@ -328,9 +334,16 @@ function ClubStep({ club, contactDone }: { club: OnboardingData["club"]; contact
       {!contactDone && <p className="text-meta text-down">Save your contact details (step 1) first.</p>}
       {!club.configured && <p className="text-meta text-mute">Club account opening is not switched on yet. Please check back soon.</p>}
       {shownError && (
-        <p className="flex items-start gap-2 text-meta text-down">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden /> {shownError}
-        </p>
+        <div className="space-y-1">
+          <p className="flex items-start gap-2 text-meta text-down">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden /> {shownError}
+          </p>
+          {/phone|mobile|email|number/i.test(shownError) && (
+            <button type="button" onClick={onEditContact} className="text-meta font-semibold text-accent">
+              Fix my phone / email →
+            </button>
+          )}
+        </div>
       )}
       <Button onClick={open} loading={busy} disabled={busy || !contactDone || !club.configured} icon={<Building2 className="size-4" aria-hidden />}>
         {busy ? "Opening your account…" : club.status === "failed" ? "Try again" : "Open club account"}

@@ -32,10 +32,12 @@ export function missingClubDetails(p: Pick<IPartner, "name" | "email" | "phoneCo
   return m;
 }
 
-export function clubPayload(p: IPartner, requestId: string) {
+export type ClubEvent = "open_club_account" | "update_club_account";
+
+export function clubPayload(p: IPartner, requestId: string, event: ClubEvent = "open_club_account") {
   const site = (process.env.NEXT_PUBLIC_SITE_URL ?? "").trim().replace(/\/+$/, "");
   return {
-    event: "open_club_account",
+    event,
     requestId,
     requestedAt: new Date().toISOString(),
     partner: {
@@ -65,7 +67,15 @@ const pickStr = (o: Record<string, unknown>, keys: string[]): string | null => {
   return null;
 };
 
-export async function openClubAccount(p: IPartner): Promise<ClubResult> {
+export const openClubAccount = (p: IPartner) => callClubApi(p, "open_club_account");
+
+/**
+ * The partner's phone / email changed after the club account was opened: send the new details so the account's
+ * login moves to them (the receiving side ends the old number's access and sessions).
+ */
+export const syncClubAccount = (p: IPartner) => callClubApi(p, "update_club_account");
+
+async function callClubApi(p: IPartner, event: ClubEvent): Promise<ClubResult> {
   const missing = missingClubDetails(p);
   if (missing.length) return { ok: false, status: 400, error: `Add your ${missing.join(", ")} first.`, httpStatus: null };
 
@@ -73,8 +83,8 @@ export async function openClubAccount(p: IPartner): Promise<ClubResult> {
   const url = clubAccountApiUrl?.trim();
   if (!url) return { ok: false, status: 503, error: "Club account opening is not set up yet. Please contact the admin.", httpStatus: null, configError: true };
 
-  // Same id on retries of the same partner, so the receiving API can dedupe.
-  const requestId = `club_${String(p._id)}`;
+  // Same id on retries of the same partner (opening), so the receiving API can dedupe; updates get their own id.
+  const requestId = event === "open_club_account" ? `club_${String(p._id)}` : `club_${String(p._id)}_update_${Date.now()}`;
   const headers: Record<string, string> = { "Content-Type": "application/json", Accept: "application/json", "Idempotency-Key": requestId };
   if (clubAccountApiSecret) {
     headers.Authorization = `Bearer ${clubAccountApiSecret}`;
@@ -86,7 +96,7 @@ export async function openClubAccount(p: IPartner): Promise<ClubResult> {
     res = await fetch(url, {
       method: "POST",
       headers,
-      body: JSON.stringify(clubPayload(p, requestId)),
+      body: JSON.stringify(clubPayload(p, requestId, event)),
       cache: "no-store",
       redirect: "follow",
       signal: AbortSignal.timeout(TIMEOUT_MS),

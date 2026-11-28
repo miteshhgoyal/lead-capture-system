@@ -15,7 +15,7 @@ import { slugify, isReservedSlug } from "@/lib/validation/partner";
 import { getReadableTextColor } from "@/lib/theme-utils";
 import { compactINR, formatINR } from "@/lib/format";
 import { ArrowRight, Check, Copy, ExternalLink, Plus, Shuffle, Trash2, X } from "lucide-react";
-import { PhoneInput } from "@/components/partner/ContactFields";
+import { PhoneInput, isValidMobile } from "@/components/partner/ContactFields";
 
 interface TestimonialInput {
   name: string;
@@ -322,6 +322,10 @@ export default function PartnersPage() {
     e.preventDefault();
     if (slugStatus === "unavailable") {
       showToast(slugReason || "Please choose a valid slug", "error");
+      return;
+    }
+    if (!isValidMobile(phoneCountryCode, phoneNumber)) {
+      showToast("Enter a valid mobile number (India: 10 digits starting with 6-9).", "error");
       return;
     }
 
@@ -872,6 +876,12 @@ export default function PartnersPage() {
               />
             </Field>
           </div>
+          {editingPartner?.onboarding?.club === "opened" && (
+            <p className="-mt-3 text-[11px] text-mute">
+              This partner&apos;s club account is open. Changing the phone or email moves their club login to the new details and signs
+              out the old number (the save fails if the club cannot be updated).
+            </p>
+          )}
           {editingPartner?.bynixReferralLink && (
             <p className="-mt-3 break-all text-[11px] text-mute">
               Bynix referral link (set by partner): <span className="font-mono">{editingPartner.bynixReferralLink}</span>

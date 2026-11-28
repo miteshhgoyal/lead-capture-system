@@ -5,6 +5,7 @@ import { Partner } from "@/lib/models/Partner";
 import { hashPassword, verifyPassword } from "@/lib/admin-auth";
 import { createPartnerSession, partnerOr401 } from "@/lib/partner-auth";
 import { PartnerSelfUpdateSchema } from "@/lib/validation/partner-portal";
+import { applyContactChange } from "@/lib/partner-contact";
 
 /** A partner edits their own page details / colour / logo, or changes their password. */
 export async function PATCH(req: Request): Promise<Response> {
@@ -28,13 +29,20 @@ export async function PATCH(req: Request): Promise<Response> {
   if (d.logoUrl !== undefined) partner.logoUrl = d.logoUrl;
   if (d.style !== undefined) partner.style = d.style;
   if (d.telegramAutoApprove !== undefined) partner.telegramAutoApprove = d.telegramAutoApprove;
-  if (d.email !== undefined) partner.email = d.email;
-  if (d.phoneCountryCode !== undefined) partner.phoneCountryCode = d.phoneCountryCode;
-  if (d.phoneNumber !== undefined) partner.phoneNumber = d.phoneNumber;
   if (d.bynixReferralLink !== undefined) partner.bynixReferralLink = d.bynixReferralLink || undefined;
   if (d.primaryColor !== undefined) partner.theme = { primaryColor: d.primaryColor };
 
   let newHash: string | undefined;
+  if (d.newPassword) {
+    if (!d.currentPassword || !verifyPassword(d.currentPassword, partner.passwordHash ?? "")) {
+      return fail(400, "Current password is incorrect.");
+    }
+  }
+
+  // Phone / email: validated like the 50cr app, and moved on the club account first when it is already open.
+  const contact = await applyContactChange(partner, { email: d.email, phoneCountryCode: d.phoneCountryCode, phoneNumber: d.phoneNumber });
+  if (!contact.ok) return fail(contact.status, contact.error);
+
   if (d.newPassword) {
     if (!d.currentPassword || !verifyPassword(d.currentPassword, partner.passwordHash ?? "")) {
       return fail(400, "Current password is incorrect.");
@@ -46,7 +54,7 @@ export async function PATCH(req: Request): Promise<Response> {
   await partner.save();
   // Guard against fields being dropped silently (e.g. a stale schema): report it instead of a false "saved".
   const fresh = await Partner.findById(partner._id).select("email phoneCountryCode phoneNumber bynixReferralLink").lean();
-  const lost = (["email", "phoneCountryCode", "phoneNumber"] as const).filter((k) => d[k] !== undefined && fresh?.[k] !== d[k]);
+  const lost = (["email", "phoneCountryCode", "phoneNumber"] as const).filter((k) => d[k] !== undefined && fresh?.[k] !== partner[k]);
   if (lost.length) {
     console.error("[partner/me] fields not persisted:", lost);
     return fail(500, "Your details could not be saved. Please try again.");
@@ -62,6 +70,8 @@ export async function PATCH(req: Request): Promise<Response> {
   }
   return json({
     ok: true,
+    clubSynced: contact.clubSynced,
+    clubMessage: contact.clubMessage,
     partner: {
       email: fresh?.email ?? "",
       phoneCountryCode: fresh?.phoneCountryCode ?? "",

@@ -6,6 +6,7 @@ import { SiteSettings } from "@/lib/models/SiteSettings";
 import { LeadFormSchema, normalizePhone } from "@/lib/validation/lead";
 import { hit, clientIp } from "@/lib/rate-limit";
 import { triggerLeadAutomations } from "@/lib/automations";
+import { phoneForms } from "@/lib/partner-revenue";
 
 export async function POST(req: Request) {
   try {
@@ -82,11 +83,15 @@ export async function POST(req: Request) {
       device = "mobile";
     }
 
-    // 7. Duplicate Detection (Same phone OR email for the same partner)
-    const existing = await Lead.findOne({
-      partnerSlug,
-      $or: [{ phone: normalizedPhone }, { email: normalizedEmail }],
-    });
+    // 7. Duplicate Detection, by PHONE only (payments are matched by phone, so the phone is the person).
+    //    One person belongs to ONE partner: the first partner whose form they filled. Phone already a lead of any
+    //    partner -> stays that partner's lead (no new lead for this one). Otherwise the same-partner duplicate check.
+    //    Direct sign-ups never block a partner.
+    const forms = phoneForms([normalizedPhone]);
+    const sameperson = { phone: { $in: forms.length ? forms : [normalizedPhone] } };
+    const owned = await Lead.findOne({ partnerSlug: { $ne: "direct" }, ...sameperson }).sort({ createdAt: 1, _id: 1 });
+    const existing = owned ?? (await Lead.findOne({ partnerSlug, ...sameperson }));
+    const otherOwner = !!existing && existing.partnerSlug !== partnerSlug;
 
     let leadDoc;
 
@@ -99,11 +104,14 @@ export async function POST(req: Request) {
       existing.country = data.country;
       existing.isDuplicate = true;
       existing.duplicateCount = (existing.duplicateCount || 0) + 1;
-      if (data.utm_source) existing.utm_source = data.utm_source;
-      if (data.utm_medium) existing.utm_medium = data.utm_medium;
-      if (data.utm_campaign) existing.utm_campaign = data.utm_campaign;
-      if (data.referrer) existing.referrer = data.referrer;
-      if (data.landingUrl) existing.landingUrl = data.landingUrl;
+      // Attribution (where they first came from) is never overwritten by another partner's page.
+      if (!otherOwner) {
+        if (data.utm_source) existing.utm_source = data.utm_source;
+        if (data.utm_medium) existing.utm_medium = data.utm_medium;
+        if (data.utm_campaign) existing.utm_campaign = data.utm_campaign;
+        if (data.referrer) existing.referrer = data.referrer;
+        if (data.landingUrl) existing.landingUrl = data.landingUrl;
+      }
       existing.ip = ip;
       existing.userAgent = userAgent;
       existing.device = device;

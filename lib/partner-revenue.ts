@@ -171,7 +171,28 @@ function summarize(leadsOfPartner: { id: string; key: string }[], paid: Record<s
   };
 }
 
-/** Revenue that came from one partner's leads. Cached for a minute. */
+/**
+ * First-partner rule: a person (phone) earns revenue for ONE partner only, the one whose lead for that phone is the
+ * oldest. Direct (no partner) leads do not count as an owner. Returns phoneKey -> owner partner id / slug.
+ */
+async function ownersOf(phones: string[]): Promise<Map<string, { partnerId: string | null; partnerSlug: string }>> {
+  const owners = new Map<string, { partnerId: string | null; partnerSlug: string }>();
+  if (!phones.length) return owners;
+  const rows = await Lead.find({ phone: { $in: phoneForms(phones) }, partnerSlug: { $ne: "direct" } })
+    .select("phone partnerId partnerSlug createdAt")
+    .sort({ createdAt: 1, _id: 1 })
+    .lean();
+  for (const r of rows) {
+    const k = phoneKey(r.phone);
+    if (k && !owners.has(k)) owners.set(k, { partnerId: r.partnerId ? String(r.partnerId) : null, partnerSlug: r.partnerSlug });
+  }
+  return owners;
+}
+
+const ownedBy = (owner: { partnerId: string | null; partnerSlug: string } | undefined, partner: { _id: unknown; slug: string }) =>
+  !!owner && (owner.partnerId ? owner.partnerId === String(partner._id) : owner.partnerSlug === partner.slug);
+
+/** Revenue that came from one partner's leads (only people this partner brought first). Cached for a minute. */
 export async function getPartnerRevenue(partner: { _id: unknown; slug: string }): Promise<PartnerRevenue> {
   if (!isSalesDbConfigured()) return { ...EMPTY, available: false, reason: "not_configured" };
 
@@ -182,7 +203,9 @@ export async function getPartnerRevenue(partner: { _id: unknown; slug: string })
   try {
     await dbConnect();
     const leads = await Lead.find(partnerLeadMatch(partner) as never).select("phone").lean();
-    const mine = leads.map((l) => ({ id: String(l._id), key: phoneKey(l.phone), phone: String(l.phone) })).filter((l) => l.key);
+    const all = leads.map((l) => ({ id: String(l._id), key: phoneKey(l.phone), phone: String(l.phone) })).filter((l) => l.key);
+    const owners = await ownersOf(all.map((l) => l.phone));
+    const mine = all.filter((l) => ownedBy(owners.get(l.key), partner));
     if (mine.length === 0) {
       cache.set(cacheKey, { at: Date.now(), v: EMPTY });
       return EMPTY;
@@ -219,15 +242,19 @@ export async function getRevenueForPartners(
   try {
     await dbConnect();
     const idBySlug = new Map(partners.map((p) => [p.slug, String(p._id)]));
-    const leads = await Lead.find({}).select("partnerId partnerSlug phone").lean();
+    // Oldest first: the first partner lead for a phone owns it (first-partner rule, see ownersOf).
+    const leads = await Lead.find({ partnerSlug: { $ne: "direct" } }).select("partnerId partnerSlug phone createdAt").sort({ createdAt: 1, _id: 1 }).lean();
 
     const perPartner = new Map<string, { id: string; key: string }[]>();
     const allKeys = new Set<string>();
     const allPhones: string[] = [];
+    const ownerOfKey = new Map<string, string>();
     for (const l of leads) {
       const key = phoneKey(l.phone);
       const pid = l.partnerId ? String(l.partnerId) : idBySlug.get(l.partnerSlug);
       if (!key || !pid) continue;
+      if (!ownerOfKey.has(key)) ownerOfKey.set(key, pid);
+      if (ownerOfKey.get(key) !== pid) continue; // someone else brought this person first
       (perPartner.get(pid) ?? perPartner.set(pid, []).get(pid)!).push({ id: String(l._id), key });
       if (!allKeys.has(key)) {
         allKeys.add(key);

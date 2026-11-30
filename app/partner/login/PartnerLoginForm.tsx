@@ -37,7 +37,7 @@ export function PartnerLoginForm() {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-bg p-4">
+    <div className="portal-theme relative flex min-h-screen items-center justify-center bg-bg p-4">
       <div className="absolute right-4 top-4"><ThemeToggle /></div>
       <div className="w-full max-w-sm rounded-3xl border border-hairline bg-card p-8 shadow-2xl">
         <div className="mb-6 text-center">

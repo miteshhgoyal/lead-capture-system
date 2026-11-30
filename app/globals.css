@@ -67,9 +67,9 @@
   --color-accent-ink: var(--accent-ink);
   --color-up: var(--up);
   --color-down: var(--down);
-  --color-gold: #f2b33d;
-  --color-silver: #b4bccd;
-  --color-bronze: #cd8a55;
+  --color-gold: var(--gold);
+  --color-silver: var(--silver);
+  --color-bronze: var(--bronze);
 
   /* Strict type scale */
   --text-hero: clamp(36px, 5.2vw, 64px);
@@ -764,3 +764,74 @@ noscript .fg-draw {
   .rt-shiny { color: var(--ink); background-image: none; }
   .rt-tilt { transform: none !important; }
 }
+
+/* ── Portals (admin + partner): emerald · black · off-white. Flat: no shadows, square corners. ───────────────
+ * Scoped to .portal-theme (set on the admin layout, both portal shells and the partner login), so the public
+ * landing pages keep their own look. Every portal component reads these tokens through Tailwind (bg-accent, text-ink…). */
+.portal-theme {
+  --accent: #1d4ed8;
+  --accent-2: #1d4ed8;
+  --accent-ink: #f7f6f1;
+  --bg: #f7f6f1;
+  --bg-alt: #efeee6;
+  --card: #fbfaf6;
+  --ink: #0a0a0a;
+  --ink-grid: #0a0a0a1f;
+  --mute: #3f3f3c;
+  --faint: #6f6f69;
+  --hairline: #0a0a0a1a;
+  --hairline-strong: #0a0a0a3d;
+  --up: #1d4ed8;
+  --down: #0a0a0a;
+  --gold: #1d4ed8;
+  --silver: #6f6f69;
+  --bronze: #0a0a0a;
+  --shadow: none;
+  --shadow-lg: none;
+  --inset: none;
+  background-color: var(--bg);
+  color: var(--ink);
+}
+.dark .portal-theme,
+.portal-theme.dark {
+  --accent: #60a5fa;
+  --accent-2: #60a5fa;
+  --accent-ink: #0a0a0a;
+  --bg: #0a0a0a;
+  --bg-alt: #111110;
+  --card: #141413;
+  --ink: #f7f6f1;
+  --ink-grid: #f7f6f11f;
+  --mute: #f7f6f1b8;
+  --faint: #f7f6f180;
+  --hairline: #f7f6f11f;
+  --hairline-strong: #f7f6f145;
+  --up: #60a5fa;
+  --down: #f7f6f1;
+  --gold: #60a5fa;
+  --silver: #f7f6f180;
+  --bronze: #f7f6f1;
+  color-scheme: dark;
+}
+.portal-theme,
+.portal-theme *,
+.portal-theme *::before,
+.portal-theme *::after {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+/* Spinners stay round. */
+.portal-theme .animate-spin { border-radius: 9999px !important; }
+.portal-theme [class*="backdrop-blur"] { backdrop-filter: none !important; }
+/* Focus rings were box-shadows: use an outline instead. */
+.portal-theme :focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 2px; }
+/* "down" is black here: keep errors readable by weight. */
+.portal-theme .text-down { font-weight: 600; }
+/* Gradients collapse to the single accent; legacy amber / white accents map into the palette. */
+.portal-theme [class*="from-accent"] { background-image: none !important; background-color: var(--accent) !important; }
+.portal-theme [class*="text-[#f2b33d]"],
+.portal-theme [class*="text-[#c48a14]"] { color: var(--accent) !important; }
+.portal-theme [class*="bg-[#f2b33d]"] { background-color: var(--accent) !important; color: var(--accent-ink) !important; }
+.portal-theme .bg-white { background-color: var(--card) !important; }
+.portal-theme .text-white { color: var(--accent-ink) !important; }

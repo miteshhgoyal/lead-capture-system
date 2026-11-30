@@ -9,6 +9,7 @@ import { generatePartnerPage } from "@/lib/page-builder/generate";
 import { getRevenueForPartners, shareOf } from "@/lib/partner-revenue";
 import { TelegramGroup } from "@/lib/models/TelegramGroup";
 import { checkMobile } from "@/lib/validation/contact";
+import { emailVerified, phoneVerified, verificationPolicy } from "@/lib/contact-verification";
 
 export async function GET() {
   try {
@@ -49,6 +50,7 @@ export async function GET() {
       ]),
     ]);
     const chMap = new Map(channels.map((c) => [String(c._id), c]));
+    const policy = await verificationPolicy();
     const statMap = new Map<string, { total: number; last7Days: number; last30Days: number; joined: number }>();
     for (const item of stats) if (item._id) statMap.set(item._id, item);
 
@@ -59,7 +61,9 @@ export async function GET() {
       const sharePercent = p.sharePercent ?? 0;
       const ch = chMap.get(p._id.toString());
       const onboarding = {
-        contact: !!(p.email && p.phoneCountryCode && p.phoneNumber),
+        contact: !!(p.email && p.phoneCountryCode && p.phoneNumber) && (!policy.phone || phoneVerified(p)) && (!policy.email || emailVerified(p)),
+        phoneVerified: phoneVerified(p),
+        emailVerified: emailVerified(p),
         telegram: (ch?.primary ?? 0) > 0,
         bynix: p.bynix?.status ?? "not_started",
         club: p.club?.status ?? "not_started",

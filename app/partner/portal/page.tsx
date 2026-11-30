@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertTriangle, BellRing, IndianRupee, Percent, TrendingUp, UserCheck, Users, CalendarDays, CalendarRange } from "lucide-react";
+import { AlertTriangle, BellRing } from "lucide-react";
 import { dbConnect } from "@/lib/db";
 import { Lead } from "@/lib/models/Lead";
 import { countPendingApprovals } from "@/lib/telegram/deliveries";
@@ -7,7 +7,7 @@ import { getPartnerSession } from "@/lib/partner-auth";
 import { getPartnerRevenue, partnerLeadMatch, shareOf } from "@/lib/partner-revenue";
 import { maskEmail, maskPhone } from "@/lib/mask";
 import { compactINR, formatINR } from "@/lib/format";
-import { Badge, Card, PageHeader, StatTile } from "@/components/admin/AdminPrimitives";
+import { Badge, Card, PageHeader } from "@/components/admin/AdminPrimitives";
 import { ShareLinkCard } from "./PortalClient";
 import { OnboardingCard } from "./OnboardingCard";
 import { getOnboarding } from "@/lib/onboarding";
@@ -63,58 +63,48 @@ export default async function PartnerDashboardPage() {
         </Link>
       )}
 
-      <ShareLinkCard slug={partner.slug} />
-
-      {/* Revenue */}
-      {revenue.available ? (
-        <Card wash className="p-6">
-          <div className="grid gap-6 md:grid-cols-2">
-            <div>
-              <p className="text-label font-semibold uppercase tracking-wider text-mute">Total revenue from your leads</p>
-              <p className="mt-2 text-stat font-semibold tabular-nums tracking-tight text-ink">{formatINR(revenue.totalRevenue)}</p>
-              <p className="mt-1 text-meta text-mute">{compactINR(revenue.totalRevenue)} · {revenue.transactions.toLocaleString()} payments from {revenue.payingCustomers.toLocaleString()} customers</p>
-            </div>
-            <div className="md:border-l md:border-hairline md:pl-6">
-              <p className="text-label font-semibold uppercase tracking-wider text-mute">Your share ({percent}%)</p>
-              <p className="mt-2 text-stat font-semibold tabular-nums tracking-tight text-up">{formatINR(share)}</p>
-              <p className="mt-1 text-meta text-mute">
-                {percent > 0 ? `${compactINR(share)} of ${compactINR(revenue.totalRevenue)}` : "Your business share has not been set yet. Please contact the admin."}
-              </p>
-            </div>
-          </div>
-        </Card>
-      ) : (
-        <Card className="flex items-start gap-3 border-gold/30 p-5">
-          <AlertTriangle className="mt-0.5 size-5 shrink-0 text-[#f2b33d]" aria-hidden />
-          <div>
-            <p className="font-semibold text-ink">Revenue is not available right now</p>
-            <p className="text-cell text-mute">
-              {revenue.reason === "not_configured" ? "The revenue database has not been connected yet." : "The revenue database could not be reached. Please try again in a moment."} Your leads below are not affected.
-            </p>
-          </div>
-        </Card>
-      )}
-
-      {/* Counts */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile label="Total leads" value={total.toLocaleString()} icon={<Users className="size-4" aria-hidden />} />
-        <StatTile label="Today" value={today.toLocaleString()} icon={<CalendarDays className="size-4" aria-hidden />} />
-        <StatTile label="Last 7 days" value={week.toLocaleString()} icon={<CalendarRange className="size-4" aria-hidden />} />
-        <StatTile
-          label="Paying customers"
-          value={revenue.available ? revenue.payingCustomers.toLocaleString() : "–"}
-          subtext={revenue.available && total > 0 ? `${((revenue.payingCustomers / total) * 100).toFixed(1)}% of leads` : undefined}
-          icon={<UserCheck className="size-4" aria-hidden />}
-        />
-      </div>
-
-      {revenue.available && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <StatTile label="Revenue / lead" value={formatINR(total ? revenue.totalRevenue / total : 0)} icon={<TrendingUp className="size-4" aria-hidden />} />
-          <StatTile label="Business share" value={`${percent}%`} icon={<Percent className="size-4" aria-hidden />} />
-          <StatTile label="Your share" value={compactINR(share)} subtext={formatINR(share)} icon={<IndianRupee className="size-4" aria-hidden />} />
+      {/* Overview: one structured panel instead of loose cards */}
+      <section className="border border-hairline bg-card">
+        <div className="border-b border-hairline px-5 py-4">
+          <ShareLinkCard slug={partner.slug} bare />
         </div>
-      )}
+
+        <OverviewRow title="Leads" description="People who signed up through your page.">
+          <Metric label="Total leads" value={total.toLocaleString()} />
+          <Metric label="Today" value={today.toLocaleString()} />
+          <Metric label="Last 7 days" value={week.toLocaleString()} />
+          <Metric
+            label="Paying customers"
+            value={revenue.available ? revenue.payingCustomers.toLocaleString() : "–"}
+            sub={revenue.available && total > 0 ? `${((revenue.payingCustomers / total) * 100).toFixed(1)}% of leads` : undefined}
+          />
+        </OverviewRow>
+
+        <OverviewRow title="Earnings" description="Revenue from your leads and your business share." last>
+          {revenue.available ? (
+            <>
+              <Metric
+                label="Revenue from your leads"
+                value={formatINR(revenue.totalRevenue)}
+                sub={`${revenue.transactions.toLocaleString()} payments · ${revenue.payingCustomers.toLocaleString()} customers`}
+              />
+              <Metric label="Revenue per lead" value={formatINR(total ? revenue.totalRevenue / total : 0)} />
+              <Metric label="Business share" value={`${percent}%`} sub={percent > 0 ? undefined : "Not set yet. Contact the admin."} />
+              <Metric label="Your share" value={formatINR(share)} sub={percent > 0 ? `${compactINR(share)} of ${compactINR(revenue.totalRevenue)}` : undefined} accent />
+            </>
+          ) : (
+            <div className="col-span-2 flex items-start gap-3 bg-card p-5 lg:col-span-4">
+              <AlertTriangle className="mt-0.5 size-5 shrink-0 text-ink" aria-hidden />
+              <div>
+                <p className="font-semibold text-ink">Revenue is not available right now</p>
+                <p className="text-cell text-mute">
+                  {revenue.reason === "not_configured" ? "The revenue database has not been connected yet." : "The revenue database could not be reached. Please try again in a moment."} Your leads are not affected.
+                </p>
+              </div>
+            </div>
+          )}
+        </OverviewRow>
+      </section>
 
       {/* Recent leads */}
       <Card className="overflow-hidden p-0">
@@ -145,6 +135,29 @@ export default async function PartnerDashboardPage() {
           </div>
         )}
       </Card>
+    </div>
+  );
+}
+
+/** One labelled row of the overview: section name on the left, its numbers in a hairline grid on the right. */
+function OverviewRow({ title, description, last = false, children }: { title: string; description: string; last?: boolean; children: React.ReactNode }) {
+  return (
+    <div className={`grid md:grid-cols-[220px_1fr] ${last ? "" : "border-b border-hairline"}`}>
+      <div className="border-b border-hairline px-5 py-4 md:border-b-0 md:border-r">
+        <h2 className="text-label font-semibold uppercase tracking-wider text-ink">{title}</h2>
+        <p className="mt-1 text-meta text-mute">{description}</p>
+      </div>
+      <div className="grid grid-cols-2 gap-px bg-hairline lg:grid-cols-4">{children}</div>
+    </div>
+  );
+}
+
+function Metric({ label, value, sub, accent = false }: { label: string; value: string; sub?: string; accent?: boolean }) {
+  return (
+    <div className="bg-card px-5 py-4">
+      <p className="text-meta text-mute">{label}</p>
+      <p className={`mt-1 text-2xl font-semibold tabular-nums tracking-tight ${accent ? "text-accent" : "text-ink"}`}>{value}</p>
+      {sub && <p className="mt-0.5 text-meta text-mute">{sub}</p>}
     </div>
   );
 }

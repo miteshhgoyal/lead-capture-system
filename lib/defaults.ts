@@ -27,6 +27,13 @@ export interface SiteSettingsData {
   /** Onboarding "Open club account" POST endpoint. */
   clubAccountApiUrl: string;
   clubAccountApiSecret: string;
+  clubAppAndroidUrl: string;
+  clubAppIosUrl: string;
+  clubAppWebUrl: string;
+  partnerVerifyPhone: boolean;
+  partnerVerifyEmail: boolean;
+  otpcomApiKey: string;
+  otpcomBaseUrl: string;
   analytics?: {
     metaPixelId?: string;
     gaMeasurementId?: string;
@@ -52,6 +59,13 @@ export const DEFAULT_SETTINGS: SiteSettingsData = {
   telegramSenderNames: [],
   clubAccountApiUrl: "",
   clubAccountApiSecret: "",
+  clubAppAndroidUrl: "",
+  clubAppIosUrl: "",
+  clubAppWebUrl: "",
+  partnerVerifyPhone: false,
+  partnerVerifyEmail: false,
+  otpcomApiKey: "",
+  otpcomBaseUrl: "",
   faqs: [
     {
       q: "Is this trading masterclass really 100% free?",

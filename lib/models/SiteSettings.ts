@@ -32,6 +32,16 @@ export interface ISiteSettings {
   clubAccountApiUrl?: string;
   /** Optional secret sent as `Authorization: Bearer …` and `X-Api-Key` with that request. */
   clubAccountApiSecret?: string;
+  /** Links shown after the club account opens (any can be empty: that button is hidden). */
+  clubAppAndroidUrl?: string;
+  clubAppIosUrl?: string;
+  clubAppWebUrl?: string;
+  /** Partner onboarding: confirm the phone / email with an otp.com code before saving them. */
+  partnerVerifyPhone?: boolean;
+  partnerVerifyEmail?: boolean;
+  /** otp.com server key (Authorization: Bearer) and API base. */
+  otpcomApiKey?: string;
+  otpcomBaseUrl?: string;
   analytics?: {
     metaPixelId?: string;
     gaMeasurementId?: string;
@@ -115,6 +125,13 @@ const siteSettingsSchema = new Schema<ISiteSettings>(
     telegramSenderNames: { type: [String], default: [] },
     clubAccountApiUrl: { type: String, default: "" },
     clubAccountApiSecret: { type: String, default: "" },
+    clubAppAndroidUrl: { type: String, default: "" },
+    clubAppIosUrl: { type: String, default: "" },
+    clubAppWebUrl: { type: String, default: "" },
+    partnerVerifyPhone: { type: Boolean, default: false },
+    partnerVerifyEmail: { type: Boolean, default: false },
+    otpcomApiKey: { type: String, default: "" },
+    otpcomBaseUrl: { type: String, default: "" },
     analytics: {
       metaPixelId: { type: String, default: "" },
       gaMeasurementId: { type: String, default: "" },

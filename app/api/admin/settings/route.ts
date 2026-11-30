@@ -39,6 +39,18 @@ export async function PUT(req: Request) {
       }
       body.clubAccountApiUrl = u;
     }
+    for (const k of ["clubAppAndroidUrl", "clubAppIosUrl", "clubAppWebUrl", "otpcomBaseUrl"] as const) {
+      if (body[k] === undefined) continue;
+      const u = String(body[k] ?? "").trim();
+      if (u && !/^https?:\/\/\S+$/i.test(u)) {
+        return NextResponse.json({ ok: false, error: "Links must start with https:// (or http://)" }, { status: 400 });
+      }
+      body[k] = u;
+    }
+    for (const k of ["partnerVerifyPhone", "partnerVerifyEmail"] as const) {
+      if (body[k] !== undefined) body[k] = body[k] === true;
+    }
+    if (body.otpcomApiKey !== undefined) body.otpcomApiKey = String(body.otpcomApiKey ?? "").trim().slice(0, 500);
     if (body.clubAccountApiSecret !== undefined) body.clubAccountApiSecret = String(body.clubAccountApiSecret ?? "").trim().slice(0, 500);
     if (body.telegramSenderNames !== undefined) {
       const list: unknown[] = Array.isArray(body.telegramSenderNames)

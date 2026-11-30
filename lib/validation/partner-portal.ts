@@ -28,6 +28,16 @@ export const loginIdSchema = z
   .max(60, "Login ID is too long")
   .regex(/^[a-z0-9._@+-]+$/, "Login ID can use letters, numbers and . _ @ + - only");
 
+/** A Bynix referral code (letters, digits, - _) or an https link that carries it. */
+export const bynixReferral = z
+  .string()
+  .trim()
+  .max(500, "That is too long")
+  .refine(
+    (v) => v === "" || (/^https?:\/\//i.test(v) ? z.string().url().safeParse(v).success : /^[A-Za-z0-9_-]{2,64}$/.test(v)),
+    "Paste your Bynix referral code (letters and numbers) or your referral link (https://…)"
+  );
+
 export const passwordSchema = z.string().min(8, "Password must be at least 8 characters").max(100, "Password is too long");
 
 const profileFields = {
@@ -63,8 +73,8 @@ export const PartnerSelfUpdateSchema = z
     email: emailSchema,
     phoneCountryCode: dialCodeSchema,
     phoneNumber: phoneNumberSchema,
-    /** Partner's own Bynix referral link. Stored now, used later. */
-    bynixReferralLink: httpUrl("Enter a valid referral link (https://…)").max(500).or(z.literal("")),
+    /** Partner's own Bynix referral code or link. Stored now, used later. */
+    bynixReferralLink: bynixReferral,
     currentPassword: z.string().max(100).optional(),
     newPassword: passwordSchema.optional(),
   })

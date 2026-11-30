@@ -28,6 +28,13 @@ export async function getSettings(): Promise<SiteSettingsData> {
       telegramSenderNames: Array.isArray(doc.telegramSenderNames) ? doc.telegramSenderNames : [],
       clubAccountApiUrl: doc.clubAccountApiUrl || "",
       clubAccountApiSecret: doc.clubAccountApiSecret || "",
+      clubAppAndroidUrl: doc.clubAppAndroidUrl || "",
+      clubAppIosUrl: doc.clubAppIosUrl || "",
+      clubAppWebUrl: doc.clubAppWebUrl || "",
+      partnerVerifyPhone: doc.partnerVerifyPhone === true,
+      partnerVerifyEmail: doc.partnerVerifyEmail === true,
+      otpcomApiKey: doc.otpcomApiKey || "",
+      otpcomBaseUrl: doc.otpcomBaseUrl || "",
       analytics: doc.analytics || DEFAULT_SETTINGS.analytics,
     };
   } catch (error) {
@@ -63,6 +70,13 @@ export async function updateSettings(data: Partial<SiteSettingsData>): Promise<S
     telegramSenderNames: Array.isArray(updated.telegramSenderNames) ? updated.telegramSenderNames : [],
     clubAccountApiUrl: updated.clubAccountApiUrl || "",
     clubAccountApiSecret: updated.clubAccountApiSecret || "",
+    clubAppAndroidUrl: updated.clubAppAndroidUrl || "",
+    clubAppIosUrl: updated.clubAppIosUrl || "",
+    clubAppWebUrl: updated.clubAppWebUrl || "",
+    partnerVerifyPhone: updated.partnerVerifyPhone === true,
+    partnerVerifyEmail: updated.partnerVerifyEmail === true,
+    otpcomApiKey: updated.otpcomApiKey || "",
+    otpcomBaseUrl: updated.otpcomBaseUrl || "",
     analytics: updated.analytics,
   };
 }

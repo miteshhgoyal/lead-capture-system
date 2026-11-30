@@ -6,6 +6,8 @@ import { hashPassword, verifyPassword } from "@/lib/admin-auth";
 import { createPartnerSession, partnerOr401 } from "@/lib/partner-auth";
 import { PartnerSelfUpdateSchema } from "@/lib/validation/partner-portal";
 import { applyContactChange } from "@/lib/partner-contact";
+import { verificationPolicy } from "@/lib/contact-verification";
+import { checkMobile, fullPhone } from "@/lib/validation/contact";
 
 /** A partner edits their own page details / colour / logo, or changes their password. */
 export async function PATCH(req: Request): Promise<Response> {
@@ -36,6 +38,20 @@ export async function PATCH(req: Request): Promise<Response> {
   if (d.newPassword) {
     if (!d.currentPassword || !verifyPassword(d.currentPassword, partner.passwordHash ?? "")) {
       return fail(400, "Current password is incorrect.");
+    }
+  }
+
+  // Admin turned on code verification: a changed phone / email must go through /api/partner/contact/otp instead.
+  if (d.email !== undefined || d.phoneCountryCode !== undefined || d.phoneNumber !== undefined) {
+    const policy = await verificationPolicy();
+    const nextCode = d.phoneCountryCode ?? partner.phoneCountryCode ?? "";
+    const m = checkMobile(nextCode, d.phoneNumber ?? partner.phoneNumber ?? "");
+    const nextPhone = m.ok ? fullPhone(nextCode, m.number) : "";
+    if (policy.phone && (d.phoneCountryCode !== undefined || d.phoneNumber !== undefined) && nextPhone !== fullPhone(partner.phoneCountryCode, partner.phoneNumber)) {
+      return fail(400, "Confirm your new phone number with the code we send you.", { code: "VERIFICATION_REQUIRED", field: "phone" });
+    }
+    if (policy.email && d.email !== undefined && d.email !== (partner.email ?? "")) {
+      return fail(400, "Confirm your new email with the code we send you.", { code: "VERIFICATION_REQUIRED", field: "email" });
     }
   }
 

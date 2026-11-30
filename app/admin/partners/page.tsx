@@ -33,7 +33,7 @@ interface PartnerItem {
   phoneCountryCode?: string;
   phoneNumber?: string;
   bynixReferralLink?: string;
-  onboarding?: { contact: boolean; telegram: boolean; bynix: string; club: string; clubAccountId: string | null; clubError: string | null; leads: boolean };
+  onboarding?: { contact: boolean; phoneVerified?: boolean; emailVerified?: boolean; telegram: boolean; bynix: string; club: string; clubAccountId: string | null; clubError: string | null; leads: boolean };
   onboardingDone?: number;
   telegram?: { channels: number; primary: boolean; sent: number; lastSentAt: string | null };
   telegramLink: string;
@@ -444,7 +444,11 @@ export default function PartnersPage() {
     return (
       <div className="space-y-1">
         <div className="flex flex-wrap gap-1">
-          {chip(o.contact, "Contact", o.contact ? "Phone and email saved" : "Phone / email missing")}
+          {chip(
+            o.contact,
+            "Contact",
+            `Phone ${o.phoneVerified ? "verified" : "not verified"} · Email ${o.emailVerified ? "verified" : "not verified"}${o.contact ? "" : " · step not complete"}`
+          )}
           {chip(o.telegram, "Channel", o.telegram ? `Landing page channel connected (${t?.channels ?? 0} total)` : "Landing page channel not connected")}
           {chip(o.bynix === "opened", "Bynix", `Bynix: ${o.bynix.replace("_", " ")}`, o.bynix === "redirected")}
           {chip(

@@ -6,7 +6,7 @@ import { Button, Card } from "@/components/admin/AdminPrimitives";
 import { useToast } from "@/components/admin/Toast";
 
 /** Public link of the partner with copy / open / shuffle-layout actions. */
-export function ShareLinkCard({ slug }: { slug: string }) {
+export function ShareLinkCard({ slug, bare = false }: { slug: string; bare?: boolean }) {
   const { showToast } = useToast();
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -35,8 +35,8 @@ export function ShareLinkCard({ slug }: { slug: string }) {
     }
   };
 
-  return (
-    <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
+  const inner = (
+    <>
       <div className="min-w-0">
         <p className="text-label font-semibold uppercase tracking-wider text-mute">Your public link</p>
         <p className="mt-1 truncate font-mono text-cell text-ink">{path}</p>
@@ -53,6 +53,11 @@ export function ShareLinkCard({ slug }: { slug: string }) {
           <Shuffle className="mr-1 inline size-4" aria-hidden /> {busy ? "Shuffling…" : "Shuffle layout"}
         </Button>
       </div>
-    </Card>
+    </>
+  );
+  return bare ? (
+    <div className="flex flex-wrap items-center justify-between gap-3">{inner}</div>
+  ) : (
+    <Card className="flex flex-wrap items-center justify-between gap-3 p-5">{inner}</Card>
   );
 }

@@ -108,7 +108,7 @@ export function PartnerShell({ partner, autodm = false, children }: Props) {
 
   return (
     <ToastProvider>
-      <div className="flex h-dvh overflow-hidden bg-bg font-sans text-ink antialiased">
+      <div className="portal-theme flex h-dvh overflow-hidden bg-bg font-sans text-ink antialiased">
         <aside className="hidden w-64 shrink-0 flex-col border-r border-hairline bg-card lg:flex">{nav}</aside>
 
         {mobileOpen && (

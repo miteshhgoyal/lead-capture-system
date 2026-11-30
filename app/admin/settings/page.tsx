@@ -399,6 +399,52 @@ export default function SettingsPage() {
             (an <code className="font-mono">accountId</code> in the response is saved too).
           </p>
 
+          <div className="space-y-3 border border-hairline p-4">
+            <p className="text-sm font-semibold text-ink">After the club account opens: app links</p>
+            <p className="-mt-2 text-xs text-mute">Each filled link shows as a button to the partner. Leave any empty to hide it.</p>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <Field label="Install on Android">
+                <Input type="url" placeholder="https://play.google.com/…" value={settings.clubAppAndroidUrl || ""} onChange={(e) => setSettings({ ...settings, clubAppAndroidUrl: e.target.value })} />
+              </Field>
+              <Field label="Install on iOS">
+                <Input type="url" placeholder="https://apps.apple.com/…" value={settings.clubAppIosUrl || ""} onChange={(e) => setSettings({ ...settings, clubAppIosUrl: e.target.value })} />
+              </Field>
+              <Field label="Use on Web">
+                <Input type="url" placeholder="https://app.…" value={settings.clubAppWebUrl || ""} onChange={(e) => setSettings({ ...settings, clubAppWebUrl: e.target.value })} />
+              </Field>
+            </div>
+          </div>
+
+          <div className="space-y-3 border border-hairline p-4">
+            <p className="text-sm font-semibold text-ink">Verify partner phone and email (otp.com)</p>
+            <p className="-mt-2 text-xs text-mute">
+              When on, a partner&apos;s phone / email is saved only after they enter the one-time code otp.com sends. Uses the same otp.com
+              account as the 50cr app.
+            </p>
+            <div className="flex flex-wrap gap-6">
+              {([
+                ["partnerVerifyPhone", "Verify phone number"],
+                ["partnerVerifyEmail", "Verify email"],
+              ] as const).map(([k, label]) => (
+                <label key={k} className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-ink">
+                  <input type="checkbox" className="size-4 accent-[var(--accent)]" checked={settings[k] === true} onChange={(e) => setSettings({ ...settings, [k]: e.target.checked })} />
+                  {label}
+                </label>
+              ))}
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field label="otp.com API key">
+                <Input type="password" autoComplete="off" placeholder="Server key (Bearer)" value={settings.otpcomApiKey || ""} onChange={(e) => setSettings({ ...settings, otpcomApiKey: e.target.value })} />
+              </Field>
+              <Field label="otp.com API base (optional)">
+                <Input type="url" placeholder="https://api.otp.com/api/v1" value={settings.otpcomBaseUrl || ""} onChange={(e) => setSettings({ ...settings, otpcomBaseUrl: e.target.value })} />
+              </Field>
+            </div>
+            {(settings.partnerVerifyPhone || settings.partnerVerifyEmail) && !settings.otpcomApiKey && (
+              <p className="text-xs font-semibold text-ink">Add the otp.com API key, or partners won&apos;t receive codes.</p>
+            )}
+          </div>
+
           <Field label="Names to replace with the partner's name">
             <textarea
               rows={3}

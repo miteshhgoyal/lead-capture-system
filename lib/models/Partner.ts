@@ -62,6 +62,13 @@ export interface IPartner {
   phoneNumber?: string;
   /** The partner's own Bynix referral link (stored for later use). */
   bynixReferralLink?: string;
+  /** The exact phone (E.164) / email that was confirmed with an otp.com code, and when. */
+  /** First time the partner copied their page link from onboarding (completes the last step). */
+  linkSharedAt?: Date | null;
+  phoneVerifiedValue?: string | null;
+  phoneVerifiedAt?: Date | null;
+  emailVerifiedValue?: string | null;
+  emailVerifiedAt?: Date | null;
   bynix?: IPartnerBynix;
   club?: IPartnerClub;
   /** Telegram user who added the bot to the partner's landing-page channel. Used to match their next channels. */
@@ -156,6 +163,11 @@ const partnerSchema = new Schema<IPartner>(
     phoneCountryCode: { type: String, trim: true },
     phoneNumber: { type: String, trim: true },
     bynixReferralLink: { type: String, trim: true },
+    linkSharedAt: { type: Date, default: null },
+    phoneVerifiedValue: { type: String, default: null },
+    phoneVerifiedAt: { type: Date, default: null },
+    emailVerifiedValue: { type: String, default: null },
+    emailVerifiedAt: { type: Date, default: null },
     bynix: { type: bynixSchema, default: () => ({}) },
     club: { type: clubSchema, default: () => ({}) },
     telegramUserId: { type: String, trim: true },

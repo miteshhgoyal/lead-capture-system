@@ -172,7 +172,7 @@ export function AdminShell({ children, title }: { children: ReactNode; title?: s
   return (
     <ToastProvider>
       {/* h-dvh (not h-screen) so the bottom of the layout is not hidden behind mobile browser bars */}
-      <div className="flex h-dvh bg-bg text-ink antialiased overflow-hidden font-sans">
+      <div className="portal-theme flex h-dvh bg-bg text-ink antialiased overflow-hidden font-sans">
         {/* Desktop Sidebar */}
         <aside className="hidden lg:flex w-64 flex-col border-r border-hairline bg-card shrink-0">
           {navContent}

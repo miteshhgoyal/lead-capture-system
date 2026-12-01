@@ -3,6 +3,7 @@ import { Lead } from "./models/Lead";
 import { Partner } from "./models/Partner";
 import { fetchTxns, phoneForms, phoneKey, shareOf } from "./partner-revenue";
 import { isSalesDbConfigured } from "./sales-db";
+import { getRevenueRules, paymentCounts } from "./revenue-rules";
 
 /** One payment from the Sales CRM, tied to the partner lead it came from. Admin-only (unmasked contact details). */
 export interface PaymentRow {
@@ -11,6 +12,7 @@ export interface PaymentRow {
   txnId: string;
   source: "payments" | "webhook";
   kind: string;
+  product: string;
   amount: number;
   paidAt: string | null;
   partnerId: string;
@@ -27,6 +29,8 @@ export interface PaymentRow {
   leadCreatedAt: string;
   /** The same phone number is also a lead of another partner (the payment is listed under each). */
   shared: boolean;
+  /** This partner brought the person first (first-partner rule): the payment counts toward this partner's revenue. */
+  owner: boolean;
 }
 
 export interface PaymentsDataset {
@@ -80,9 +84,13 @@ export async function getPartnerPayments(fresh = false): Promise<PaymentsDataset
 
     const txns = byKey.size ? await fetchTxns(new Set(byKey.keys()), phoneForms(phones)) : [];
     const rows: PaymentRow[] = [];
+    const rules = await getRevenueRules();
     for (const t of txns) {
       const per = byKey.get(t.key10);
       if (!per) continue;
+      const ownerId = per.keys().next().value as string; // earliest partner lead for this phone
+      const ownerLeadAt = per.get(ownerId)!.createdAt;
+      if (!paymentCounts(t.paidAt, ownerLeadAt, rules)) continue;
       for (const [pid, lead] of per) {
         const p = byId.get(pid)!;
         const sharePercent = p.sharePercent ?? 0;
@@ -91,6 +99,7 @@ export async function getPartnerPayments(fresh = false): Promise<PaymentsDataset
           txnId: t.id,
           source: t.source,
           kind: t.kind,
+          product: t.product,
           amount: t.amount,
           paidAt: t.paidAt ? new Date(t.paidAt).toISOString() : null,
           partnerId: pid,
@@ -105,6 +114,7 @@ export async function getPartnerPayments(fresh = false): Promise<PaymentsDataset
           leadEmail: lead.email,
           leadCreatedAt: lead.createdAt.toISOString(),
           shared: per.size > 1,
+          owner: pid === ownerId,
         });
       }
     }
@@ -124,6 +134,7 @@ export async function getPartnerPayments(fresh = false): Promise<PaymentsDataset
 export interface PaymentFilters {
   q: string;
   partner: string;
+  product: string;
   source: "" | "payments" | "webhook";
   from: Date | null;
   to: Date | null;
@@ -153,6 +164,7 @@ export function parsePaymentFilters(sp: URLSearchParams): PaymentFilters {
   return {
     q: (sp.get("q") ?? "").trim().slice(0, 80).toLowerCase(),
     partner: (sp.get("partner") ?? "").slice(0, 40),
+    product: (sp.get("product") ?? "").slice(0, 120),
     source: source === "payments" || source === "webhook" ? source : "",
     from: dateParam(sp.get("from"), false),
     to: dateParam(sp.get("to"), true),
@@ -177,6 +189,7 @@ export function applyPaymentFilters(rows: PaymentRow[], f: PaymentFilters): { ro
   const out = rows.filter((r) => {
     if (f.partner && r.partnerId !== f.partner) return false;
     if (f.source && r.source !== f.source) return false;
+    if (f.product && r.product !== f.product) return false;
     if (f.min !== null && r.amount < f.min) return false;
     if (f.max !== null && r.amount > f.max) return false;
     if (f.from || f.to) {
@@ -186,7 +199,7 @@ export function applyPaymentFilters(rows: PaymentRow[], f: PaymentFilters): { ro
       if (f.to && t > f.to.getTime()) return false;
     }
     if (f.q) {
-      const hay = `${r.leadName} ${r.leadEmail} ${r.txnId} ${r.partnerName} ${r.partnerSlug}`.toLowerCase();
+      const hay = `${r.leadName} ${r.leadEmail} ${r.txnId} ${r.partnerName} ${r.partnerSlug} ${r.product}`.toLowerCase();
       const phoneHit = digits.length >= 4 && r.leadPhone.replace(/\D/g, "").includes(digits);
       if (!hay.includes(f.q) && !phoneHit) return false;
     }

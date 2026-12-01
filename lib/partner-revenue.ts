@@ -1,6 +1,7 @@
 import { dbConnect } from "./db";
 import { Lead } from "./models/Lead";
 import { getSalesDb, isSalesDbConfigured } from "./sales-db";
+import { getRevenueRules, paymentCounts } from "./revenue-rules";
 
 /** Lead filter that belongs to a partner: by id, plus older leads that only stored the slug. */
 export const partnerLeadMatch = (partner: { _id: unknown; slug: string }) => ({
@@ -49,7 +50,21 @@ export interface Txn {
   paidAt: Date | null;
   /** Payment plan/kind as the CRM labels it (payments only), e.g. "RECURRING_2500". */
   kind: string;
+  /** Product name from the CRM (product / plan / course field), falling back to kind. */
+  product: string;
 }
+
+const PRODUCT_FIELDS = ["product", "productName", "product_name", "planName", "plan", "courseName", "course", "itemName", "item_name", "title"];
+function productOf(doc: Record<string, unknown> | undefined, fallback: string): string {
+  for (const f of PRODUCT_FIELDS) {
+    const v = doc?.[f];
+    if (typeof v === "string" && v.trim()) return v.trim();
+    if (v && typeof v === "object" && typeof (v as { name?: unknown }).name === "string") return String((v as { name: string }).name).trim();
+  }
+  return fallback || "Other";
+}
+const productProjection = Object.fromEntries(PRODUCT_FIELDS.map((f) => [f, 1]));
+const payloadProductProjection = Object.fromEntries(PRODUCT_FIELDS.map((f) => [`payload.${f}`, 1]));
 
 /** Every phone spelling the Sales CRM might store for these leads: "+91..", "91..", "98..". */
 export function phoneForms(phones: string[]): string[] {
@@ -72,9 +87,11 @@ export function phoneForms(phones: string[]): string[] {
  * add what payments lacks. Both are unioned by transaction id, so one payment is counted once.
  * Read-only: `find` with projections only.
  */
-async function paidByPhone(keys: Set<string>, forms: string[]): Promise<Record<string, PaidInfo>> {
+async function paidByPhone(keys: Set<string>, forms: string[], leadAt?: Map<string, Date>): Promise<Record<string, PaidInfo>> {
   const byPhone: Record<string, PaidInfo> = {};
+  const rules = await getRevenueRules();
   for (const t of await fetchTxns(keys, forms)) {
+    if (!paymentCounts(t.paidAt, leadAt?.get(t.key10), rules)) continue;
     const cur = (byPhone[t.key10] ??= { amount: 0, txns: 0, lastPaidAt: null });
     cur.amount += t.amount;
     cur.txns += 1;
@@ -99,7 +116,7 @@ export async function fetchTxns(keys: Set<string>, forms: string[]): Promise<Txn
         .collection("payments")
         .find(
           { status: "SUCCESS", $or: [{ leadPhone: { $in: chunk } }, { memberPhone: { $in: chunk } }] },
-          { projection: { transactionId: 1, amount: 1, paidAt: 1, leadPhone: 1, memberPhone: 1, kind: 1 } }
+          { projection: { transactionId: 1, amount: 1, paidAt: 1, leadPhone: 1, memberPhone: 1, kind: 1, ...productProjection } }
         )
         .toArray(),
       db
@@ -116,6 +133,7 @@ export async function fetchTxns(keys: Set<string>, forms: string[]): Promise<Txn
               "payload.buyer_phone": 1,
               "payload.refund_status": 1,
               "payload.payment_verified": 1,
+              ...payloadProductProjection,
             },
           }
         )
@@ -130,7 +148,7 @@ export async function fetchTxns(keys: Set<string>, forms: string[]): Promise<Txn
     const key10 = keyOf(d.leadPhone, d.memberPhone);
     if (!key10 || !Number.isFinite(amount) || amount <= 0) continue;
     const key = (d.transactionId as string) || `p:${String(d._id)}`;
-    if (!txns.has(key)) txns.set(key, { id: key, source: "payments", key10, amount, paidAt: (d.paidAt as Date) ?? null, kind: String(d.kind ?? "") });
+    if (!txns.has(key)) txns.set(key, { id: key, source: "payments", key10, amount, paidAt: (d.paidAt as Date) ?? null, kind: String(d.kind ?? ""), product: productOf(d, String(d.kind ?? "")) });
   }
 
   for (const d of webhooks) {
@@ -142,7 +160,7 @@ export async function fetchTxns(keys: Set<string>, forms: string[]): Promise<Txn
     if (refund !== "none" && refund !== "") continue;
     if (String(payload.payment_verified ?? "true").toLowerCase() === "false") continue;
     const key = (payload.transaction_id as string) || String(d.dedupeKey ?? "").replace(/^[^:]+:/, "") || `w:${String(d._id)}`;
-    if (!txns.has(key)) txns.set(key, { id: key, source: "webhook", key10, amount, paidAt: (d.paidAt as Date) ?? null, kind: "" });
+    if (!txns.has(key)) txns.set(key, { id: key, source: "webhook", key10, amount, paidAt: (d.paidAt as Date) ?? null, kind: "", product: productOf(payload, "") });
   }
 
   return [...txns.values()];
@@ -175,8 +193,8 @@ function summarize(leadsOfPartner: { id: string; key: string }[], paid: Record<s
  * First-partner rule: a person (phone) earns revenue for ONE partner only, the one whose lead for that phone is the
  * oldest. Direct (no partner) leads do not count as an owner. Returns phoneKey -> owner partner id / slug.
  */
-async function ownersOf(phones: string[]): Promise<Map<string, { partnerId: string | null; partnerSlug: string }>> {
-  const owners = new Map<string, { partnerId: string | null; partnerSlug: string }>();
+async function ownersOf(phones: string[]): Promise<Map<string, { partnerId: string | null; partnerSlug: string; createdAt: Date }>> {
+  const owners = new Map<string, { partnerId: string | null; partnerSlug: string; createdAt: Date }>();
   if (!phones.length) return owners;
   const rows = await Lead.find({ phone: { $in: phoneForms(phones) }, partnerSlug: { $ne: "direct" } })
     .select("phone partnerId partnerSlug createdAt")
@@ -184,7 +202,7 @@ async function ownersOf(phones: string[]): Promise<Map<string, { partnerId: stri
     .lean();
   for (const r of rows) {
     const k = phoneKey(r.phone);
-    if (k && !owners.has(k)) owners.set(k, { partnerId: r.partnerId ? String(r.partnerId) : null, partnerSlug: r.partnerSlug });
+    if (k && !owners.has(k)) owners.set(k, { partnerId: r.partnerId ? String(r.partnerId) : null, partnerSlug: r.partnerSlug, createdAt: r.createdAt });
   }
   return owners;
 }
@@ -210,7 +228,8 @@ export async function getPartnerRevenue(partner: { _id: unknown; slug: string })
       cache.set(cacheKey, { at: Date.now(), v: EMPTY });
       return EMPTY;
     }
-    const paid = await paidByPhone(new Set(mine.map((l) => l.key)), phoneForms(mine.map((l) => l.phone)));
+    const leadAt = new Map(mine.map((l) => [l.key, owners.get(l.key)!.createdAt]));
+    const paid = await paidByPhone(new Set(mine.map((l) => l.key)), phoneForms(mine.map((l) => l.phone)), leadAt);
     const value = summarize(mine, paid);
     cache.set(cacheKey, { at: Date.now(), v: value });
     return value;
@@ -249,11 +268,15 @@ export async function getRevenueForPartners(
     const allKeys = new Set<string>();
     const allPhones: string[] = [];
     const ownerOfKey = new Map<string, string>();
+    const leadAt = new Map<string, Date>();
     for (const l of leads) {
       const key = phoneKey(l.phone);
       const pid = l.partnerId ? String(l.partnerId) : idBySlug.get(l.partnerSlug);
       if (!key || !pid) continue;
-      if (!ownerOfKey.has(key)) ownerOfKey.set(key, pid);
+      if (!ownerOfKey.has(key)) {
+        ownerOfKey.set(key, pid);
+        leadAt.set(key, l.createdAt);
+      }
       if (ownerOfKey.get(key) !== pid) continue; // someone else brought this person first
       (perPartner.get(pid) ?? perPartner.set(pid, []).get(pid)!).push({ id: String(l._id), key });
       if (!allKeys.has(key)) {
@@ -262,7 +285,7 @@ export async function getRevenueForPartners(
       }
     }
 
-    const paid = allKeys.size ? await paidByPhone(allKeys, phoneForms(allPhones)) : {};
+    const paid = allKeys.size ? await paidByPhone(allKeys, phoneForms(allPhones), leadAt) : {};
     for (const [pid, ls] of perPartner) {
       const s = summarize(ls, paid);
       byPartner.set(pid, { totalRevenue: s.totalRevenue, transactions: s.transactions, payingCustomers: s.payingCustomers });

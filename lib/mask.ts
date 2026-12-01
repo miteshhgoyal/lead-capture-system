@@ -1,16 +1,15 @@
-/** Masking for lead contact details shown to partners. Raw email / phone never leave the server. */
-
-export function maskEmail(email: string): string {
-  const [user = "", domain = ""] = email.split("@");
-  if (!domain) return "****";
-  const dot = domain.lastIndexOf(".");
-  const host = dot > 0 ? domain.slice(0, dot) : domain;
-  const tld = dot > 0 ? domain.slice(dot) : "";
-  return `${user.slice(0, 1)}***@${host.slice(0, 1)}***${tld}`;
+/** "+919876543210" -> "+91 ••••••3210" */
+export function maskPhone(phone: string): string {
+  const d = String(phone ?? "").replace(/\D/g, "");
+  if (d.length < 4) return "••••";
+  const cc = d.length > 10 ? `+${d.slice(0, d.length - 10)} ` : "";
+  return `${cc}••••••${d.slice(-4)}`;
 }
 
-export function maskPhone(phone: string): string {
-  const digits = phone.replace(/\D/g, "");
-  if (digits.length < 6) return "****";
-  return `${phone.startsWith("+") ? "+" : ""}${digits.slice(0, 2)}******${digits.slice(-2)}`;
+/** "amitkumar@gmail.com" -> "am•••••@gmail.com" */
+export function maskEmail(email: string): string {
+  const e = String(email ?? "").trim();
+  const at = e.indexOf("@");
+  if (at < 1) return e ? "•••" : "–";
+  return `${e.slice(0, Math.min(2, at))}•••••${e.slice(at)}`;
 }

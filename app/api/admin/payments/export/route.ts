@@ -22,9 +22,9 @@ export async function GET(req: Request): Promise<Response> {
   if (!data.available) return new Response("Sales DB is not available", { status: 503 });
   const { rows } = applyPaymentFilters(data.rows, parsePaymentFilters(sp));
 
-  const header = ["Paid at (UTC)", "Partner", "Partner slug", "Lead name", "Lead phone", "Lead email", "Amount (INR)", "Share %", "Partner share (INR)", "Transaction id", "Source", "Plan", "Lead signed up (UTC)"];
+  const header = ["Paid at (UTC)", "Partner", "Partner slug", "Lead name", "Lead phone", "Lead email", "Amount (INR)", "Share %", "Partner share (INR)", "Transaction id", "Source", "Plan", "Product", "Lead signed up (UTC)"];
   const lines = rows.slice(0, MAX_ROWS).map((r) =>
-    [r.paidAt ?? "", r.partnerName, r.partnerSlug, r.leadName, r.leadPhone, r.leadEmail, r.amount, r.sharePercent, r.share, r.txnId, r.source, r.kind, r.leadCreatedAt]
+    [r.paidAt ?? "", r.partnerName, r.partnerSlug, r.leadName, r.leadPhone, r.leadEmail, r.amount, r.sharePercent, r.share, r.txnId, r.source, r.kind, r.product, r.leadCreatedAt]
       .map(cell)
       .join(",")
   );

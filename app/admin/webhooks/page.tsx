@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Badge, Button, Card, Field, Input, PageHeader } from "@/components/admin/AdminPrimitives";
 import { useToast } from "@/components/admin/Toast";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { Copy, Plus, RefreshCw, Trash2 } from "lucide-react";
 
 interface Hook {
@@ -34,6 +35,8 @@ export default function WebhooksPage() {
   const [saving, setSaving] = useState(false);
   const [shown, setShown] = useState<Record<string, boolean>>({});
   const [origin, setOrigin] = useState("");
+  const [pending, setPending] = useState<{ hook: Hook; action: "delete" | "rotate" | "disable" } | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -117,10 +120,29 @@ Responses:
   };
 
   const remove = async (h: Hook) => {
-    if (!window.confirm(`Delete webhook "${h.tag}"? Its URL stops working. Leads already received stay.`)) return;
     const r = await fetch(`/api/admin/webhooks/${h._id}`, { method: "DELETE" });
-    if ((await r.json()).ok) { showToast("Deleted", "success"); load(); }
+    if ((await r.json()).ok) { showToast("Deleted", "success"); load(); } else showToast("Failed to delete", "error");
   };
+
+  const runPending = async () => {
+    if (!pending) return;
+    setBusy(true);
+    const { hook, action } = pending;
+    try {
+      if (action === "delete") await remove(hook);
+      else if (action === "rotate") await patch(hook._id, { rotateSecret: true }, "New secret generated – send the partner the updated info");
+      else await patch(hook._id, { isActive: false }, "Disabled");
+    } finally {
+      setBusy(false);
+      setPending(null);
+    }
+  };
+
+  const confirmCopy = {
+    delete: { title: "Delete this webhook permanently?", label: "Delete webhook", body: "The partner's integration will start failing immediately (404) and every lead they send will be LOST. This cannot be undone – a new webhook gets a different URL. Leads already received stay." },
+    rotate: { title: "Generate a new secret?", label: "Generate new secret", body: "The current secret stops working immediately. Until the partner updates their setup, every lead they send will be rejected (401) and LOST. Only do this if the secret leaked, and send them the new info right away." },
+    disable: { title: "Disable this webhook?", label: "Disable webhook", body: "The partner's leads will be rejected (404) and LOST until you enable it again. Their URL and secret stay the same." },
+  } as const;
 
   const totals = hooks.reduce((a, h) => ({ total: a.total + h.total, last7: a.last7 + h.last7 }), { total: 0, last7: 0 });
 
@@ -188,16 +210,26 @@ Responses:
                   const t = window.prompt("Mark leads under (name / tag)", h.tag);
                   if (t && t.trim()) patch(h._id, { tag: t.trim() }, "Name updated");
                 }}>Rename</Button>
-                <Button size="sm" variant="secondary" onClick={() => patch(h._id, { isActive: !h.isActive }, h.isActive ? "Disabled" : "Enabled")}>{h.isActive ? "Disable" : "Enable"}</Button>
-                <Button size="sm" variant="secondary" icon={<RefreshCw className="size-4" />} onClick={() => {
-                  if (window.confirm("Generate a new secret? The old one stops working immediately.")) patch(h._id, { rotateSecret: true }, "New secret generated");
-                }}>New secret</Button>
-                <Button size="sm" variant="danger" icon={<Trash2 className="size-4" />} onClick={() => remove(h)}>Delete</Button>
+                <Button size="sm" variant="secondary" onClick={() => (h.isActive ? setPending({ hook: h, action: "disable" }) : patch(h._id, { isActive: true }, "Enabled"))}>{h.isActive ? "Disable" : "Enable"}</Button>
+                <Button size="sm" variant="secondary" icon={<RefreshCw className="size-4" />} onClick={() => setPending({ hook: h, action: "rotate" })}>New secret</Button>
+                <Button size="sm" variant="danger" icon={<Trash2 className="size-4" />} onClick={() => setPending({ hook: h, action: "delete" })}>Delete</Button>
               </div>
             </Card>
           ))}
         </div>
       )}
+      <ConfirmDialog
+        isOpen={!!pending}
+        title={pending ? confirmCopy[pending.action].title : ""}
+        description={pending ? confirmCopy[pending.action].body : ""}
+        confirmLabel={pending ? confirmCopy[pending.action].label : "Confirm"}
+        typeToConfirm={pending?.hook.tag}
+        variant="danger"
+        loading={busy}
+        onConfirm={runPending}
+        onCancel={() => setPending(null)}
+        onClose={() => setPending(null)}
+      />
     </div>
   );
 }

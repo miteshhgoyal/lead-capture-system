@@ -671,7 +671,7 @@ export default function PartnersPage() {
                 <div className="mt-3 grid grid-cols-3 gap-2 text-center">
                   <div className="rounded-xl bg-bg-alt/50 p-2.5">
                     <div className="text-sm font-bold text-ink">{money(partner.revenue)}</div>
-                    <div className="text-[10px] font-semibold uppercase tracking-wide text-mute">Revenue</div>
+                    <a href={`/admin/partners/${partner._id}/revenue`} onClick={(e) => e.stopPropagation()} className="text-[10px] font-semibold uppercase tracking-wide text-accent hover:underline">Revenue details →</a>
                   </div>
                   <div className="rounded-xl bg-bg-alt/50 p-2.5">
                     <div className="text-sm font-bold text-ink">{partner.sharePercent ?? 0}%</div>
@@ -783,6 +783,7 @@ export default function PartnersPage() {
                         {revenueAvailable && (partner.payingCustomers ?? 0) > 0 && (
                           <div className="text-[11px] text-mute">{partner.payingCustomers} paying</div>
                         )}
+                        <a href={`/admin/partners/${partner._id}/revenue`} onClick={(e) => e.stopPropagation()} className="text-[11px] font-semibold text-accent hover:underline">Details →</a>
                       </td>
 
                       {/* Share % */}

@@ -22,6 +22,7 @@ export async function GET(req: Request) {
         payments: rows.slice((page - 1) * limit, page * limit),
         summary,
         partners: data.partners,
+        products: [...new Set(data.rows.map((r) => r.product))].sort(),
         pagination: { page, limit, total: rows.length, pages },
       },
       { headers: { "Cache-Control": "private, no-store" } }

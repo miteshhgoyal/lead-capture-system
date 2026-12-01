@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { Download, RefreshCw, X } from "lucide-react";
+import { RevenueRulesCard } from "./RevenueRulesCard";
 import { Badge, Button, Card, Input, StatTile } from "@/components/admin/AdminPrimitives";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { compactINR, formatINR } from "@/lib/format";
@@ -16,6 +18,7 @@ interface ApiResponse {
   summary?: PaymentsSummary;
   partners?: { id: string; name: string; slug: string }[];
   pagination?: { total: number };
+  products?: string[];
 }
 
 const selectCls = "w-full rounded-xl border border-hairline bg-bg px-3 py-2 text-xs text-ink";
@@ -38,6 +41,8 @@ export function PaymentsClient() {
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
   const [partner, setPartner] = useState("");
+  const [product, setProduct] = useState("");
+  const [products, setProducts] = useState<string[]>([]);
   const [source, setSource] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -58,6 +63,7 @@ export function PaymentsClient() {
     const q = new URLSearchParams();
     if (debounced) q.set("q", debounced);
     if (partner) q.set("partner", partner);
+    if (product) q.set("product", product);
     if (source) q.set("source", source);
     if (from) q.set("from", from);
     if (to) q.set("to", to);
@@ -66,7 +72,7 @@ export function PaymentsClient() {
     q.set("sortField", sortField);
     q.set("sortOrder", sortDir);
     return q;
-  }, [debounced, partner, source, from, to, min, max, sortField, sortDir]);
+  }, [debounced, partner, product, source, from, to, min, max, sortField, sortDir]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -87,6 +93,7 @@ export function PaymentsClient() {
       setRows(data.payments ?? []);
       setSummary(data.summary ?? null);
       setPartners(data.partners ?? []);
+      setProducts(data.products ?? []);
       setTotal(data.pagination?.total ?? 0);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load payments");
@@ -101,11 +108,12 @@ export function PaymentsClient() {
     void load();
   }, [load]);
 
-  const hasFilters = Boolean(search || partner || source || from || to || min || max);
+  const hasFilters = Boolean(search || partner || product || source || from || to || min || max);
   const clear = () => {
     setSearch("");
     setDebounced("");
     setPartner("");
+    setProduct("");
     setSource("");
     setFrom("");
     setTo("");
@@ -139,7 +147,7 @@ export function PaymentsClient() {
             <span className="truncate">{r.partnerName}</span>
             {!r.partnerActive && <Badge variant="down">Inactive</Badge>}
           </div>
-          <div className="font-mono text-[11px] text-faint">/{r.partnerSlug}</div>
+          <div className="flex gap-2 font-mono text-[11px] text-faint">/{r.partnerSlug}<Link href={`/admin/partners/${r.partnerId}/revenue`} className="text-accent hover:underline">revenue →</Link></div>
         </div>
       ),
     },
@@ -158,6 +166,7 @@ export function PaymentsClient() {
         </div>
       ),
     },
+    { key: "product", header: "Product", render: (r) => <span className="text-[12px]">{r.product}</span> },
     { key: "amount", header: "Amount", sortable: true, align: "right", render: (r) => <span className="font-semibold tabular-nums text-up">{formatINR(r.amount)}</span> },
     {
       key: "share",
@@ -189,6 +198,7 @@ export function PaymentsClient() {
 
   return (
     <div className="space-y-4">
+      <RevenueRulesCard onSaved={() => setRefreshKey((k) => k + 1)} />
       {unavailable && <div className="rounded-xl border border-hairline bg-card p-4 text-sm text-mute">{unavailable}</div>}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -199,7 +209,7 @@ export function PaymentsClient() {
       </div>
 
       <Card className="space-y-4 p-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-5">
           <div className="md:col-span-2">
             <label className="mb-1 block text-[11px] font-semibold text-mute">Search</label>
             <Input placeholder="Lead name, phone, email, transaction id or partner…" value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -209,6 +219,13 @@ export function PaymentsClient() {
             <select value={partner} onChange={(e) => reset(setPartner)(e.target.value)} className={selectCls}>
               <option value="">All partners</option>
               {partners.map((p) => <option key={p.id} value={p.id}>{p.name} (/{p.slug})</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="mb-1 block text-[11px] font-semibold text-mute">Product</label>
+            <select value={product} onChange={(e) => reset(setProduct)(e.target.value)} className={selectCls}>
+              <option value="">All products</option>
+              {products.map((p) => <option key={p} value={p}>{p}</option>)}
             </select>
           </div>
           <div>

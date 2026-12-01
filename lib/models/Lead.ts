@@ -16,7 +16,9 @@ export interface ILead {
   partnerId?: Types.ObjectId | null;
   partnerSlug: string;
   partnerName: string;
-  source: "partner-page" | "direct";
+  source: "partner-page" | "direct" | "webhook";
+  webhookId?: Types.ObjectId | null;
+  webhookTag?: string;
 
   // Attribution
   utm_source?: string;
@@ -47,16 +49,18 @@ const leadSchema = new Schema<ILead>(
     name: { type: String, required: true, trim: true },
     phone: { type: String, required: true, trim: true, index: true },
     countryCode: { type: String, default: "+91", trim: true },
-    email: { type: String, required: true, lowercase: true, trim: true, index: true },
-    age: { type: Number, required: true, min: 18, max: 80 },
-    profession: { type: String, required: true, trim: true },
-    capital: { type: String, required: true, trim: true },
+    email: { type: String, required: function (this: ILead) { return this.source !== "webhook"; }, lowercase: true, trim: true, index: true },
+    age: { type: Number, required: function (this: ILead) { return this.source !== "webhook"; }, min: 18, max: 80 },
+    profession: { type: String, required: function (this: ILead) { return this.source !== "webhook"; }, trim: true },
+    capital: { type: String, required: function (this: ILead) { return this.source !== "webhook"; }, trim: true },
     country: { type: String, default: "India", trim: true },
 
     partnerId: { type: Schema.Types.ObjectId, ref: "Partner", index: true },
     partnerSlug: { type: String, required: true, trim: true, index: true },
     partnerName: { type: String, required: true, trim: true },
-    source: { type: String, enum: ["partner-page", "direct"], default: "direct", index: true },
+    source: { type: String, enum: ["partner-page", "direct", "webhook"], default: "direct", index: true },
+    webhookId: { type: Schema.Types.ObjectId, ref: "LeadWebhook", index: true },
+    webhookTag: { type: String, trim: true, index: true },
 
     utm_source: { type: String, trim: true },
     utm_medium: { type: String, trim: true },

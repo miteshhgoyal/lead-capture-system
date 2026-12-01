@@ -27,7 +27,8 @@ interface LeadItem {
   country: string;
   partnerSlug: string;
   partnerName: string;
-  source: "partner-page" | "direct";
+  source: "partner-page" | "direct" | "webhook";
+  webhookTag?: string;
   utm_source?: string;
   utm_medium?: string;
   utm_campaign?: string;

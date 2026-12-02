@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getPartnerSession } from "@/lib/partner-auth";
-import { Card, PageHeader } from "@/components/admin/AdminPrimitives";
+import { PageHeader } from "@/components/admin/AdminPrimitives";
+import { SettingsSection } from "@/components/admin/FormField";
 import { ContactEditor } from "@/components/partner/ContactEditor";
 import { emailVerified, phoneVerified, verificationPolicy } from "@/lib/contact-verification";
 import { PasswordForm } from "./PasswordForm";
@@ -13,13 +14,13 @@ export default async function AccountPage() {
   const p = (await getPartnerSession())!;
   const policy = await verificationPolicy();
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-6">
       <PageHeader title="Settings" description="Your contact details, Bynix referral and sign-in." />
-      <Card className="space-y-4">
-        <div>
-          <h2 className="font-semibold text-ink">Contact details</h2>
-          <p className="text-meta text-mute">Your official phone and email. {policy.phone || policy.email ? "Changes are confirmed with a one-time code." : ""}</p>
-        </div>
+
+      <SettingsSection
+        title="Contact details"
+        description={`Your official phone and email. ${policy.phone || policy.email ? "Changes are confirmed with a one-time code." : ""}`}
+      >
         <ContactEditor
           clubOpen={p.club?.status === "opened"}
           c={{
@@ -32,12 +33,16 @@ export default async function AccountPage() {
             emailVerified: emailVerified(p),
           }}
         />
-      </Card>
+      </SettingsSection>
+
       <SettingsForm initial={{ bynixReferralLink: p.bynixReferralLink ?? "" }} />
-      <Card>
-        <p className="text-label font-semibold uppercase tracking-wider text-mute">Login ID</p>
-        <p className="mt-1 font-mono text-cell text-ink">{p.loginId || "Not set. Ask the admin."}</p>
-      </Card>
+
+      <SettingsSection title="Login ID" description="Identifier used to sign in to the Partner Portal.">
+        <div className="rounded-xl border border-hairline bg-bg/60 px-4 py-3 font-mono text-sm font-medium text-ink">
+          {p.loginId || "Not set. Ask the admin."}
+        </div>
+      </SettingsSection>
+
       <PasswordForm />
     </div>
   );

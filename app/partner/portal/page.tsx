@@ -1,5 +1,15 @@
 import Link from "next/link";
-import { AlertTriangle, BellRing } from "lucide-react";
+import {
+  AlertTriangle,
+  BellRing,
+  CalendarDays,
+  CreditCard,
+  IndianRupee,
+  Percent,
+  TrendingUp,
+  UserCheck,
+  Users,
+} from "lucide-react";
 import { dbConnect } from "@/lib/db";
 import { Lead } from "@/lib/models/Lead";
 import { countPendingApprovals } from "@/lib/telegram/deliveries";
@@ -7,28 +17,36 @@ import { getPartnerSession } from "@/lib/partner-auth";
 import { getPartnerRevenue, partnerLeadMatch, shareOf } from "@/lib/partner-revenue";
 import { maskEmail, maskPhone } from "@/lib/mask";
 import { compactINR, formatINR } from "@/lib/format";
-import { Badge, Card, PageHeader } from "@/components/admin/AdminPrimitives";
+import {
+  Badge,
+  Card,
+  CardHeader,
+  EmptyState,
+  PageHeader,
+  StatTile,
+  type BadgeVariant,
+} from "@/components/admin/AdminPrimitives";
 import { ShareLinkCard } from "./PortalClient";
 import { OnboardingCard } from "./OnboardingCard";
 import { getOnboarding } from "@/lib/onboarding";
 
 export const dynamic = "force-dynamic";
 
-const STATUS: Record<string, { label: string; variant: "accent" | "up" | "down" | "mute" }> = {
+const STATUS: Record<string, { label: string; variant: BadgeVariant }> = {
   new: { label: "New", variant: "accent" },
-  contacted: { label: "Contacted", variant: "mute" },
+  contacted: { label: "Contacted", variant: "warn" },
   joined: { label: "Joined", variant: "up" },
   "not-interested": { label: "Not interested", variant: "down" },
 };
 
 export default async function PartnerDashboardPage() {
-  const partner = (await getPartnerSession())!; // layout already redirects when signed out
+  const partner = (await getPartnerSession())!;
   await dbConnect();
 
   const match = partnerLeadMatch(partner) as never;
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
-  const weekAgo = new Date(Date.now() - 7 * 24 * 3600 * 1000);
+  const weekAgo = new Date(startOfToday.getTime() - 7 * 24 * 3600 * 1000);
 
   const [revenue, total, today, week, recent, pendingTelegram, onboarding] = await Promise.all([
     getPartnerRevenue(partner),
@@ -44,90 +62,167 @@ export default async function PartnerDashboardPage() {
   const share = shareOf(revenue.totalRevenue, percent);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <PageHeader title={`Welcome, ${partner.name}`} description="Your leads and the revenue they brought in." />
+    <div className="space-y-6">
+      <PageHeader
+        title={`Welcome, ${partner.name}`}
+        description="Your leads, earnings, and public page performance."
+      />
+
+      <ShareLinkCard slug={partner.slug} />
 
       <OnboardingCard data={onboarding} slug={partner.slug} />
 
       {pendingTelegram > 0 && (
         <Link href="/partner/portal/telegram" className="block">
-          <Card className="flex items-center justify-between gap-3 border-gold/30 p-5">
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-warn-border bg-warn-bg p-4 transition hover:opacity-95 sm:px-5">
             <div className="flex items-center gap-3">
-              <BellRing className="size-5 shrink-0 text-[#f2b33d]" aria-hidden />
-              <p className="font-semibold text-ink">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-warn/15 text-warn">
+                <BellRing className="size-4" strokeWidth={1.75} aria-hidden="true" />
+              </span>
+              <p className="text-sm font-semibold text-ink">
                 {pendingTelegram === 1 ? "1 Telegram message is" : `${pendingTelegram} Telegram messages are`} waiting for your approval
               </p>
             </div>
-            <span className="text-cell font-semibold text-accent">Review →</span>
-          </Card>
+            <span className="shrink-0 text-xs font-semibold text-primary-700">Review →</span>
+          </div>
         </Link>
       )}
 
-      {/* Overview: one structured panel instead of loose cards */}
-      <section className="border border-hairline bg-card">
-        <div className="border-b border-hairline px-5 py-4">
-          <ShareLinkCard slug={partner.slug} bare />
+      {/* Leads KPI Bento Row */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-base font-semibold text-ink">Leads</h2>
+            <p className="text-xs text-mute">People who signed up through your page.</p>
+          </div>
         </div>
-
-        <OverviewRow title="Leads" description="People who signed up through your page.">
-          <Metric label="Total leads" value={total.toLocaleString()} />
-          <Metric label="Today" value={today.toLocaleString()} />
-          <Metric label="Last 7 days" value={week.toLocaleString()} />
-          <Metric
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StatTile
+            label="Total leads"
+            value={total.toLocaleString()}
+            href="/partner/portal/leads"
+            actionLabel="View"
+            icon={<Users className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+          />
+          <StatTile
+            label="Today"
+            value={today.toLocaleString()}
+            icon={<TrendingUp className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+          />
+          <StatTile
+            label="Last 7 days"
+            value={week.toLocaleString()}
+            icon={<CalendarDays className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+          />
+          <StatTile
             label="Paying customers"
             value={revenue.available ? revenue.payingCustomers.toLocaleString() : "–"}
-            sub={revenue.available && total > 0 ? `${((revenue.payingCustomers / total) * 100).toFixed(1)}% of leads` : undefined}
+            subtext={revenue.available && total > 0 ? `${((revenue.payingCustomers / total) * 100).toFixed(1)}% of leads` : undefined}
+            icon={<UserCheck className="size-4" strokeWidth={1.5} aria-hidden="true" />}
           />
-        </OverviewRow>
-
-        <OverviewRow title="Earnings" description="Revenue from your leads and your business share." last>
-          {revenue.available ? (
-            <>
-              <Metric
-                label="Revenue from your leads"
-                value={formatINR(revenue.totalRevenue)}
-                sub={`${revenue.transactions.toLocaleString()} payments · ${revenue.payingCustomers.toLocaleString()} customers`}
-              />
-              <Metric label="Revenue per lead" value={formatINR(total ? revenue.totalRevenue / total : 0)} />
-              <Metric label="Business share" value={`${percent}%`} sub={percent > 0 ? undefined : "Not set yet. Contact the admin."} />
-              <Metric label="Your share" value={formatINR(share)} sub={percent > 0 ? `${compactINR(share)} of ${compactINR(revenue.totalRevenue)}` : undefined} accent />
-            </>
-          ) : (
-            <div className="col-span-2 flex items-start gap-3 bg-card p-5 lg:col-span-4">
-              <AlertTriangle className="mt-0.5 size-5 shrink-0 text-ink" aria-hidden />
-              <div>
-                <p className="font-semibold text-ink">Revenue is not available right now</p>
-                <p className="text-cell text-mute">
-                  {revenue.reason === "not_configured" ? "The revenue database has not been connected yet." : "The revenue database could not be reached. Please try again in a moment."} Your leads are not affected.
-                </p>
-              </div>
-            </div>
-          )}
-        </OverviewRow>
+        </div>
       </section>
 
-      {/* Recent leads */}
+      {/* Earnings KPI Bento Row */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-base font-semibold text-ink">Earnings</h2>
+            <p className="text-xs text-mute">Revenue from your leads and your business share.</p>
+          </div>
+          <Link href="/partner/portal/revenue" className="text-xs font-semibold text-primary-700 hover:underline">
+            Revenue details →
+          </Link>
+        </div>
+
+        {revenue.available ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatTile
+              label="Revenue from your leads"
+              value={formatINR(revenue.totalRevenue)}
+              subtext={`${revenue.transactions.toLocaleString()} payments · ${revenue.payingCustomers.toLocaleString()} customers`}
+              icon={<IndianRupee className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+            />
+            <StatTile
+              label="Revenue per lead"
+              value={formatINR(total ? revenue.totalRevenue / total : 0)}
+              icon={<CreditCard className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+            />
+            <StatTile
+              label="Business share"
+              value={`${percent}%`}
+              subtext={percent > 0 ? undefined : "Not set yet. Contact the admin."}
+              icon={<Percent className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+            />
+            <StatTile
+              label="Your share"
+              value={formatINR(share)}
+              subtext={percent > 0 ? `${compactINR(share)} of ${compactINR(revenue.totalRevenue)}` : undefined}
+              href="/partner/portal/revenue"
+              actionLabel="Breakdown"
+              icon={<IndianRupee className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+            />
+          </div>
+        ) : (
+          <div className="flex items-start gap-3 rounded-2xl border border-warn-border bg-warn-bg p-5">
+            <AlertTriangle className="mt-0.5 size-5 shrink-0 text-warn" strokeWidth={1.75} aria-hidden="true" />
+            <div>
+              <p className="font-semibold text-ink">Revenue is not available right now</p>
+              <p className="mt-0.5 text-sm text-mute">
+                {revenue.reason === "not_configured"
+                  ? "The revenue database has not been connected yet."
+                  : "The revenue database could not be reached. Please try again in a moment."}{" "}
+                Your leads are not affected.
+              </p>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* Recent Leads */}
       <Card className="overflow-hidden p-0">
-        <div className="flex items-center justify-between border-b border-hairline px-5 py-4">
-          <h2 className="font-semibold text-ink">Recent leads</h2>
-          <Link href="/partner/portal/leads" className="text-cell font-semibold text-accent">View all →</Link>
+        <div className="border-b border-hairline px-5 py-4">
+          <CardHeader
+            title="Recent leads"
+            description="Latest registrations attributed to your page"
+            actionLabel="View all"
+            actionHref="/partner/portal/leads"
+          />
         </div>
         {recent.length === 0 ? (
-          <p className="p-10 text-center text-mute">No leads yet. Share your link to get started.</p>
+          <div className="p-6">
+            <EmptyState
+              title="No leads yet"
+              description="Share your public page link above to start capturing leads."
+              icon={<Users className="size-5" strokeWidth={1.5} aria-hidden="true" />}
+            />
+          </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px] text-left text-cell">
-              <thead className="bg-alt text-meta font-semibold uppercase tracking-wider text-mute">
-                <tr>{["Name", "Phone", "Email", "Status", "Date"].map((h) => <th key={h} className="px-4 py-3">{h}</th>)}</tr>
+            <table className="w-full min-w-[560px] border-collapse text-left text-sm">
+              <thead className="border-b border-hairline bg-bg-alt/70 text-[11px] font-semibold uppercase tracking-wider text-mute">
+                <tr>
+                  {["Name", "Phone", "Email", "Status", "Date"].map((h) => (
+                    <th key={h} scope="col" className="px-4 py-3">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
               </thead>
               <tbody className="divide-y divide-hairline">
                 {recent.map((l) => (
-                  <tr key={String(l._id)}>
-                    <td className="px-4 py-3 font-medium">{l.name}</td>
-                    <td className="px-4 py-3 font-mono text-xs">{maskPhone(l.phone)}</td>
-                    <td className="px-4 py-3 font-mono text-xs">{maskEmail(l.email)}</td>
-                    <td className="px-4 py-3"><Badge variant={STATUS[l.status]?.variant ?? "mute"}>{STATUS[l.status]?.label ?? l.status}</Badge></td>
-                    <td className="whitespace-nowrap px-4 py-3 text-mute">{l.createdAt.toLocaleDateString("en-IN")}</td>
+                  <tr key={String(l._id)} className="h-12 transition-colors hover:bg-surface-hover">
+                    <td className="px-4 py-2.5 font-medium text-ink">{l.name}</td>
+                    <td className="px-4 py-2.5 font-mono text-xs text-mute">{maskPhone(l.phone)}</td>
+                    <td className="px-4 py-2.5 font-mono text-xs text-mute">{maskEmail(l.email)}</td>
+                    <td className="px-4 py-2.5">
+                      <Badge variant={STATUS[l.status]?.variant ?? "mute"} dot>
+                        {STATUS[l.status]?.label ?? l.status}
+                      </Badge>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-xs text-mute tabular-nums">
+                      {l.createdAt.toLocaleDateString("en-IN")}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -135,29 +230,6 @@ export default async function PartnerDashboardPage() {
           </div>
         )}
       </Card>
-    </div>
-  );
-}
-
-/** One labelled row of the overview: section name on the left, its numbers in a hairline grid on the right. */
-function OverviewRow({ title, description, last = false, children }: { title: string; description: string; last?: boolean; children: React.ReactNode }) {
-  return (
-    <div className={`grid md:grid-cols-[220px_1fr] ${last ? "" : "border-b border-hairline"}`}>
-      <div className="border-b border-hairline px-5 py-4 md:border-b-0 md:border-r">
-        <h2 className="text-label font-semibold uppercase tracking-wider text-ink">{title}</h2>
-        <p className="mt-1 text-meta text-mute">{description}</p>
-      </div>
-      <div className="grid grid-cols-2 gap-px bg-hairline lg:grid-cols-4">{children}</div>
-    </div>
-  );
-}
-
-function Metric({ label, value, sub, accent = false }: { label: string; value: string; sub?: string; accent?: boolean }) {
-  return (
-    <div className="bg-card px-5 py-4">
-      <p className="text-meta text-mute">{label}</p>
-      <p className={`mt-1 text-2xl font-semibold tabular-nums tracking-tight ${accent ? "text-accent" : "text-ink"}`}>{value}</p>
-      {sub && <p className="mt-0.5 text-meta text-mute">{sub}</p>}
     </div>
   );
 }

@@ -2,12 +2,14 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { ArrowRight, Moon, ShieldCheck, Sun } from "lucide-react";
 import { Button, Field, Input } from "@/components/admin/AdminPrimitives";
-import { ThemeToggle } from "@/components/landing/ThemeToggle";
-import { ArrowRight } from "lucide-react";
+import { SiteLogo } from "@/components/ui/SiteLogo";
+import { useThemeMode } from "@/components/theme-mode";
 
 export default function AdminLoginPage() {
   const router = useRouter();
+  const { mode, toggle } = useThemeMode();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -45,27 +47,32 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center bg-bg p-4 font-sans overflow-hidden">
-      {/* Background Animated Blobs & Grid */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        <div className="f-blob a absolute -top-40 -left-40 size-96 rounded-full opacity-30" />
-        <div className="f-blob b absolute -bottom-40 -right-40 size-96 rounded-full opacity-25" />
-        <div className="f-grid absolute inset-0 opacity-40 [mask-image:radial-gradient(circle_at_center,black_40%,transparent_80%)]" />
+    <div className="portal-theme relative flex min-h-screen flex-col items-center justify-center bg-bg px-4 py-12 font-sans text-ink">
+      <div className="absolute right-4 top-4">
+        <button
+          type="button"
+          onClick={toggle}
+          className="inline-flex size-10 items-center justify-center rounded-xl border border-hairline bg-card text-mute shadow-card transition hover:bg-surface-hover hover:text-ink"
+          aria-label={`Switch to ${mode === "dark" ? "light" : "dark"} mode`}
+          title={`Switch to ${mode === "dark" ? "light" : "dark"} mode`}
+        >
+          {mode === "dark" ? (
+            <Sun className="size-[18px]" strokeWidth={1.5} aria-hidden="true" />
+          ) : (
+            <Moon className="size-[18px]" strokeWidth={1.5} aria-hidden="true" />
+          )}
+        </button>
       </div>
 
-      <div className="absolute top-4 right-4 z-20">
-        <ThemeToggle />
-      </div>
-
-      <div className="relative w-full max-w-sm rounded-3xl border border-hairline bg-card/95 backdrop-blur-xl p-8 shadow-2xl">
-        <div className="text-center mb-6">
-          <div className="inline-flex size-14 items-center justify-center rounded-2xl bg-gradient-to-br from-accent to-accent-2 text-accent-ink font-bold text-2xl mb-3 shadow-[0_8px_24px_-8px_color-mix(in_oklab,var(--accent)_60%,transparent)]">
-            OS
-          </div>
-          <h1 className="text-xl font-bold tracking-tight text-ink">Lead Capture Admin</h1>
-          <p className="mt-1 text-meta text-mute">
-            Sign in with administrator credentials
-          </p>
+      <div className="w-full max-w-sm rounded-2xl border border-hairline bg-card p-7 shadow-card sm:p-8">
+        <div className="mb-6 flex flex-col items-center text-center">
+          <SiteLogo className="h-8" />
+          <span className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-primary-200 bg-primary-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-primary-700">
+            <ShieldCheck className="size-3" strokeWidth={1.75} aria-hidden="true" />
+            Admin Console
+          </span>
+          <h1 className="mt-3 text-xl font-semibold tracking-tight text-ink">Sign in to Admin</h1>
+          <p className="mt-1 text-xs text-mute">Enter your administrator credentials to continue</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -96,24 +103,19 @@ export default function AdminLoginPage() {
           {error && (
             <div
               role="alert"
-              className="rounded-xl border border-down/30 bg-down/10 p-3 text-meta font-medium text-down"
+              className="rounded-xl border border-down-border bg-down-bg p-3 text-xs font-medium text-down"
             >
               {error}
             </div>
           )}
 
-          <Button
-            type="submit"
-            disabled={busy}
-            className="w-full justify-center bg-accent text-accent-ink font-semibold py-3"
-          >
-            {busy ? "Signing in..." : <>Sign In <ArrowRight className="ml-1 inline size-4" aria-hidden /></>}
+          <Button type="submit" loading={busy} className="w-full">
+            <span>{busy ? "Signing in..." : "Sign In"}</span>
+            {!busy && <ArrowRight className="size-4" strokeWidth={1.75} aria-hidden="true" />}
           </Button>
         </form>
 
-        <p className="mt-6 text-center text-xs text-mute">
-          Free Course Link · Lead Capture System
-        </p>
+        <p className="mt-6 text-center text-xs text-mute">Free Course Link · Lead Capture System</p>
       </div>
     </div>
   );

@@ -14,9 +14,9 @@ export const metadata: Metadata = { title: "Telegram" };
 export const dynamic = "force-dynamic";
 
 export default async function TelegramPage() {
-  const partner = (await getPartnerSession())!; // layout redirects when signed out
+  const partner = (await getPartnerSession())!;
   await dbConnect();
-  await expireStale(); // read-time check, so nothing stale is shown as approvable even if cron is late
+  await expireStale();
 
   const [groups, deliveries] = await Promise.all([
     TelegramGroup.find({ partnerId: partner._id }).sort({ active: -1, isPrimary: -1, connectedAt: -1 }).lean(),
@@ -61,7 +61,7 @@ export default async function TelegramPage() {
   }));
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="space-y-6">
       <PageHeader
         title="Telegram"
         description="Connect your Telegram channels. Company messages are rewritten in your style, use your name, and are posted there automatically."

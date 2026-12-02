@@ -6,8 +6,11 @@ export const metadata: Metadata = { title: "AutoDM" };
 
 export default function AdminAutoDmPage() {
   return (
-    <div className="mx-auto max-w-5xl">
-      <PageHeader title="AutoDM" description="Instagram / Facebook comment and DM automation: feature switches, readiness, accounts, logs and limits." />
+    <div>
+      <PageHeader
+        title="AutoDM"
+        description="Instagram / Facebook comment and DM automation: feature switches, readiness, accounts, logs and limits."
+      />
       <AdminConsole />
     </div>
   );

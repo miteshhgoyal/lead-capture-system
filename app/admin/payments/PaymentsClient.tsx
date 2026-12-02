@@ -2,9 +2,19 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Download, RefreshCw, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { AlertTriangle, CreditCard, Download, IndianRupee, Percent, RefreshCw, RotateCcw, Users } from "lucide-react";
 import { RevenueRulesCard } from "./RevenueRulesCard";
-import { Badge, Button, Card, Input, StatTile } from "@/components/admin/AdminPrimitives";
+import {
+  Badge,
+  Button,
+  Card,
+  DatePickerTrigger,
+  Input,
+  NativeSelect,
+  SearchInput,
+  StatTile,
+} from "@/components/admin/AdminPrimitives";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { compactINR, formatINR } from "@/lib/format";
 import type { PaymentRow, PaymentsSummary } from "@/lib/partner-payments";
@@ -21,12 +31,11 @@ interface ApiResponse {
   products?: string[];
 }
 
-const selectCls = "w-full rounded-xl border border-hairline bg-bg px-3 py-2 text-xs text-ink";
-const dateCls = "min-w-0 rounded-lg border border-hairline bg-bg px-2 py-1 text-xs text-ink";
 const fmtDate = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "–";
 
 export function PaymentsClient() {
+  const router = useRouter();
   const [rows, setRows] = useState<PaymentRow[]>([]);
   const [summary, setSummary] = useState<PaymentsSummary | null>(null);
   const [partners, setPartners] = useState<{ id: string; name: string; slug: string }[]>([]);
@@ -84,12 +93,18 @@ export function PaymentsClient() {
       if (refreshKey > 0) q.set("fresh", "1");
       const res = await fetch(`/api/admin/payments?${q.toString()}`, { cache: "no-store" });
       if (res.status === 401) {
-        window.location.href = "/admin/login";
+        router.push("/admin/login");
         return;
       }
       const data = (await res.json()) as ApiResponse;
       if (!res.ok || !data.ok) throw new Error(data.error || "Failed to load payments");
-      setUnavailable(data.available === false ? (data.reason === "not_configured" ? "The Sales DB is not connected (set SALES_DB_URI)." : "The Sales DB could not be reached right now.") : null);
+      setUnavailable(
+        data.available === false
+          ? data.reason === "not_configured"
+            ? "The Sales DB is not connected (set SALES_DB_URI)."
+            : "The Sales DB could not be reached right now."
+          : null
+      );
       setRows(data.payments ?? []);
       setSummary(data.summary ?? null);
       setPartners(data.partners ?? []);
@@ -100,9 +115,7 @@ export function PaymentsClient() {
     } finally {
       setLoading(false);
     }
-    // refreshKey is read only to decide `fresh`; changing it re-runs this effect once.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filterQuery, page, limit, refreshKey]);
+  }, [filterQuery, page, limit, refreshKey, router]);
 
   useEffect(() => {
     void load();
@@ -121,8 +134,8 @@ export function PaymentsClient() {
     setMax("");
     setPage(1);
   };
-  const reset = <T,>(set: (v: T) => void) => (v: T) => {
-    set(v);
+  const reset = <T,>(setter: (v: T) => void) => (v: T) => {
+    setter(v);
     setPage(1);
   };
 
@@ -136,18 +149,23 @@ export function PaymentsClient() {
   };
 
   const columns: Column<PaymentRow>[] = [
-    { key: "paidAt", header: "Paid on", sortable: true, render: (r) => <span className="whitespace-nowrap text-mute">{fmtDate(r.paidAt)}</span> },
+    { key: "paidAt", header: "Paid on", sortable: true, render: (r) => <span className="whitespace-nowrap text-xs text-mute tabular-nums">{fmtDate(r.paidAt)}</span> },
     {
       key: "partnerName",
       header: "Partner",
       sortable: true,
       render: (r) => (
         <div className="min-w-0">
-          <div className="flex items-center gap-1.5 font-medium">
+          <div className="flex items-center gap-1.5 font-medium text-ink">
             <span className="truncate">{r.partnerName}</span>
             {!r.partnerActive && <Badge variant="down">Inactive</Badge>}
           </div>
-          <div className="flex gap-2 font-mono text-[11px] text-faint">/{r.partnerSlug}<Link href={`/admin/partners/${r.partnerId}/revenue`} className="text-accent hover:underline">revenue →</Link></div>
+          <div className="flex gap-2 font-mono text-xs text-mute">
+            <span>/{r.partnerSlug}</span>
+            <Link href={`/admin/partners/${r.partnerId}/revenue`} className="font-sans font-medium text-primary-700 hover:underline">
+              revenue →
+            </Link>
+          </div>
         </div>
       ),
     },
@@ -157,16 +175,20 @@ export function PaymentsClient() {
       sortable: true,
       render: (r) => (
         <div className="min-w-0">
-          <div className="flex items-center gap-1.5 font-medium">
+          <div className="flex items-center gap-1.5 font-medium text-ink">
             <span className="truncate">{r.leadName}</span>
-            {r.shared && <span title="This phone number is a lead of more than one partner; the payment is listed under each."><Badge variant="mute">Shared</Badge></span>}
+            {r.shared && (
+              <span title="This phone number is a lead of more than one partner; the payment is listed under each.">
+                <Badge variant="mute">Shared</Badge>
+              </span>
+            )}
           </div>
-          <div className="font-mono text-[11px] text-mute">{r.leadPhone}</div>
-          <div className="truncate font-mono text-[11px] text-faint">{r.leadEmail}</div>
+          <div className="font-mono text-xs text-mute">{r.leadPhone}</div>
+          <div className="truncate font-mono text-xs text-faint">{r.leadEmail}</div>
         </div>
       ),
     },
-    { key: "product", header: "Product", render: (r) => <span className="text-[12px]">{r.product}</span> },
+    { key: "product", header: "Product", render: (r) => <span className="text-xs font-medium text-ink-body">{r.product}</span> },
     { key: "amount", header: "Amount", sortable: true, align: "right", render: (r) => <span className="font-semibold tabular-nums text-up">{formatINR(r.amount)}</span> },
     {
       key: "share",
@@ -176,8 +198,8 @@ export function PaymentsClient() {
       render: (r) =>
         r.sharePercent > 0 ? (
           <div className="tabular-nums">
-            <div className="font-semibold">{formatINR(r.share)}</div>
-            <div className="text-[11px] text-faint">{r.sharePercent}%</div>
+            <div className="font-semibold text-ink">{formatINR(r.share)}</div>
+            <div className="text-xs text-mute">{r.sharePercent}%</div>
           </div>
         ) : (
           <span className="text-faint">–</span>
@@ -188,78 +210,150 @@ export function PaymentsClient() {
       header: "Transaction",
       render: (r) => (
         <div>
-          <div className="max-w-[170px] truncate font-mono text-[11px]" title={r.txnId}>{r.txnId}</div>
-          <div className="text-[11px] text-faint">{r.source === "payments" ? "Payments" : "Webhook"}{r.kind ? ` · ${r.kind}` : ""}</div>
+          <div className="max-w-[170px] truncate font-mono text-xs text-ink" title={r.txnId}>{r.txnId}</div>
+          <div className="text-xs text-mute">{r.source === "payments" ? "Payments" : "Webhook"}{r.kind ? ` · ${r.kind}` : ""}</div>
         </div>
       ),
     },
-    { key: "leadCreatedAt", header: "Lead signed up", render: (r) => <span className="whitespace-nowrap text-mute">{fmtDate(r.leadCreatedAt)}</span> },
+    { key: "leadCreatedAt", header: "Lead signed up", render: (r) => <span className="whitespace-nowrap text-xs text-mute tabular-nums">{fmtDate(r.leadCreatedAt)}</span> },
   ];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <RevenueRulesCard onSaved={() => setRefreshKey((k) => k + 1)} />
-      {unavailable && <div className="rounded-xl border border-hairline bg-card p-4 text-sm text-mute">{unavailable}</div>}
+
+      {unavailable && (
+        <div className="flex items-start gap-3 rounded-2xl border border-warn-border bg-warn-bg p-4 text-sm text-warn">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          <span>{unavailable}</span>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatTile label="Revenue (filtered)" value={summary ? compactINR(summary.revenue) : "–"} subtext={summary ? formatINR(summary.revenue) : undefined} />
-        <StatTile label="Partner share" value={summary ? compactINR(summary.share) : "–"} subtext={summary ? formatINR(summary.share) : undefined} />
-        <StatTile label="Payments" value={summary ? summary.payments.toLocaleString() : "–"} subtext={summary ? `${summary.payingCustomers.toLocaleString()} paying customers` : undefined} />
-        <StatTile label="Partners" value={summary ? summary.partners.toLocaleString() : "–"} subtext="with payments in this view" />
+        <StatTile
+          label="Revenue (filtered)"
+          value={summary ? compactINR(summary.revenue) : "–"}
+          subtext={summary ? formatINR(summary.revenue) : undefined}
+          icon={<IndianRupee className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+        />
+        <StatTile
+          label="Partner share"
+          value={summary ? compactINR(summary.share) : "–"}
+          subtext={summary ? formatINR(summary.share) : undefined}
+          icon={<Percent className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+        />
+        <StatTile
+          label="Payments"
+          value={summary ? summary.payments.toLocaleString() : "–"}
+          subtext={summary ? `${summary.payingCustomers.toLocaleString()} paying customers` : undefined}
+          icon={<CreditCard className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+        />
+        <StatTile
+          label="Partners"
+          value={summary ? summary.partners.toLocaleString() : "–"}
+          subtext="with payments in this view"
+          icon={<Users className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+        />
       </div>
 
       <Card className="space-y-4 p-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-5">
-          <div className="md:col-span-2">
-            <label className="mb-1 block text-[11px] font-semibold text-mute">Search</label>
-            <Input placeholder="Lead name, phone, email, transaction id or partner…" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="lg:col-span-2">
+            <label className="mb-1.5 block text-xs font-medium text-mute">Search</label>
+            <SearchInput
+              placeholder="Lead name, phone, email, transaction id or partner…"
+              value={search}
+              onClear={() => setSearch("")}
+              onChange={(e) => setSearch(e.target.value)}
+            />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-semibold text-mute">Partner</label>
-            <select value={partner} onChange={(e) => reset(setPartner)(e.target.value)} className={selectCls}>
+            <label className="mb-1.5 block text-xs font-medium text-mute">Partner</label>
+            <NativeSelect aria-label="Partner filter" value={partner} onChange={(e) => reset(setPartner)(e.target.value)}>
               <option value="">All partners</option>
-              {partners.map((p) => <option key={p.id} value={p.id}>{p.name} (/{p.slug})</option>)}
-            </select>
+              {partners.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} (/{p.slug})
+                </option>
+              ))}
+            </NativeSelect>
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-semibold text-mute">Product</label>
-            <select value={product} onChange={(e) => reset(setProduct)(e.target.value)} className={selectCls}>
+            <label className="mb-1.5 block text-xs font-medium text-mute">Product</label>
+            <NativeSelect aria-label="Product filter" value={product} onChange={(e) => reset(setProduct)(e.target.value)}>
               <option value="">All products</option>
-              {products.map((p) => <option key={p} value={p}>{p}</option>)}
-            </select>
+              {products.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </NativeSelect>
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-semibold text-mute">Source</label>
-            <select value={source} onChange={(e) => reset(setSource)(e.target.value)} className={selectCls}>
+            <label className="mb-1.5 block text-xs font-medium text-mute">Source</label>
+            <NativeSelect aria-label="Source filter" value={source} onChange={(e) => reset(setSource)(e.target.value)}>
               <option value="">Payments + webhook</option>
               <option value="payments">Payments only</option>
               <option value="webhook">Webhook only</option>
-            </select>
+            </NativeSelect>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-mute">Paid:</span>
-            <input type="date" value={from} onChange={(e) => reset(setFrom)(e.target.value)} className={dateCls} aria-label="Paid from" />
+            <span className="text-xs font-medium text-mute">Paid:</span>
+            <DatePickerTrigger label="Paid from" value={from} onChange={(e) => reset(setFrom)(e.target.value)} />
             <span className="text-xs text-mute">to</span>
-            <input type="date" value={to} onChange={(e) => reset(setTo)(e.target.value)} className={dateCls} aria-label="Paid to" />
-            <span className="ml-2 text-xs text-mute">Amount ₹</span>
-            <input type="number" min={0} inputMode="numeric" placeholder="min" value={min} onChange={(e) => reset(setMin)(e.target.value)} className={`${dateCls} w-24`} aria-label="Minimum amount" />
+            <DatePickerTrigger label="Paid to" value={to} onChange={(e) => reset(setTo)(e.target.value)} />
+            <span className="ml-2 text-xs font-medium text-mute">Amount ₹</span>
+            <Input
+              type="number"
+              min={0}
+              inputMode="numeric"
+              placeholder="min"
+              value={min}
+              onChange={(e) => reset(setMin)(e.target.value)}
+              className="w-24 text-xs"
+              aria-label="Minimum amount"
+            />
             <span className="text-xs text-mute">–</span>
-            <input type="number" min={0} inputMode="numeric" placeholder="max" value={max} onChange={(e) => reset(setMax)(e.target.value)} className={`${dateCls} w-24`} aria-label="Maximum amount" />
+            <Input
+              type="number"
+              min={0}
+              inputMode="numeric"
+              placeholder="max"
+              value={max}
+              onChange={(e) => reset(setMax)(e.target.value)}
+              className="w-24 text-xs"
+              aria-label="Maximum amount"
+            />
           </div>
-          <div className="flex items-center gap-2">
+
+          <div className="flex flex-wrap items-center gap-2">
             {hasFilters && (
-              <button type="button" onClick={clear} className="inline-flex items-center gap-1 text-xs font-semibold text-down hover:underline">
-                <X className="size-3.5" aria-hidden /> Clear filters
-              </button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={clear}
+                icon={<RotateCcw className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}
+                className="text-down hover:bg-down-bg hover:text-down"
+              >
+                Clear filters
+              </Button>
             )}
-            <Button variant="secondary" size="sm" type="button" onClick={() => setRefreshKey((k) => k + 1)} disabled={loading}>
-              <RefreshCw className={`mr-1 inline size-4 ${loading ? "animate-spin" : ""}`} aria-hidden /> Refresh
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setRefreshKey((k) => k + 1)}
+              disabled={loading}
+              icon={<RefreshCw className={`size-3.5 ${loading ? "animate-spin" : ""}`} strokeWidth={1.5} aria-hidden="true" />}
+            >
+              Refresh
             </Button>
             <a href={`/api/admin/payments/export?${filterQuery.toString()}`} download>
-              <Button variant="secondary" size="sm" type="button"><Download className="mr-1 inline size-4" aria-hidden /> Export CSV</Button>
+              <Button variant="soft" size="sm" icon={<Download className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}>
+                Export Data
+              </Button>
             </a>
           </div>
         </div>
@@ -273,11 +367,15 @@ export function PaymentsClient() {
         pageSize={limit}
         loading={loading}
         error={error}
+        onRetry={() => void load()}
         sortField={sortField}
         sortDir={sortDir}
         getRowId={(r) => r.id}
         onPageChange={setPage}
-        onPageSizeChange={(n) => { setLimit(n); setPage(1); }}
+        onPageSizeChange={(n) => {
+          setLimit(n);
+          setPage(1);
+        }}
         onSortChange={onSort}
         emptyMessage={hasFilters ? "No payments match these filters." : "No payments from partner leads yet."}
       />

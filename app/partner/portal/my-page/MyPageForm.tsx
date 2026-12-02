@@ -2,10 +2,11 @@
 
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Card, Field, Input, Textarea } from "@/components/admin/AdminPrimitives";
+import { ImagePlus, Loader2 } from "lucide-react";
+import { Button, Field, Input, Textarea } from "@/components/admin/AdminPrimitives";
+import { SettingsSection } from "@/components/admin/FormField";
 import { useToast } from "@/components/admin/Toast";
-
-const PRESETS = ["#3b36e0", "#0ea5e9", "#10b981", "#f59e0b", "#ef4444", "#ec4899", "#8b5cf6", "#0f172a"];
+import { LANDING_ACCENT_PRESETS } from "@/lib/theme-utils";
 
 interface Initial {
   name: string;
@@ -48,7 +49,11 @@ export function MyPageForm({ initial }: { initial: Initial }) {
     e.preventDefault();
     setSaving(true);
     try {
-      const res = await fetch("/api/partner/me", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(f) });
+      const res = await fetch("/api/partner/me", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(f),
+      });
       const data = (await res.json()) as { ok?: boolean; error?: string };
       if (res.ok && data.ok) {
         showToast("Saved. Your public page is updated.", "success");
@@ -62,38 +67,83 @@ export function MyPageForm({ initial }: { initial: Initial }) {
   };
 
   return (
-    <form onSubmit={save}>
-      <Card className="space-y-4">
-        <Field label="Name" required><Input value={f.name} onChange={(e) => set("name", e.target.value)} required maxLength={100} /></Field>
-        <Field label="Tagline"><Input value={f.tagline} onChange={(e) => set("tagline", e.target.value)} maxLength={200} /></Field>
-        <Field label="About you"><Textarea value={f.mentorBio} onChange={(e) => set("mentorBio", e.target.value)} rows={4} maxLength={1000} /></Field>
+    <form onSubmit={save} className="space-y-6">
+      <SettingsSection
+        title="Profile & Copy"
+        description="Your display name, headline, and bio shown on your public landing page."
+      >
+        <Field label="Name" required>
+          <Input value={f.name} onChange={(e) => set("name", e.target.value)} required maxLength={100} />
+        </Field>
+        <Field label="Tagline">
+          <Input value={f.tagline} onChange={(e) => set("tagline", e.target.value)} maxLength={200} />
+        </Field>
+        <Field label="About you">
+          <Textarea value={f.mentorBio} onChange={(e) => set("mentorBio", e.target.value)} rows={4} maxLength={1000} />
+        </Field>
+      </SettingsSection>
+
+      <SettingsSection
+        title="Community Links & Branding"
+        description="Channel invite URLs, logo image, and accent colour for your public lead page."
+        footer={
+          <Button type="submit" loading={saving} disabled={uploading}>
+            {saving ? "Saving…" : "Save changes"}
+          </Button>
+        }
+      >
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Telegram link" required><Input type="url" value={f.telegramLink} onChange={(e) => set("telegramLink", e.target.value)} required /></Field>
-          <Field label="WhatsApp group link"><Input type="url" value={f.whatsappGroupLink} onChange={(e) => set("whatsappGroupLink", e.target.value)} /></Field>
+          <Field label="Telegram link" required>
+            <Input type="url" value={f.telegramLink} onChange={(e) => set("telegramLink", e.target.value)} required />
+          </Field>
+          <Field label="WhatsApp group link">
+            <Input type="url" value={f.whatsappGroupLink} onChange={(e) => set("whatsappGroupLink", e.target.value)} />
+          </Field>
         </div>
+
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Logo" hint="PNG, JPG, WebP or SVG, max 2 MB">
-            <label className="flex h-20 cursor-pointer items-center justify-center rounded-xl border border-dashed border-hairline-strong bg-bg text-sm text-mute hover:border-accent">
+            <label className="flex h-24 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-hairline-strong bg-bg text-sm text-mute transition hover:border-primary-500">
               {f.logoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
                 <img src={f.logoUrl} alt="Logo" className="max-h-16 max-w-[80%] object-contain" />
-              ) : uploading ? "Uploading…" : "Upload logo"}
+              ) : uploading ? (
+                <span className="inline-flex items-center gap-2">
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Uploading…
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-2">
+                  <ImagePlus className="size-4" strokeWidth={1.5} aria-hidden="true" /> Upload logo
+                </span>
+              )}
               <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={onLogo} className="sr-only" />
             </label>
           </Field>
-          <Field label="Brand colour">
-            <div className="flex flex-wrap items-center gap-2">
-              {PRESETS.map((c) => (
-                <button key={c} type="button" aria-label={`Use colour ${c}`} onClick={() => set("primaryColor", c)} className={`size-8 rounded-full border-2 ${f.primaryColor === c ? "border-ink" : "border-transparent"}`} style={{ backgroundColor: c }} />
+
+          <Field label="Public page colour">
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              {LANDING_ACCENT_PRESETS.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  aria-label={`Use colour ${c}`}
+                  onClick={() => set("primaryColor", c)}
+                  className={`size-8 rounded-full border-2 transition ${
+                    f.primaryColor === c ? "border-ink scale-105" : "border-transparent"
+                  }`}
+                  style={{ backgroundColor: c }}
+                />
               ))}
-              <input type="color" value={f.primaryColor} onChange={(e) => set("primaryColor", e.target.value)} aria-label="Custom colour" className="size-8 cursor-pointer rounded-full border border-hairline bg-transparent p-0" />
+              <input
+                type="color"
+                value={f.primaryColor}
+                onChange={(e) => set("primaryColor", e.target.value)}
+                aria-label="Custom colour"
+                className="size-8 cursor-pointer rounded-full border border-hairline bg-transparent p-0"
+              />
             </div>
           </Field>
         </div>
-        <div className="flex justify-end border-t border-hairline pt-4">
-          <Button type="submit" disabled={saving || uploading} className="bg-accent font-semibold text-accent-ink">{saving ? "Saving…" : "Save changes"}</Button>
-        </div>
-      </Card>
+      </SettingsSection>
     </form>
   );
 }

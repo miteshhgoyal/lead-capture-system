@@ -2,7 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Card, Field, Input } from "@/components/admin/AdminPrimitives";
+import { Button, Field, Input } from "@/components/admin/AdminPrimitives";
+import { SettingsSection } from "@/components/admin/FormField";
 import { useToast } from "@/components/admin/Toast";
 
 /** The partner's Bynix referral code or link (saved now, used later). */
@@ -35,14 +36,19 @@ export function SettingsForm({ initial }: { initial: { bynixReferralLink: string
 
   return (
     <form onSubmit={submit}>
-      <Card className="space-y-4">
-        <h2 className="font-semibold text-ink">Bynix referral</h2>
+      <SettingsSection
+        title="Bynix referral"
+        description="You get this from Bynix after creating your account."
+        footer={
+          <Button type="submit" loading={busy} disabled={ref.trim() === initial.bynixReferralLink}>
+            Save referral
+          </Button>
+        }
+      >
         <Field label="Your Bynix referral code or link" hint="Saved for later">
           <Input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="ABC123 or https://…" maxLength={500} />
         </Field>
-        <p className="text-meta text-mute">You get this from Bynix after creating your account.</p>
-        <Button type="submit" loading={busy} disabled={ref.trim() === initial.bynixReferralLink}>Save referral</Button>
-      </Card>
+      </SettingsSection>
     </form>
   );
 }

@@ -2,19 +2,41 @@
 
 import { useEffect, useState, useTransition, useCallback, type ReactNode } from "react";
 import {
+  ArrowRight,
+  Check,
+  Copy,
+  ExternalLink,
+  IndianRupee,
+  Pencil,
+  Percent,
+  Plus,
+  Shuffle,
+  Trash2,
+  UserCheck,
+  Users,
+  X,
+} from "lucide-react";
+import {
+  Badge,
   Button,
   Card,
-  Input,
+  EmptyState,
+  ErrorState,
   Field,
+  Input,
+  NativeSelect,
+  PageHeader,
+  Skeleton,
   StatTile,
+  Switch,
+  Textarea,
 } from "@/components/admin/AdminPrimitives";
 import { Drawer } from "@/components/admin/Drawer";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { useToast } from "@/components/admin/Toast";
 import { slugify, isReservedSlug } from "@/lib/validation/partner";
-import { getReadableTextColor } from "@/lib/theme-utils";
+import { DEFAULT_LANDING_ACCENT, getReadableTextColor } from "@/lib/theme-utils";
 import { compactINR, formatINR } from "@/lib/format";
-import { ArrowRight, Check, Copy, ExternalLink, Plus, Shuffle, Trash2, X } from "lucide-react";
 import { PhoneInput, isValidMobile } from "@/components/partner/ContactFields";
 
 interface TestimonialInput {
@@ -66,6 +88,7 @@ export default function PartnersPage() {
   const [revenueAvailable, setRevenueAvailable] = useState(true);
   const [sortBy, setSortBy] = useState<"newest" | "leads" | "revenue" | "share">("newest");
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingPartner, setEditingPartner] = useState<PartnerItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<PartnerItem | null>(null);
@@ -87,7 +110,7 @@ export default function PartnersPage() {
   const [mentorBio, setMentorBio] = useState("");
   const [testimonials, setTestimonials] = useState<TestimonialInput[]>([]);
   const [logoUrl, setLogoUrl] = useState("");
-  const [primaryColor, setPrimaryColor] = useState("#3b36e0");
+  const [primaryColor, setPrimaryColor] = useState(DEFAULT_LANDING_ACCENT);
   const [isActive, setIsActive] = useState(true);
   const [sharePercent, setSharePercent] = useState("0");
   const [loginId, setLoginId] = useState("");
@@ -99,25 +122,28 @@ export default function PartnersPage() {
 
   const fetchPartners = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       const res = await fetch("/api/admin/partners");
       const json = await res.json();
-      if (json.ok) {
-        setPartners(json.partners);
-        setRevenueAvailable(json.revenueAvailable !== false);
+      if (!res.ok || !json.ok) {
+        throw new Error(json.error || "Failed to load partners");
       }
-    } catch {
-      showToast("Failed to load partners", "error");
+      setPartners(json.partners);
+      setRevenueAvailable(json.revenueAvailable !== false);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Failed to load partners";
+      setError(msg);
+      showToast(msg, "error");
     } finally {
       setLoading(false);
     }
   }, [showToast]);
 
   useEffect(() => {
-    fetchPartners();
+    void fetchPartners();
   }, [fetchPartners]);
 
-  // Live slug uniqueness check with debounce
   useEffect(() => {
     if (!drawerOpen) return;
     if (!slug) {
@@ -169,7 +195,7 @@ export default function PartnersPage() {
     setMentorBio("");
     setTestimonials([]);
     setLogoUrl("");
-    setPrimaryColor("#3b36e0");
+    setPrimaryColor(DEFAULT_LANDING_ACCENT);
     setSharePercent("0");
     setIsActive(true);
     setDrawerOpen(true);
@@ -191,7 +217,7 @@ export default function PartnersPage() {
     setMentorBio(partner.mentorBio || "");
     setTestimonials(partner.testimonials ?? []);
     setLogoUrl(partner.logoUrl || "");
-    setPrimaryColor(partner.theme?.primaryColor || "#3b36e0");
+    setPrimaryColor(partner.theme?.primaryColor || DEFAULT_LANDING_ACCENT);
     setIsActive(partner.isActive);
     setSharePercent(String(partner.sharePercent ?? 0));
     setLoginId(partner.loginId || "");
@@ -372,7 +398,6 @@ export default function PartnersPage() {
           setDrawerOpen(false);
           await fetchPartners();
 
-          // Set success banner showing the live URL
           const origin = window.location.origin;
           setSavedSuccessUrl(`${origin}/${data.partner.slug}`);
         } else {
@@ -392,13 +417,13 @@ export default function PartnersPage() {
   const getLiveUrl = (partner: PartnerItem) =>
     `${typeof window !== "undefined" ? window.location.origin : ""}/${partner.slug}`;
 
-  /* Shared pieces used by both the mobile card list and the desktop table */
   const sorted = [...partners].sort((a, b) => {
     if (sortBy === "leads") return b.leadsCount - a.leadsCount;
     if (sortBy === "revenue") return (b.revenue ?? 0) - (a.revenue ?? 0);
     if (sortBy === "share") return (b.shareValue ?? 0) - (a.shareValue ?? 0);
     return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
   });
+
   const totals = partners.reduce(
     (t, p) => ({
       leads: t.leads + p.leadsCount,
@@ -415,12 +440,12 @@ export default function PartnersPage() {
       <img
         src={partner.logoUrl}
         alt={partner.name}
-        className="size-9 shrink-0 rounded-xl border border-hairline object-contain p-0.5 bg-bg"
+        className="size-9 shrink-0 rounded-xl border border-hairline bg-card object-contain p-0.5"
       />
     ) : (
       <div
-        style={{ backgroundColor: partner.theme?.primaryColor || "#3b36e0" }}
-        className="flex size-9 shrink-0 items-center justify-center rounded-xl text-white font-bold text-xs shadow-sm"
+        style={{ backgroundColor: partner.theme?.primaryColor || "var(--primary-600)" }}
+        className="flex size-9 shrink-0 items-center justify-center rounded-xl text-xs font-bold text-white"
       >
         {partner.name.slice(0, 2).toUpperCase()}
       </div>
@@ -430,19 +455,16 @@ export default function PartnersPage() {
     const o = partner.onboarding;
     if (!o) return null;
     const chip = (ok: boolean, label: string, title: string, warn = false) => (
-      <span
-        title={title}
-        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
-          ok ? "bg-up/15 text-up" : warn ? "bg-[#f2b33d]/15 text-[#c48a14]" : "bg-mute/15 text-mute"
-        }`}
-      >
-        {ok && <Check className="size-3" aria-hidden />}
-        {label}
+      <span title={title}>
+        <Badge variant={ok ? "up" : warn ? "warn" : "mute"} className="text-[11px] px-2 py-0.5">
+          {ok && <Check className="size-3" strokeWidth={2} aria-hidden="true" />}
+          {label}
+        </Badge>
       </span>
     );
     const t = partner.telegram;
     return (
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         <div className="flex flex-wrap gap-1">
           {chip(
             o.contact,
@@ -460,7 +482,7 @@ export default function PartnersPage() {
           {chip(o.leads, "Leads", o.leads ? "Has leads" : "No leads yet")}
         </div>
         {t && t.channels > 0 && (
-          <div className="text-[11px] text-mute">
+          <div className="text-xs text-mute">
             {t.channels} channel{t.channels === 1 ? "" : "s"} · {t.sent} sent{t.lastSentAt ? ` · last ${new Date(t.lastSentAt).toLocaleDateString()}` : ""}
           </div>
         )}
@@ -468,174 +490,176 @@ export default function PartnersPage() {
     );
   };
 
-  const renderToggle = (partner: PartnerItem): ReactNode => (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={partner.isActive}
-      aria-label={`${partner.name} active`}
-      onClick={() => handleToggleActive(partner)}
-      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-        partner.isActive ? "bg-up" : "bg-mute/40"
-      }`}
-    >
-      <span
-        className={`pointer-events-none inline-block size-4 rounded-full bg-white shadow-md transform transition duration-200 ease-in-out ${
-          partner.isActive ? "translate-x-4" : "translate-x-0"
-        }`}
-      />
-    </button>
-  );
-
   const renderActions = (partner: PartnerItem): ReactNode => (
-    <div className="flex items-center justify-end gap-1 sm:gap-2">
+    <div className="flex items-center justify-end gap-1">
       <a
         href={`/${partner.slug}`}
         target="_blank"
         rel="noopener noreferrer"
-        className="rounded-lg p-2 text-mute hover:text-ink hover:bg-bg-alt"
+        className="inline-flex size-8 items-center justify-center rounded-lg text-mute transition hover:bg-bg-alt hover:text-ink"
         title="Open live partner page"
         aria-label="Open live partner page"
       >
-        <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-          <polyline points="15 3 21 3 21 9" />
-          <line x1="10" y1="14" x2="21" y2="3" />
-        </svg>
+        <ExternalLink className="size-4" strokeWidth={1.5} aria-hidden="true" />
       </a>
 
       <a
         href={`/admin/leads?partnerSlug=${partner.slug}`}
-        className="rounded-lg px-2 py-2 text-xs font-semibold text-accent hover:bg-bg-alt"
+        className="inline-flex h-8 items-center rounded-lg px-2.5 text-xs font-semibold text-primary-700 transition hover:bg-primary-50"
         title="View this partner's leads"
       >
         Leads
       </a>
 
       <button
+        type="button"
         onClick={() => openEditModal(partner)}
-        className="rounded-lg p-2 text-mute hover:text-accent hover:bg-bg-alt"
+        className="inline-flex size-8 items-center justify-center rounded-lg text-mute transition hover:bg-primary-50 hover:text-primary-700"
         title="Edit partner"
         aria-label="Edit partner"
       >
-        <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
-        </svg>
+        <Pencil className="size-4" strokeWidth={1.5} aria-hidden="true" />
       </button>
 
       <button
+        type="button"
         onClick={() => setRegenTarget(partner)}
-        className="rounded-lg p-2 text-mute hover:text-accent hover:bg-bg-alt"
+        className="inline-flex size-8 items-center justify-center rounded-lg text-mute transition hover:bg-primary-50 hover:text-primary-700"
         title="Regenerate page layout"
         aria-label={`Regenerate page for ${partner.name}`}
       >
-        <Shuffle className="size-4" aria-hidden />
+        <Shuffle className="size-4" strokeWidth={1.5} aria-hidden="true" />
       </button>
 
       <button
+        type="button"
         onClick={() => setDeleteTarget(partner)}
-        className="rounded-lg p-2 text-mute hover:text-down hover:bg-down/10"
+        className="inline-flex size-8 items-center justify-center rounded-lg text-mute transition hover:bg-down-bg hover:text-down"
         title="Delete partner"
         aria-label="Delete partner"
       >
-        <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <polyline points="3 6 5 6 21 6" />
-          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-        </svg>
+        <Trash2 className="size-4" strokeWidth={1.5} aria-hidden="true" />
       </button>
     </div>
   );
 
   return (
     <div className="space-y-6">
-      {/* Top Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink">Partners</h1>
-          <p className="mt-1 text-sm text-mute">
-            Every partner in one place: pages, leads, revenue from their leads, and the business share you pay them.
-          </p>
-        </div>
-
+      <PageHeader
+        title="Partners"
+        description="Every partner in one place: pages, leads, revenue from their leads, and the business share you pay them."
+      >
         <Button
           onClick={openCreateModal}
-          className="bg-accent text-accent-ink font-semibold shadow-md shadow-accent/20"
+          icon={<Plus className="size-4" strokeWidth={1.75} aria-hidden="true" />}
         >
-          + Add New Partner
+          Add New Partner
         </Button>
+      </PageHeader>
+
+      {/* Summary KPIs */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatTile
+          label="Partners"
+          value={partners.length.toLocaleString()}
+          subtext={`${totals.active} active`}
+          icon={<UserCheck className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+        />
+        <StatTile
+          label="Leads via partners"
+          value={totals.leads.toLocaleString()}
+          icon={<Users className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+        />
+        <StatTile
+          label="Revenue from partner leads"
+          value={revenueAvailable ? compactINR(totals.revenue) : "–"}
+          subtext={revenueAvailable ? formatINR(totals.revenue) : "Sales DB not connected"}
+          icon={<IndianRupee className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+        />
+        <StatTile
+          label="Partner share (total)"
+          value={revenueAvailable ? compactINR(totals.share) : "–"}
+          subtext={revenueAvailable ? formatINR(totals.share) : undefined}
+          icon={<Percent className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+        />
       </div>
 
-      {/* Summary */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile label="Partners" value={partners.length.toLocaleString()} subtext={`${totals.active} active`} />
-        <StatTile label="Leads via partners" value={totals.leads.toLocaleString()} />
-        <StatTile label="Revenue from partner leads" value={revenueAvailable ? compactINR(totals.revenue) : "–"} subtext={revenueAvailable ? formatINR(totals.revenue) : "Sales DB not connected"} />
-        <StatTile label="Partner share (total)" value={revenueAvailable ? compactINR(totals.share) : "–"} subtext={revenueAvailable ? formatINR(totals.share) : undefined} />
-      </div>
-      <div className="flex items-center justify-end gap-2 text-xs text-mute">
-        <span>Sort by</span>
-        <select value={sortBy} onChange={(e) => setSortBy(e.target.value as typeof sortBy)} className="rounded-lg border border-hairline bg-bg px-2 py-1 text-xs text-ink">
+      {/* Sort bar */}
+      <div className="flex items-center justify-end gap-2">
+        <span className="text-xs font-medium text-mute">Sort by</span>
+        <NativeSelect
+          aria-label="Sort partners"
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+          className="h-9 w-44 text-xs"
+        >
           <option value="newest">Newest</option>
           <option value="leads">Most leads</option>
           <option value="revenue">Most revenue</option>
           <option value="share">Highest share value</option>
-        </select>
+        </NativeSelect>
       </div>
 
-      {/* Success Live URL Banner (shown after creation/update) */}
+      {/* Success Live URL Banner */}
       {savedSuccessUrl && (
-        <div className="relative flex flex-col items-start justify-between gap-4 rounded-2xl border border-up/30 bg-up/10 p-4 sm:flex-row sm:items-center sm:p-5">
+        <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-up-border bg-up-bg p-4 sm:flex-row sm:items-center sm:p-5">
           <div className="flex min-w-0 items-center gap-3">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-up text-white">
-              <Check className="size-5" aria-hidden />
+              <Check className="size-5" strokeWidth={2} aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <h4 className="text-sm font-bold text-ink">Partner Page is LIVE Instantly!</h4>
-              <p className="mt-0.5 break-all text-xs text-mute font-mono">{savedSuccessUrl}</p>
+              <h4 className="text-sm font-semibold text-ink">Partner Page is LIVE Instantly!</h4>
+              <p className="mt-0.5 break-all font-mono text-xs text-mute">{savedSuccessUrl}</p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => copyToClipboard(savedSuccessUrl)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-hairline bg-card px-3.5 py-2 text-xs font-semibold text-ink shadow-sm transition hover:bg-bg-alt"
+              icon={<Copy className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}
             >
-              <Copy className="size-3.5" aria-hidden /> Copy URL
-            </button>
+              Copy URL
+            </Button>
             <a
               href={savedSuccessUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-up px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:brightness-110"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-up px-3.5 text-xs font-semibold text-white transition hover:opacity-90"
             >
-              Open Page <ExternalLink className="size-3.5" aria-hidden />
+              Open Page <ExternalLink className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
             </a>
             <button
+              type="button"
               onClick={() => setSavedSuccessUrl(null)}
-              className="p-1.5 text-mute hover:text-ink"
+              className="inline-flex size-8 items-center justify-center rounded-lg text-mute hover:bg-card hover:text-ink"
               aria-label="Dismiss"
             >
-              <X className="size-4" aria-hidden />
+              <X className="size-4" strokeWidth={1.75} aria-hidden="true" />
             </button>
           </div>
         </div>
       )}
 
-      {/* ───────── Mobile: card list ───────── */}
+      {/* Mobile Cards */}
       <div className="space-y-3 md:hidden">
         {loading ? (
-          <div className="rounded-2xl border border-hairline bg-card px-6 py-12 text-center text-sm text-mute">
-            Loading partners...
-          </div>
+          Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-44 rounded-2xl" />)
+        ) : error ? (
+          <ErrorState message={error} onRetry={() => void fetchPartners()} />
         ) : partners.length === 0 ? (
-          <div className="rounded-2xl border border-hairline bg-card px-6 py-12 text-center text-sm text-mute">
-            No partners created yet. Tap "+ Add New Partner" to launch your first partner!
-          </div>
+          <EmptyState
+            title="No partners yet"
+            description="Create your first partner to launch their dedicated landing page."
+            icon={<UserCheck className="size-5" strokeWidth={1.5} aria-hidden="true" />}
+            action={<Button size="sm" onClick={openCreateModal}>Add New Partner</Button>}
+          />
         ) : (
           sorted.map((partner) => {
             const liveUrl = getLiveUrl(partner);
             return (
-              <div key={partner._id} className="rounded-2xl border border-hairline bg-card p-4">
+              <Card key={partner._id} className="space-y-3 p-4">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
                     {renderAvatar(partner)}
@@ -645,87 +669,111 @@ export default function PartnersPage() {
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    <span className="text-[11px] font-semibold text-mute">
+                    <span className="text-xs font-medium text-mute">
                       {partner.isActive ? "Active" : "Inactive"}
                     </span>
-                    {renderToggle(partner)}
+                    <Switch
+                      checked={partner.isActive}
+                      onChange={() => handleToggleActive(partner)}
+                      ariaLabel={`${partner.name} active`}
+                    />
                   </div>
                 </div>
 
-                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-mute">
-                  <span className="inline-flex items-center rounded-full bg-accent/10 px-2.5 py-0.5 font-bold text-accent">
-                    {partner.leadsCount.toLocaleString()} leads
-                  </span>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-mute">
+                  <Badge variant="accent">{partner.leadsCount.toLocaleString()} leads</Badge>
                   <a
                     href={partner.telegramLink}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-accent hover:underline"
+                    className="font-medium text-primary-700 hover:underline"
                   >
                     Telegram ↗
                   </a>
                   <span>{new Date(partner.createdAt).toLocaleDateString()}</span>
                 </div>
-                <div className="mt-3">{renderOnboarding(partner)}</div>
 
-                <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-                  <div className="rounded-xl bg-bg-alt/50 p-2.5">
-                    <div className="text-sm font-bold text-ink">{money(partner.revenue)}</div>
-                    <a href={`/admin/partners/${partner._id}/revenue`} onClick={(e) => e.stopPropagation()} className="text-[10px] font-semibold uppercase tracking-wide text-accent hover:underline">Revenue details →</a>
+                <div>{renderOnboarding(partner)}</div>
+
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="rounded-xl border border-hairline bg-bg/60 p-2.5">
+                    <div className="text-sm font-semibold text-ink tabular-nums">{money(partner.revenue)}</div>
+                    <a
+                      href={`/admin/partners/${partner._id}/revenue`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="text-[11px] font-semibold text-primary-700 hover:underline"
+                    >
+                      Details →
+                    </a>
                   </div>
-                  <div className="rounded-xl bg-bg-alt/50 p-2.5">
-                    <div className="text-sm font-bold text-ink">{partner.sharePercent ?? 0}%</div>
-                    <div className="text-[10px] font-semibold uppercase tracking-wide text-mute">Share</div>
+                  <div className="rounded-xl border border-hairline bg-bg/60 p-2.5">
+                    <div className="text-sm font-semibold text-ink tabular-nums">{partner.sharePercent ?? 0}%</div>
+                    <div className="text-[11px] text-mute">Share</div>
                   </div>
-                  <div className="rounded-xl bg-bg-alt/50 p-2.5">
-                    <div className="text-sm font-bold text-up">{money(partner.shareValue)}</div>
-                    <div className="text-[10px] font-semibold uppercase tracking-wide text-mute">Share value</div>
+                  <div className="rounded-xl border border-hairline bg-bg/60 p-2.5">
+                    <div className="text-sm font-semibold text-up tabular-nums">{money(partner.shareValue)}</div>
+                    <div className="text-[11px] text-mute">Share value</div>
                   </div>
                 </div>
 
-                <div className="mt-3 flex items-center justify-between gap-2 border-t border-hairline pt-3">
-                  <button
+                <div className="flex items-center justify-between gap-2 border-t border-hairline pt-3">
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() => copyToClipboard(liveUrl)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-hairline px-3 py-1.5 text-xs font-semibold text-ink hover:bg-bg-alt"
+                    icon={<Copy className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}
                   >
-                    <Copy className="size-3.5" aria-hidden /> Copy URL
-                  </button>
+                    Copy URL
+                  </Button>
                   {renderActions(partner)}
                 </div>
-              </div>
+              </Card>
             );
           })
         )}
       </div>
 
-      {/* ───────── Desktop: table ───────── */}
-      <Card className="hidden overflow-hidden md:block">
+      {/* Desktop Table */}
+      <Card className="hidden overflow-hidden p-0 md:block">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-hairline bg-bg-alt/50 text-xs font-semibold uppercase tracking-wider text-mute">
+          <table className="w-full border-collapse text-left text-sm">
+            <thead className="sticky top-0 z-10 border-b border-hairline bg-bg-alt/70 text-[11px] font-semibold uppercase tracking-wider text-mute">
               <tr>
-                <th className="px-4 py-4">Partner</th>
-                <th className="px-4 py-4">Leads</th>
-                <th className="px-4 py-4">Joined</th>
-                <th className="px-4 py-4">Onboarding</th>
-                <th className="px-4 py-4 text-right">Revenue</th>
-                <th className="px-4 py-4 text-right">Share %</th>
-                <th className="px-4 py-4 text-right">Share value</th>
-                <th className="px-4 py-4">Status</th>
-                <th className="px-4 py-4 text-right">Actions</th>
+                <th scope="col" className="px-4 py-3.5">Partner</th>
+                <th scope="col" className="px-4 py-3.5">Leads</th>
+                <th scope="col" className="px-4 py-3.5">Joined</th>
+                <th scope="col" className="px-4 py-3.5">Onboarding</th>
+                <th scope="col" className="px-4 py-3.5 text-right">Revenue</th>
+                <th scope="col" className="px-4 py-3.5 text-right">Share %</th>
+                <th scope="col" className="px-4 py-3.5 text-right">Share value</th>
+                <th scope="col" className="px-4 py-3.5">Status</th>
+                <th scope="col" className="px-4 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-hairline">
               {loading ? (
+                Array.from({ length: 5 }).map((_, idx) => (
+                  <tr key={idx} className="h-14">
+                    <td colSpan={9} className="px-4 py-3">
+                      <Skeleton className="h-6 w-full" />
+                    </td>
+                  </tr>
+                ))
+              ) : error ? (
                 <tr>
-                  <td colSpan={9} className="px-6 py-12 text-center text-sm text-mute">
-                    Loading partners...
+                  <td colSpan={9} className="p-6">
+                    <ErrorState message={error} onRetry={() => void fetchPartners()} />
                   </td>
                 </tr>
               ) : partners.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="px-6 py-12 text-center text-sm text-mute">
-                    No partners created yet. Click "+ Add New Partner" to launch your first partner!
+                  <td colSpan={9} className="p-6">
+                    <EmptyState
+                      title="No partners yet"
+                      description='Click "+ Add New Partner" to launch your first partner.'
+                      icon={<UserCheck className="size-5" strokeWidth={1.5} aria-hidden="true" />}
+                      action={<Button size="sm" onClick={openCreateModal}>Add New Partner</Button>}
+                    />
                   </td>
                 </tr>
               ) : (
@@ -734,27 +782,25 @@ export default function PartnersPage() {
                   const conv = partner.leadsCount > 0 ? Math.round(((partner.joinedCount ?? 0) / partner.leadsCount) * 100) : 0;
 
                   return (
-                    <tr key={partner._id} className="transition hover:bg-bg-alt/30">
-                      {/* Partner */}
-                      <td className="px-4 py-4">
+                    <tr key={partner._id} className="transition-colors duration-150 hover:bg-surface-hover">
+                      <td className="px-4 py-3.5">
                         <div className="flex items-center gap-3">
                           {renderAvatar(partner)}
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
                               <span className="truncate font-semibold text-ink">{partner.name}</span>
-                              {partner.createdBy === "self-signup" && (
-                                <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-bold uppercase text-accent">Self sign-up</span>
-                              )}
+                              {partner.createdBy === "self-signup" && <Badge variant="accent">Self sign-up</Badge>}
                             </div>
                             <div className="flex items-center gap-1.5 text-xs text-mute">
                               <span className="font-mono">/{partner.slug}</span>
                               <button
+                                type="button"
                                 onClick={() => copyToClipboard(liveUrl)}
                                 title="Copy full URL"
                                 aria-label="Copy full URL"
-                                className="rounded-md p-0.5 text-mute hover:bg-bg-alt hover:text-ink"
+                                className="rounded p-0.5 text-mute hover:bg-bg-alt hover:text-ink"
                               >
-                                <Copy className="size-3" aria-hidden />
+                                <Copy className="size-3" strokeWidth={1.5} aria-hidden="true" />
                               </button>
                               <span className="text-faint">· {new Date(partner.createdAt).toLocaleDateString()}</span>
                             </div>
@@ -762,54 +808,63 @@ export default function PartnersPage() {
                         </div>
                       </td>
 
-                      {/* Leads */}
-                      <td className="px-4 py-4">
-                        <div className="text-base font-extrabold text-ink">{partner.leadsCount.toLocaleString()}</div>
-                        <div className="text-[11px] text-mute">{(partner.last7Days ?? 0).toLocaleString()} / 7d · {(partner.last30Days ?? 0).toLocaleString()} / 30d</div>
+                      <td className="px-4 py-3.5">
+                        <div className="text-sm font-semibold text-ink tabular-nums">{partner.leadsCount.toLocaleString()}</div>
+                        <div className="text-xs text-mute tabular-nums">
+                          {(partner.last7Days ?? 0).toLocaleString()} / 7d · {(partner.last30Days ?? 0).toLocaleString()} / 30d
+                        </div>
                       </td>
 
-                      {/* Joined */}
-                      <td className="px-4 py-4">
-                        <span className="font-bold text-up">{(partner.joinedCount ?? 0).toLocaleString()}</span>
-                        <span className="ml-1 text-[11px] text-mute">({conv}%)</span>
+                      <td className="px-4 py-3.5 tabular-nums">
+                        <span className="font-semibold text-up">{(partner.joinedCount ?? 0).toLocaleString()}</span>
+                        <span className="ml-1 text-xs text-mute">({conv}%)</span>
                       </td>
 
-                      {/* Onboarding */}
-                      <td className="px-4 py-4">{renderOnboarding(partner)}</td>
+                      <td className="px-4 py-3.5">{renderOnboarding(partner)}</td>
 
-                      {/* Revenue from this partner's leads */}
-                      <td className="px-4 py-4 text-right">
+                      <td className="px-4 py-3.5 text-right">
                         <div className="font-semibold tabular-nums text-ink">{money(partner.revenue)}</div>
                         {revenueAvailable && (partner.payingCustomers ?? 0) > 0 && (
-                          <div className="text-[11px] text-mute">{partner.payingCustomers} paying</div>
+                          <div className="text-xs text-mute tabular-nums">{partner.payingCustomers} paying</div>
                         )}
-                        <a href={`/admin/partners/${partner._id}/revenue`} onClick={(e) => e.stopPropagation()} className="text-[11px] font-semibold text-accent hover:underline">Details →</a>
+                        <a
+                          href={`/admin/partners/${partner._id}/revenue`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="text-xs font-medium text-primary-700 hover:underline"
+                        >
+                          Details →
+                        </a>
                       </td>
 
-                      {/* Share % */}
-                      <td className="px-4 py-4 text-right">
+                      <td className="px-4 py-3.5 text-right">
                         <button
+                          type="button"
                           onClick={() => openEditModal(partner)}
                           title="Edit share"
-                          className="rounded-lg px-2 py-1 font-semibold tabular-nums text-ink hover:bg-bg-alt"
+                          className="rounded-lg px-2 py-1 text-sm font-semibold tabular-nums text-ink hover:bg-bg-alt"
                         >
                           {partner.sharePercent ?? 0}%
                         </button>
                       </td>
 
-                      {/* Share value */}
-                      <td className="px-4 py-4 text-right font-semibold tabular-nums text-up">{money(partner.shareValue)}</td>
+                      <td className="px-4 py-3.5 text-right font-semibold tabular-nums text-up">
+                        {money(partner.shareValue)}
+                      </td>
 
-                      {/* Status Toggle */}
-                      <td className="px-4 py-4">
+                      <td className="px-4 py-3.5">
                         <div className="flex items-center gap-2">
-                          {renderToggle(partner)}
-                          <span className="text-[11px] font-semibold text-mute">{partner.isActive ? "Active" : "Inactive"}</span>
+                          <Switch
+                            checked={partner.isActive}
+                            onChange={() => handleToggleActive(partner)}
+                            ariaLabel={`${partner.name} active`}
+                          />
+                          <span className="text-xs font-medium text-mute">
+                            {partner.isActive ? "Active" : "Inactive"}
+                          </span>
                         </div>
                       </td>
 
-                      {/* Actions */}
-                      <td className="px-4 py-4 text-right">{renderActions(partner)}</td>
+                      <td className="px-4 py-3.5 text-right">{renderActions(partner)}</td>
                     </tr>
                   );
                 })
@@ -825,8 +880,7 @@ export default function PartnersPage() {
         onClose={() => setDrawerOpen(false)}
         title={editingPartner ? `Edit Partner: ${editingPartner.name}` : "Create New Partner"}
       >
-        <form onSubmit={handleSavePartner} className="space-y-6">
-          {/* Partner Name */}
+        <form onSubmit={handleSavePartner} className="space-y-5">
           <Field label="Partner / Mentor Name" required>
             <Input
               required
@@ -836,37 +890,33 @@ export default function PartnersPage() {
             />
           </Field>
 
-          {/* Slug & Live Check */}
           <div>
-            <label className="mb-1 block text-xs font-semibold text-ink">
-              Custom Slug <span className="text-down">*</span>
-            </label>
-            <Input
-              required
-              placeholder="aman-singh"
-              value={slug}
-              onChange={(e) => setSlug(slugify(e.target.value))}
-            />
-            {/* Status sits below the input so long messages never overlap the typed text on small screens */}
+            <Field label="Custom Slug" required>
+              <Input
+                required
+                placeholder="aman-singh"
+                value={slug}
+                onChange={(e) => setSlug(slugify(e.target.value))}
+              />
+            </Field>
             <div className="mt-1.5 min-h-4 text-xs font-semibold">
-              {slugStatus === "checking" && <span className="text-mute animate-pulse">Checking...</span>}
+              {slugStatus === "checking" && <span className="animate-pulse text-mute">Checking...</span>}
               {slugStatus === "available" && (
-                <span className="inline-flex items-center gap-1 font-bold text-up">
-                  <Check className="size-3.5" aria-hidden /> Available
+                <span className="inline-flex items-center gap-1 text-up">
+                  <Check className="size-3.5" strokeWidth={2} aria-hidden="true" /> Available
                 </span>
               )}
               {slugStatus === "unavailable" && (
                 <span className="inline-flex items-start gap-1 text-down">
-                  <X className="mt-0.5 size-3.5 shrink-0" aria-hidden /> <span>{slugReason}</span>
+                  <X className="mt-0.5 size-3.5 shrink-0" strokeWidth={2} aria-hidden="true" /> <span>{slugReason}</span>
                 </span>
               )}
             </div>
-            <p className="mt-1 break-all text-[11px] text-mute font-mono">
-              Live URL will be: domain.com/{slug || "slug"}
+            <p className="mt-1 break-all font-mono text-xs text-mute">
+              Live URL: domain.com/{slug || "slug"}
             </p>
           </div>
 
-          {/* Official contact (used to open the partner's Bynix account) */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Official Phone Number" required>
               <PhoneInput code={phoneCountryCode} number={phoneNumber} onCode={setPhoneCountryCode} onNumber={setPhoneNumber} required />
@@ -881,21 +931,20 @@ export default function PartnersPage() {
               />
             </Field>
           </div>
+
           {editingPartner?.onboarding?.club === "opened" && (
-            <p className="-mt-3 text-[11px] text-mute">
-              This partner&apos;s club account is open. Changing the phone or email moves their club login to the new details and signs
-              out the old number (the save fails if the club cannot be updated).
+            <p className="-mt-2 text-xs text-mute">
+              This partner&apos;s club account is open. Changing the phone or email moves their club login to the new details and signs out the old number.
             </p>
           )}
           {editingPartner?.bynixReferralLink && (
-            <p className="-mt-3 break-all text-[11px] text-mute">
+            <p className="-mt-2 break-all text-xs text-mute">
               Bynix referral link (set by partner): <span className="font-mono">{editingPartner.bynixReferralLink}</span>
             </p>
           )}
 
-          {/* Links */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="Telegram Channel Link (landing page)" required>
+            <Field label="Telegram Channel Link" required hint="Channel, not group">
               <Input
                 required
                 type="url"
@@ -903,10 +952,9 @@ export default function PartnersPage() {
                 value={telegramLink}
                 onChange={(e) => setTelegramLink(e.target.value)}
               />
-              <p className="mt-1 text-[11px] text-mute">A channel, not a group. The partner must connect this same channel to the bot.</p>
             </Field>
 
-            <Field label="WhatsApp Community Link (Optional)">
+            <Field label="WhatsApp Community Link" hint="Optional">
               <Input
                 type="url"
                 placeholder="https://chat.whatsapp.com/..."
@@ -916,8 +964,7 @@ export default function PartnersPage() {
             </Field>
           </div>
 
-          {/* Custom Tagline & Mentor Bio */}
-          <Field label="Custom Hero Headline / Tagline (Optional)">
+          <Field label="Custom Hero Headline / Tagline" hint="Optional">
             <Input
               placeholder="e.g. Master High-Probability Price Action With Aman"
               value={tagline}
@@ -925,37 +972,37 @@ export default function PartnersPage() {
             />
           </Field>
 
-          <Field label="Mentor Bio (Optional)">
-            <textarea
+          <Field label="Mentor Bio" hint="Optional">
+            <Textarea
               rows={3}
               placeholder="Short bio or credentials displayed in the 'About Mentor' section..."
               value={mentorBio}
               onChange={(e) => setMentorBio(e.target.value)}
-              className="w-full rounded-xl border border-hairline bg-bg px-3.5 py-2.5 text-sm text-ink transition focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
             />
           </Field>
 
-          {/* Testimonials (shown on the page only when at least one is added) */}
-          <div className="rounded-2xl border border-hairline bg-card/60 p-4 space-y-3">
+          <div className="space-y-3 rounded-xl border border-hairline bg-bg/50 p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h4 className="text-sm font-bold text-ink">Student Testimonials</h4>
-                <p className="text-[11px] text-mute">
-                  Only add real feedback you have permission to publish. The section stays hidden while this list is empty.
+                <h4 className="text-sm font-semibold text-ink">Student Testimonials</h4>
+                <p className="text-xs text-mute">
+                  Only add real feedback you have permission to publish. Hidden while empty.
                 </p>
               </div>
               <Button
                 type="button"
                 variant="secondary"
+                size="sm"
                 className="shrink-0"
                 disabled={testimonials.length >= MAX_TESTIMONIALS}
                 onClick={() => setTestimonials((prev) => [...prev, { name: "", role: "", quote: "" }])}
+                icon={<Plus className="size-3.5" strokeWidth={1.75} aria-hidden="true" />}
               >
-                <Plus className="size-3.5" aria-hidden /> Add
+                Add
               </Button>
             </div>
             {testimonials.map((t, i) => (
-              <div key={i} className="space-y-2 rounded-xl border border-hairline bg-bg p-3">
+              <div key={i} className="space-y-2 rounded-xl border border-hairline bg-card p-3">
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <Input
                     placeholder="Name"
@@ -970,46 +1017,44 @@ export default function PartnersPage() {
                     onChange={(e) => setTestimonials((prev) => prev.map((x, j) => (j === i ? { ...x, role: e.target.value } : x)))}
                   />
                 </div>
-                <textarea
+                <Textarea
                   rows={2}
                   placeholder="What they said"
                   value={t.quote}
                   maxLength={400}
                   onChange={(e) => setTestimonials((prev) => prev.map((x, j) => (j === i ? { ...x, quote: e.target.value } : x)))}
-                  className="w-full rounded-xl border border-hairline bg-bg px-3.5 py-2.5 text-sm text-ink transition focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
                 />
                 <button
                   type="button"
                   onClick={() => setTestimonials((prev) => prev.filter((_, j) => j !== i))}
                   className="inline-flex items-center gap-1 text-xs font-semibold text-down hover:underline"
                 >
-                  <Trash2 className="size-3.5" aria-hidden /> Remove
+                  <Trash2 className="size-3.5" strokeWidth={1.5} aria-hidden="true" /> Remove
                 </button>
               </div>
             ))}
           </div>
 
-          {/* Brand Logo Upload */}
           <div className="space-y-2">
-            <label className="block text-xs font-semibold text-ink">
+            <label className="block text-xs font-medium text-ink">
               Brand / Mentor Logo (PNG, JPG, SVG, WebP · Max 2 MB)
             </label>
             <div className="flex items-center gap-4">
               {logoUrl ? (
-                <div className="relative size-16 shrink-0 rounded-2xl border border-hairline bg-card p-1 shadow-sm">
+                <div className="relative size-14 shrink-0 rounded-xl border border-hairline bg-card p-1">
                   <img src={logoUrl} alt="Logo preview" className="size-full object-contain" />
                   <button
                     type="button"
                     onClick={() => setLogoUrl("")}
-                    className="absolute -right-1 -top-1 rounded-full bg-down p-0.5 text-white"
+                    className="absolute -right-1.5 -top-1.5 rounded-full bg-down p-0.5 text-white"
                     aria-label="Remove logo"
                   >
-                    <X className="size-3" aria-hidden />
+                    <X className="size-3" strokeWidth={2} aria-hidden="true" />
                   </button>
                 </div>
               ) : (
-                <div className="flex size-16 shrink-0 items-center justify-center rounded-2xl border border-dashed border-hairline-strong bg-bg-alt text-xs text-mute">
-                  No Logo
+                <div className="flex size-14 shrink-0 items-center justify-center rounded-xl border border-dashed border-hairline-strong bg-bg text-xs text-mute">
+                  None
                 </div>
               )}
 
@@ -1019,80 +1064,58 @@ export default function PartnersPage() {
                   accept="image/png,image/jpeg,image/webp,image/svg+xml"
                   onChange={handleLogoUpload}
                   disabled={uploadingLogo}
-                  className="block w-full text-xs text-mute file:mr-4 file:rounded-xl file:border-0 file:bg-accent/10 file:px-4 file:py-2 file:text-xs file:font-semibold file:text-accent hover:file:bg-accent/20"
+                  className="block w-full text-xs text-mute file:mr-3 file:rounded-lg file:border-0 file:bg-primary-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-primary-700 hover:file:bg-primary-100"
                 />
-                {uploadingLogo && <p className="mt-1 text-xs text-accent">Uploading logo...</p>}
+                {uploadingLogo && <p className="mt-1 text-xs text-primary-700">Uploading logo...</p>}
               </div>
             </div>
           </div>
 
-          {/* Theme Color Pickers */}
-          <div className="rounded-2xl border border-hairline bg-card/60 p-4 space-y-4">
+          <div className="space-y-3 rounded-xl border border-hairline bg-bg/50 p-4">
             <div className="flex items-center justify-between">
-              <h4 className="text-sm font-bold text-ink">Partner Brand Color</h4>
-              <span className="text-[11px] text-mute">Single colour</span>
+              <h4 className="text-sm font-semibold text-ink">Partner Landing Color</h4>
+              <span className="text-xs text-mute">Single colour</span>
             </div>
 
-            <div>
-              <label className="block text-[11px] font-medium text-mute mb-1">Brand Color</label>
-              <div className="flex items-center gap-2">
-                <input
-                  type="color"
-                  value={primaryColor}
-                  onChange={(e) => setPrimaryColor(e.target.value)}
-                  className="size-8 shrink-0 rounded-lg border-0 cursor-pointer p-0"
-                  aria-label="Brand color"
-                />
-                <input
-                  type="text"
-                  value={primaryColor}
-                  onChange={(e) => setPrimaryColor(e.target.value)}
-                  className="min-w-0 w-full text-xs font-mono rounded-lg border border-hairline bg-bg p-1.5"
-                />
-              </div>
-              <p className="mt-1.5 text-[11px] text-mute">
-                One colour drives buttons, highlights and gradients. Secondary tones are derived automatically.
-              </p>
+            <div className="flex items-center gap-2.5">
+              <input
+                type="color"
+                value={primaryColor}
+                onChange={(e) => setPrimaryColor(e.target.value)}
+                className="size-9 shrink-0 cursor-pointer rounded-lg border border-hairline bg-card p-0.5"
+                aria-label="Brand color"
+              />
+              <Input
+                value={primaryColor}
+                onChange={(e) => setPrimaryColor(e.target.value)}
+                className="font-mono text-xs"
+              />
             </div>
 
-            {/* REAL-TIME LIVE PREVIEW (Light + Dark Modes) */}
-            <div className="pt-2">
-              <span className="text-[11px] font-semibold text-mute block mb-2">Live Theme Preview:</span>
-              <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
-                {/* Light Mode Preview */}
-                <div className="rounded-xl border border-hairline bg-white p-3 text-black shadow-sm">
-                  <span className="text-[10px] font-bold text-gray-500 block mb-2">LIGHT MODE</span>
-                  <div
-                    style={{
-                      backgroundColor: primaryColor,
-                      color: getReadableTextColor(primaryColor),
-                    }}
-                    className="rounded-lg px-3 py-1.5 text-xs font-bold text-center shadow-sm"
-                  >
-                    Get Free Pass <ArrowRight className="ml-1 inline size-3" aria-hidden />
-                  </div>
+            <div className="grid grid-cols-1 gap-3 pt-1 min-[420px]:grid-cols-2">
+              <div className="rounded-xl border border-hairline bg-card p-3">
+                <span className="mb-2 block text-[10px] font-bold uppercase tracking-wider text-mute">Light Preview</span>
+                <div
+                  style={{ backgroundColor: primaryColor, color: getReadableTextColor(primaryColor) }}
+                  className="rounded-lg px-3 py-1.5 text-center text-xs font-semibold"
+                >
+                  Get Free Pass <ArrowRight className="ml-1 inline size-3" aria-hidden="true" />
                 </div>
-
-                {/* Dark Mode Preview */}
-                <div className="rounded-xl border border-neutral-800 bg-[#0f1120] p-3 text-white shadow-sm">
-                  <span className="text-[10px] font-bold text-neutral-400 block mb-2">DARK MODE</span>
-                  <div
-                    style={{
-                      backgroundColor: primaryColor,
-                      color: getReadableTextColor(primaryColor),
-                    }}
-                    className="rounded-lg px-3 py-1.5 text-xs font-bold text-center shadow-sm"
-                  >
-                    Get Free Pass <ArrowRight className="ml-1 inline size-3" aria-hidden />
-                  </div>
+              </div>
+              <div className="rounded-xl border border-hairline-strong bg-ink p-3">
+                <span className="mb-2 block text-[10px] font-bold uppercase tracking-wider text-card/70">Dark Preview</span>
+                <div
+                  style={{ backgroundColor: primaryColor, color: getReadableTextColor(primaryColor) }}
+                  className="rounded-lg px-3 py-1.5 text-center text-xs font-semibold"
+                >
+                  Get Free Pass <ArrowRight className="ml-1 inline size-3" aria-hidden="true" />
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Business share (admin only) */}
           <div className="rounded-xl border border-hairline bg-card p-4">
-            <Field label="Business share %" hint="Share of the revenue from this partner's leads. Shown to the partner in their portal. Only admins can change it.">
+            <Field label="Business share %" hint="Only admins can change it">
               <Input
                 type="number"
                 min={0}
@@ -1106,14 +1129,12 @@ export default function PartnersPage() {
             </Field>
           </div>
 
-          {/* Portal login (edit only) */}
           {editingPartner && (
             <div className="space-y-3 rounded-xl border border-hairline bg-card p-4">
               <div>
-                <span className="text-sm font-semibold text-ink block">Partner Portal Login</span>
+                <span className="block text-sm font-semibold text-ink">Partner Portal Login</span>
                 <span className="text-xs text-mute">
-                  {editingPartner.createdBy === "self-signup" ? "Self sign-up. " : ""}
-                  Set or reset the ID and password this partner uses at /partner/login. Resetting the password signs them out.
+                  Set or reset the ID and password this partner uses at /partner/login.
                 </span>
               </div>
               <Field label="Login ID">
@@ -1122,64 +1143,42 @@ export default function PartnersPage() {
               <Field label={editingPartner.loginId ? "New password (leave empty to keep)" : "Password"} hint="At least 8 characters">
                 <Input type="text" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} autoComplete="off" placeholder="••••••••" />
               </Field>
-              <Button type="button" variant="secondary" disabled={savingLogin || loginId.trim().length < 3} onClick={handleSaveLogin}>
-                {savingLogin ? "Saving…" : "Save login"}
+              <Button type="button" variant="secondary" size="sm" disabled={savingLogin || loginId.trim().length < 3} loading={savingLogin} onClick={handleSaveLogin}>
+                Save login
               </Button>
             </div>
           )}
 
-          {/* Active Status */}
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-hairline bg-card p-4">
-            <div>
-              <span className="text-sm font-semibold text-ink block">Partner Page Active</span>
-              <span className="text-xs text-mute">When inactive, the page returns 404, the partner leaves the public list and cannot sign in</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setIsActive(!isActive)}
-              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                isActive ? "bg-up" : "bg-mute/40"
-              }`}
-            >
-              <span
-                className={`pointer-events-none inline-block size-5 rounded-full bg-white shadow-md transform transition duration-200 ease-in-out ${
-                  isActive ? "translate-x-5" : "translate-x-0"
-                }`}
-              />
-            </button>
+          <div className="rounded-xl border border-hairline bg-card p-4">
+            <Switch
+              label="Partner Page Active"
+              description="When inactive, the public page returns 404 and the partner cannot sign in."
+              checked={isActive}
+              onChange={setIsActive}
+            />
           </div>
 
-          {/* Submit */}
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-hairline">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setDrawerOpen(false)}
-            >
+          <div className="flex items-center justify-end gap-2.5 border-t border-hairline pt-4">
+            <Button type="button" variant="secondary" onClick={() => setDrawerOpen(false)}>
               Cancel
             </Button>
-            <Button
-              type="submit"
-              disabled={isSaving || slugStatus === "unavailable"}
-              className="bg-accent text-accent-ink font-semibold"
-            >
-              {isSaving ? "Saving..." : editingPartner ? "Update Partner" : "Create Partner"}
+            <Button type="submit" loading={isSaving} disabled={slugStatus === "unavailable"}>
+              {editingPartner ? "Update Partner" : "Create Partner"}
             </Button>
           </div>
         </form>
       </Drawer>
 
-      {/* Regenerate Confirmation Dialog */}
       <ConfirmDialog
         isOpen={!!regenTarget}
         title="Regenerate Page"
         description={`Pick a brand new layout, copy, theme and section order for "${regenTarget?.name}"? The current look will be replaced.`}
         confirmText="Regenerate"
+        variant="primary"
         onConfirm={handleRegenerate}
         onCancel={() => setRegenTarget(null)}
       />
 
-      {/* Delete Confirmation Dialog */}
       <ConfirmDialog
         isOpen={!!deleteTarget}
         title="Delete Partner"

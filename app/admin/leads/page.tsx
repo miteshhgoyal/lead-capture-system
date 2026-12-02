@@ -2,18 +2,33 @@
 
 import { useEffect, useState, useCallback } from "react";
 import {
+  ArrowRight,
+  Download,
+  Eye,
+  MessageCircle,
+  RotateCcw,
+  Trash2,
+  Users,
+} from "lucide-react";
+import {
+  Badge,
   Button,
   Card,
-  Input,
+  DatePickerTrigger,
+  EmptyState,
+  ErrorState,
+  NativeSelect,
+  PageHeader,
+  Pagination,
+  SearchInput,
+  Skeleton,
+  Textarea,
+  type BadgeVariant,
 } from "@/components/admin/AdminPrimitives";
 import { Drawer } from "@/components/admin/Drawer";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { useToast } from "@/components/admin/Toast";
-import {
-  CAPITAL_OPTIONS,
-  type LeadStatus,
-} from "@/lib/validation/lead";
-import { ArrowRight, MessageCircle, Search, Trash2 } from "lucide-react";
+import { CAPITAL_OPTIONS, type LeadStatus } from "@/lib/validation/lead";
 
 interface LeadItem {
   _id: string;
@@ -47,12 +62,19 @@ interface LeadItem {
 
 function statusSelectClass(status: LeadStatus) {
   return status === "new"
-    ? "border-blue-500/30 bg-blue-500/10 text-blue-500"
+    ? "border-primary-200 bg-primary-50 text-primary-700"
     : status === "contacted"
-    ? "border-amber-500/30 bg-amber-500/10 text-amber-500"
+    ? "border-warn-border bg-warn-bg text-warn"
     : status === "joined"
-    ? "border-up/30 bg-up/10 text-up"
-    : "border-down/30 bg-down/10 text-down";
+    ? "border-up-border bg-up-bg text-up"
+    : "border-down-border bg-down-bg text-down";
+}
+
+function statusBadgeVariant(status: LeadStatus): BadgeVariant {
+  if (status === "new") return "accent";
+  if (status === "contacted") return "warn";
+  if (status === "joined") return "up";
+  return "down";
 }
 
 export default function LeadsPage() {
@@ -64,6 +86,7 @@ export default function LeadsPage() {
   const [limit] = useState(20);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   // Filters
   const [search, setSearch] = useState("");
@@ -87,7 +110,7 @@ export default function LeadsPage() {
   // Delete Target
   const [deleteTarget, setDeleteTarget] = useState<LeadItem | null>(null);
 
-  // Pre-select the partner when arriving from the Performance page (?partnerSlug=...)
+  // Pre-select the partner when arriving from the Performance/Partners page (?partnerSlug=...)
   useEffect(() => {
     const slug = new URLSearchParams(window.location.search).get("partnerSlug");
     if (slug) setPartnerFilter(slug);
@@ -99,7 +122,7 @@ export default function LeadsPage() {
       .then((res) => res.json())
       .then((data) => {
         if (data.ok && Array.isArray(data.partners)) {
-          setPartnersList(data.partners.map((p: any) => ({ slug: p.slug, name: p.name })));
+          setPartnersList(data.partners.map((p: { slug: string; name: string }) => ({ slug: p.slug, name: p.name })));
         }
       })
       .catch(() => {});
@@ -107,6 +130,7 @@ export default function LeadsPage() {
 
   const fetchLeads = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       const q = new URLSearchParams({
         page: String(page),
@@ -122,23 +146,25 @@ export default function LeadsPage() {
 
       const res = await fetch(`/api/admin/leads?${q.toString()}`);
       const json = await res.json();
-      if (json.ok) {
-        setLeads(json.leads);
-        setTotalLeads(json.pagination.total);
-        setTotalPages(json.pagination.totalPages);
+      if (!res.ok || !json.ok) {
+        throw new Error(json.error || "Failed to fetch leads");
       }
-    } catch {
-      showToast("Failed to fetch leads", "error");
+      setLeads(json.leads);
+      setTotalLeads(json.pagination.total);
+      setTotalPages(json.pagination.totalPages);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Failed to fetch leads";
+      setError(msg);
+      showToast(msg, "error");
     } finally {
       setLoading(false);
     }
   }, [page, limit, search, partnerFilter, statusFilter, capitalFilter, startDate, endDate, showToast]);
 
   useEffect(() => {
-    fetchLeads();
+    void fetchLeads();
   }, [fetchLeads]);
 
-  // Inline status change
   const handleStatusChange = async (leadId: string, newStatus: LeadStatus) => {
     try {
       const res = await fetch(`/api/admin/leads/${leadId}`, {
@@ -147,9 +173,7 @@ export default function LeadsPage() {
         body: JSON.stringify({ status: newStatus }),
       });
       if (res.ok) {
-        setLeads((prev) =>
-          prev.map((l) => (l._id === leadId ? { ...l, status: newStatus } : l))
-        );
+        setLeads((prev) => prev.map((l) => (l._id === leadId ? { ...l, status: newStatus } : l)));
         if (activeLead && activeLead._id === leadId) {
           setActiveLead((prev) => (prev ? { ...prev, status: newStatus } : null));
         }
@@ -160,7 +184,6 @@ export default function LeadsPage() {
     }
   };
 
-  // Save notes from detail drawer
   const handleSaveNotes = async () => {
     if (!activeLead) return;
     setSavingNotes(true);
@@ -171,9 +194,7 @@ export default function LeadsPage() {
         body: JSON.stringify({ notes: editNotes }),
       });
       if (res.ok) {
-        setLeads((prev) =>
-          prev.map((l) => (l._id === activeLead._id ? { ...l, notes: editNotes } : l))
-        );
+        setLeads((prev) => prev.map((l) => (l._id === activeLead._id ? { ...l, notes: editNotes } : l)));
         setActiveLead((prev) => (prev ? { ...prev, notes: editNotes } : null));
         showToast("Notes updated", "success");
       }
@@ -184,13 +205,10 @@ export default function LeadsPage() {
     }
   };
 
-  // Delete single lead
   const handleDeleteLead = async () => {
     if (!deleteTarget) return;
     try {
-      const res = await fetch(`/api/admin/leads/${deleteTarget._id}`, {
-        method: "DELETE",
-      });
+      const res = await fetch(`/api/admin/leads/${deleteTarget._id}`, { method: "DELETE" });
       if (res.ok) {
         setLeads((prev) => prev.filter((l) => l._id !== deleteTarget._id));
         setTotalLeads((prev) => prev - 1);
@@ -203,7 +221,6 @@ export default function LeadsPage() {
     }
   };
 
-  // Bulk status update
   const handleBulkStatusUpdate = async () => {
     if (selectedIds.size === 0) return;
     try {
@@ -219,14 +236,13 @@ export default function LeadsPage() {
       if (res.ok && data.ok) {
         showToast(`Updated ${data.modifiedCount} leads to "${bulkStatus}"`, "success");
         setSelectedIds(new Set());
-        fetchLeads();
+        void fetchLeads();
       }
     } catch {
       showToast("Bulk update failed", "error");
     }
   };
 
-  // Bulk delete
   const handleBulkDelete = async () => {
     if (selectedIds.size === 0) return;
     if (!confirm(`Are you sure you want to delete ${selectedIds.size} selected leads?`)) return;
@@ -241,7 +257,7 @@ export default function LeadsPage() {
       if (res.ok && data.ok) {
         showToast(`Deleted ${data.deletedCount} leads`, "success");
         setSelectedIds(new Set());
-        fetchLeads();
+        void fetchLeads();
       }
     } catch {
       showToast("Bulk delete failed", "error");
@@ -265,7 +281,6 @@ export default function LeadsPage() {
     });
   };
 
-  // Export CSV url
   const getExportUrl = () => {
     const q = new URLSearchParams();
     if (search.trim()) q.set("q", search.trim());
@@ -283,72 +298,43 @@ export default function LeadsPage() {
   };
 
   const allSelected = leads.length > 0 && selectedIds.size === leads.length;
+  const hasFilters = Boolean(search || partnerFilter !== "all" || statusFilter !== "all" || capitalFilter !== "all" || startDate || endDate);
 
-  const pagination = (
-    <div className="flex flex-col items-center justify-between gap-4 p-4 sm:flex-row">
-      <div className="text-xs text-mute">
-        Showing {totalLeads === 0 ? 0 : (page - 1) * limit + 1} to {Math.min(page * limit, totalLeads)} of{" "}
-        {totalLeads.toLocaleString()} leads
-      </div>
-
-      <div className="flex items-center gap-2">
-        <button
-          disabled={page <= 1}
-          onClick={() => setPage((p) => Math.max(1, p - 1))}
-          className="rounded-lg border border-hairline bg-card px-3 py-1.5 text-xs font-semibold text-ink transition hover:bg-bg-alt disabled:opacity-40"
-        >
-          Previous
-        </button>
-        <span className="text-xs text-mute">
-          Page {page} of {Math.max(1, totalPages)}
-        </span>
-        <button
-          disabled={page >= totalPages}
-          onClick={() => setPage((p) => p + 1)}
-          className="rounded-lg border border-hairline bg-card px-3 py-1.5 text-xs font-semibold text-ink transition hover:bg-bg-alt disabled:opacity-40"
-        >
-          Next
-        </button>
-      </div>
-    </div>
-  );
+  const resetFilters = () => {
+    setSearch("");
+    setPartnerFilter("all");
+    setStatusFilter("all");
+    setCapitalFilter("all");
+    setStartDate("");
+    setEndDate("");
+    setPage(1);
+  };
 
   return (
     <div className="space-y-6">
-      {/* Top Header & Export */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink">Leads Data Table</h1>
-          <p className="mt-1 text-sm text-mute">
-            {totalLeads.toLocaleString()} total captured webinar registrations across all sources.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <a
-            href={getExportUrl()}
-            download
-            className="inline-flex items-center gap-2 rounded-xl border border-hairline bg-card px-4 py-2.5 text-xs font-semibold text-ink shadow-sm transition hover:bg-bg-alt"
-          >
-            <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="7 10 12 15 17 10" />
-              <line x1="12" y1="15" x2="12" y2="3" />
-            </svg>
-            Export to CSV
-          </a>
-        </div>
-      </div>
+      <PageHeader
+        title="Leads"
+        description={`${totalLeads.toLocaleString()} total captured webinar registrations across all sources.`}
+      >
+        <a href={getExportUrl()} download>
+          <Button variant="soft" size="md" icon={<Download className="size-4" strokeWidth={1.5} aria-hidden="true" />}>
+            Export Data
+          </Button>
+        </a>
+      </PageHeader>
 
       {/* Filters Bar */}
-      <Card className="p-4 space-y-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-5">
-          {/* Search */}
-          <div className="md:col-span-2">
-            <label className="mb-1 block text-[11px] font-semibold text-mute">Search</label>
-            <Input
-              placeholder="Search by name, phone, email..."
+      <Card className="space-y-4 p-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="lg:col-span-2">
+            <label className="mb-1.5 block text-xs font-medium text-mute">Search</label>
+            <SearchInput
+              placeholder="Search by name, phone, email…"
               value={search}
+              onClear={() => {
+                setSearch("");
+                setPage(1);
+              }}
               onChange={(e) => {
                 setSearch(e.target.value);
                 setPage(1);
@@ -356,16 +342,15 @@ export default function LeadsPage() {
             />
           </div>
 
-          {/* Partner Filter */}
           <div>
-            <label className="mb-1 block text-[11px] font-semibold text-mute">Partner</label>
-            <select
+            <label className="mb-1.5 block text-xs font-medium text-mute">Partner</label>
+            <NativeSelect
+              aria-label="Partner filter"
               value={partnerFilter}
               onChange={(e) => {
                 setPartnerFilter(e.target.value);
                 setPage(1);
               }}
-              className="w-full rounded-xl border border-hairline bg-bg px-3 py-2 text-xs text-ink"
             >
               <option value="all">All Partners</option>
               <option value="direct">Direct (No Partner)</option>
@@ -374,38 +359,36 @@ export default function LeadsPage() {
                   {p.name} (/{p.slug})
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
 
-          {/* Status Filter */}
           <div>
-            <label className="mb-1 block text-[11px] font-semibold text-mute">Status</label>
-            <select
+            <label className="mb-1.5 block text-xs font-medium text-mute">Status</label>
+            <NativeSelect
+              aria-label="Status filter"
               value={statusFilter}
               onChange={(e) => {
                 setStatusFilter(e.target.value);
                 setPage(1);
               }}
-              className="w-full rounded-xl border border-hairline bg-bg px-3 py-2 text-xs text-ink"
             >
               <option value="all">All Statuses</option>
               <option value="new">New</option>
               <option value="contacted">Contacted</option>
               <option value="joined">Joined</option>
               <option value="not-interested">Not Interested</option>
-            </select>
+            </NativeSelect>
           </div>
 
-          {/* Capital Filter */}
           <div>
-            <label className="mb-1 block text-[11px] font-semibold text-mute">Capital</label>
-            <select
+            <label className="mb-1.5 block text-xs font-medium text-mute">Capital</label>
+            <NativeSelect
+              aria-label="Capital filter"
               value={capitalFilter}
               onChange={(e) => {
                 setCapitalFilter(e.target.value);
                 setPage(1);
               }}
-              className="w-full rounded-xl border border-hairline bg-bg px-3 py-2 text-xs text-ink"
             >
               <option value="all">All Capital Ranges</option>
               {CAPITAL_OPTIONS.map((c) => (
@@ -413,109 +396,99 @@ export default function LeadsPage() {
                   {c}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
         </div>
 
-        {/* Date Filters & Clear */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-mute">Date:</span>
-            <input
-              type="date"
+            <span className="text-xs font-medium text-mute">Date range:</span>
+            <DatePickerTrigger
+              label="Start date"
               value={startDate}
               onChange={(e) => {
                 setStartDate(e.target.value);
                 setPage(1);
               }}
-              className="min-w-0 rounded-lg border border-hairline bg-bg px-2 py-1 text-xs text-ink"
             />
             <span className="text-xs text-mute">to</span>
-            <input
-              type="date"
+            <DatePickerTrigger
+              label="End date"
               value={endDate}
               onChange={(e) => {
                 setEndDate(e.target.value);
                 setPage(1);
               }}
-              className="min-w-0 rounded-lg border border-hairline bg-bg px-2 py-1 text-xs text-ink"
             />
           </div>
 
-          {(search || partnerFilter !== "all" || statusFilter !== "all" || capitalFilter !== "all" || startDate || endDate) && (
-            <button
-              onClick={() => {
-                setSearch("");
-                setPartnerFilter("all");
-                setStatusFilter("all");
-                setCapitalFilter("all");
-                setStartDate("");
-                setEndDate("");
-                setPage(1);
-              }}
-              className="text-xs font-semibold text-down hover:underline"
+          {hasFilters && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={resetFilters}
+              icon={<RotateCcw className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}
+              className="text-down hover:bg-down-bg hover:text-down"
             >
               Reset Filters
-            </button>
+            </Button>
           )}
         </div>
       </Card>
 
       {/* Bulk Actions Bar */}
       {selectedIds.size > 0 && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-accent/30 bg-accent/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-          <div className="flex items-center gap-2 text-xs font-semibold text-ink">
-            <span className="flex size-5 items-center justify-center rounded-full bg-accent text-accent-ink text-[10px]">
+        <div className="flex flex-col gap-3 rounded-2xl border border-primary-200 bg-primary-50 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-2.5 text-sm font-semibold text-primary-800">
+            <span className="flex size-6 items-center justify-center rounded-full bg-primary-600 text-xs font-bold text-white tabular-nums">
               {selectedIds.size}
             </span>
             <span>Selected</span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <select
+          <div className="flex flex-wrap items-center gap-2">
+            <NativeSelect
+              aria-label="Bulk status"
               value={bulkStatus}
               onChange={(e) => setBulkStatus(e.target.value as LeadStatus)}
-              className="rounded-lg border border-hairline bg-bg px-2.5 py-1.5 text-xs text-ink"
+              className="h-9 text-xs"
             >
               <option value="new">Mark New</option>
               <option value="contacted">Mark Contacted</option>
               <option value="joined">Mark Joined</option>
               <option value="not-interested">Mark Not Interested</option>
-            </select>
-            <button
-              onClick={handleBulkStatusUpdate}
-              className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-accent-ink shadow-sm"
-            >
+            </NativeSelect>
+            <Button size="sm" onClick={handleBulkStatusUpdate}>
               Apply Status
-            </button>
-            <button
-              onClick={handleBulkDelete}
-              className="rounded-lg bg-down px-3 py-1.5 text-xs font-semibold text-white shadow-sm"
-            >
+            </Button>
+            <Button size="sm" variant="danger" onClick={handleBulkDelete}>
               Delete Selected
-            </button>
+            </Button>
           </div>
         </div>
       )}
 
-      {/* ───────── Mobile: card list ───────── */}
+      {/* Mobile Cards */}
       <div className="space-y-3 md:hidden">
         {loading ? (
-          <div className="rounded-2xl border border-hairline bg-card px-6 py-12 text-center text-sm text-mute">
-            Loading leads...
-          </div>
+          Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-36 rounded-2xl" />)
+        ) : error ? (
+          <ErrorState message={error} onRetry={() => void fetchLeads()} />
         ) : leads.length === 0 ? (
-          <div className="rounded-2xl border border-hairline bg-card px-6 py-12 text-center text-sm text-mute">
-            No leads found matching your criteria.
-          </div>
+          <EmptyState
+            title="No leads found"
+            description="No leads match your current filters."
+            icon={<Users className="size-5" strokeWidth={1.5} aria-hidden="true" />}
+            action={hasFilters ? <Button variant="secondary" size="sm" onClick={resetFilters}>Reset filters</Button> : undefined}
+          />
         ) : (
           <>
-            <label className="flex items-center gap-2 px-1 text-xs font-semibold text-mute">
+            <label className="flex items-center gap-2 px-1 text-xs font-medium text-mute">
               <input
                 type="checkbox"
                 checked={allSelected}
                 onChange={toggleSelectAll}
-                className="size-4 rounded border-hairline"
+                className="size-4 rounded accent-primary-600"
               />
               Select all on this page
             </label>
@@ -527,8 +500,8 @@ export default function LeadsPage() {
               return (
                 <div
                   key={lead._id}
-                  className={`rounded-2xl border bg-card p-4 ${
-                    isSelected ? "border-accent/40 bg-accent/5" : "border-hairline"
+                  className={`rounded-2xl border bg-card p-4 shadow-card ${
+                    isSelected ? "border-primary-300 bg-primary-50/40" : "border-hairline"
                   }`}
                 >
                   <div className="flex items-start gap-3">
@@ -536,42 +509,40 @@ export default function LeadsPage() {
                       type="checkbox"
                       checked={isSelected}
                       onChange={() => toggleSelectOne(lead._id)}
-                      className="mt-1 size-4 shrink-0 rounded border-hairline"
+                      className="mt-1 size-4 shrink-0 rounded accent-primary-600"
                       aria-label={`Select ${lead.name}`}
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="break-words font-semibold text-ink">{lead.name}</span>
-                        {lead.isDuplicate && (
-                          <span className="rounded bg-amber-500/15 px-1 py-0.5 text-[9px] font-bold text-amber-500">
-                            DUP
-                          </span>
-                        )}
+                        {lead.isDuplicate && <Badge variant="warn">DUP</Badge>}
                       </div>
-                      <div className="mt-0.5 text-[11px] text-mute">
+                      <div className="mt-0.5 text-xs text-mute tabular-nums">
                         {new Date(lead.createdAt).toLocaleDateString()}{" "}
                         {new Date(lead.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center">
                       <button
+                        type="button"
                         onClick={() => openDetailDrawer(lead)}
-                        className="rounded-lg p-2 text-mute hover:bg-bg-alt hover:text-ink"
+                        className="inline-flex size-9 items-center justify-center rounded-lg text-mute hover:bg-bg-alt hover:text-ink"
                         aria-label="View lead details"
                       >
-                        <Search className="size-4" aria-hidden />
+                        <Eye className="size-4" strokeWidth={1.5} aria-hidden="true" />
                       </button>
                       <button
+                        type="button"
                         onClick={() => setDeleteTarget(lead)}
-                        className="rounded-lg p-2 text-mute hover:bg-down/10 hover:text-down"
+                        className="inline-flex size-9 items-center justify-center rounded-lg text-mute hover:bg-down-bg hover:text-down"
                         aria-label="Delete lead"
                       >
-                        <Trash2 className="size-4" aria-hidden />
+                        <Trash2 className="size-4" strokeWidth={1.5} aria-hidden="true" />
                       </button>
                     </div>
                   </div>
 
-                  <div className="mt-3 space-y-2 text-xs">
+                  <div className="mt-3 space-y-1.5 text-xs">
                     <div className="flex items-center gap-2 font-mono text-ink">
                       <span className="break-all">{lead.phone}</span>
                       <a
@@ -581,37 +552,26 @@ export default function LeadsPage() {
                         className="shrink-0 text-up"
                         aria-label="Chat on WhatsApp"
                       >
-                        <MessageCircle className="size-4" aria-hidden />
+                        <MessageCircle className="size-4" strokeWidth={1.75} aria-hidden="true" />
                       </a>
                     </div>
                     <div className="break-all text-mute">{lead.email}</div>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-mute">
-                      <span>
-                        {lead.age} yrs · {lead.profession}
-                      </span>
+                      <span>{lead.age} yrs · {lead.profession}</span>
                       <span className="font-medium text-ink">{lead.capital}</span>
                     </div>
                   </div>
 
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`inline-flex items-center rounded-lg px-2 py-0.5 text-[11px] font-semibold ${
-                          lead.source === "partner-page" ? "bg-accent/10 text-accent" : "bg-hairline text-mute"
-                        }`}
-                      >
-                        {lead.partnerName}
-                      </span>
-                      {lead.utm_source && (
-                        <span className="rounded border border-hairline bg-bg-alt px-1.5 py-0.5 font-mono text-[11px] text-mute">
-                          {lead.utm_source}
-                        </span>
-                      )}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Badge variant={lead.source === "partner-page" ? "accent" : "mute"}>{lead.partnerName}</Badge>
+                      {lead.utm_source && <Badge variant="mute">{lead.utm_source}</Badge>}
                     </div>
                     <select
+                      aria-label={`Status for ${lead.name}`}
                       value={lead.status}
                       onChange={(e) => handleStatusChange(lead._id, e.target.value as LeadStatus)}
-                      className={`rounded-lg border px-2 py-1.5 text-xs font-semibold focus:outline-none ${statusSelectClass(lead.status)}`}
+                      className={`h-8 rounded-lg border px-2.5 text-xs font-semibold outline-none ${statusSelectClass(lead.status)}`}
                     >
                       <option value="new">New</option>
                       <option value="contacted">Contacted</option>
@@ -625,46 +585,69 @@ export default function LeadsPage() {
           </>
         )}
 
-        <div className="rounded-2xl border border-hairline bg-card">{pagination}</div>
+        <div className="rounded-2xl border border-hairline bg-card p-4 shadow-card">
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            total={totalLeads}
+            pageSize={limit}
+            onPageChange={setPage}
+            itemLabel="leads"
+          />
+        </div>
       </div>
 
-      {/* ───────── Desktop: table ───────── */}
-      <Card className="hidden overflow-hidden md:block">
+      {/* Desktop Table */}
+      <Card className="hidden overflow-hidden p-0 md:block">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-hairline bg-bg-alt/50 text-[11px] font-semibold uppercase tracking-wider text-mute">
+          <table className="w-full border-collapse text-left text-sm">
+            <thead className="sticky top-0 z-10 border-b border-hairline bg-bg-alt/70 text-[11px] font-semibold uppercase tracking-wider text-mute">
               <tr>
-                <th className="px-4 py-3.5 w-10">
+                <th scope="col" className="w-12 px-4 py-3 text-center">
                   <input
                     type="checkbox"
                     checked={allSelected}
                     onChange={toggleSelectAll}
-                    className="rounded border-hairline size-4"
+                    aria-label="Select all leads"
+                    className="size-4 rounded accent-primary-600"
                   />
                 </th>
-                <th className="px-4 py-3.5">Date</th>
-                <th className="px-4 py-3.5">Name</th>
-                <th className="px-4 py-3.5">Phone / WhatsApp</th>
-                <th className="px-4 py-3.5">Email</th>
-                <th className="px-4 py-3.5">Age / Profession</th>
-                <th className="px-4 py-3.5">Capital</th>
-                <th className="px-4 py-3.5">Partner</th>
-                <th className="px-4 py-3.5">Status</th>
-                <th className="px-4 py-3.5">UTM</th>
-                <th className="px-4 py-3.5 text-right">Actions</th>
+                <th scope="col" className="px-4 py-3">Date</th>
+                <th scope="col" className="px-4 py-3">Name</th>
+                <th scope="col" className="px-4 py-3">Phone / WhatsApp</th>
+                <th scope="col" className="px-4 py-3">Email</th>
+                <th scope="col" className="px-4 py-3">Age / Profession</th>
+                <th scope="col" className="px-4 py-3">Capital</th>
+                <th scope="col" className="px-4 py-3">Partner</th>
+                <th scope="col" className="px-4 py-3">Status</th>
+                <th scope="col" className="px-4 py-3">UTM</th>
+                <th scope="col" className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-hairline">
               {loading ? (
+                Array.from({ length: 6 }).map((_, idx) => (
+                  <tr key={idx} className="h-12">
+                    <td colSpan={11} className="px-4 py-2.5">
+                      <Skeleton className="h-5 w-full" />
+                    </td>
+                  </tr>
+                ))
+              ) : error ? (
                 <tr>
-                  <td colSpan={11} className="px-6 py-12 text-center text-sm text-mute">
-                    Loading leads...
+                  <td colSpan={11} className="p-6">
+                    <ErrorState message={error} onRetry={() => void fetchLeads()} />
                   </td>
                 </tr>
               ) : leads.length === 0 ? (
                 <tr>
-                  <td colSpan={11} className="px-6 py-12 text-center text-sm text-mute">
-                    No leads found matching your criteria.
+                  <td colSpan={11} className="p-6">
+                    <EmptyState
+                      title="No leads found"
+                      description="No leads match your current filters."
+                      icon={<Users className="size-5" strokeWidth={1.5} aria-hidden="true" />}
+                      action={hasFilters ? <Button variant="secondary" size="sm" onClick={resetFilters}>Reset filters</Button> : undefined}
+                    />
                   </td>
                 </tr>
               ) : (
@@ -675,94 +658,75 @@ export default function LeadsPage() {
                   return (
                     <tr
                       key={lead._id}
-                      className={`transition ${isSelected ? "bg-accent/5" : "hover:bg-bg-alt/30"}`}
+                      className={`h-12 transition-colors duration-150 ${
+                        isSelected ? "bg-primary-50/70" : "hover:bg-surface-hover"
+                      }`}
                     >
-                      {/* Checkbox */}
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-2.5 text-center">
                         <input
                           type="checkbox"
                           checked={isSelected}
                           onChange={() => toggleSelectOne(lead._id)}
-                          className="rounded border-hairline size-4"
+                          aria-label={`Select ${lead.name}`}
+                          className="size-4 rounded accent-primary-600"
                         />
                       </td>
 
-                      {/* Date */}
-                      <td className="px-4 py-3 whitespace-nowrap text-xs text-mute">
-                        {new Date(lead.createdAt).toLocaleDateString()}{" "}
-                        <span className="text-[10px] text-faint">
+                      <td className="whitespace-nowrap px-4 py-2.5 text-xs text-mute tabular-nums">
+                        <div>{new Date(lead.createdAt).toLocaleDateString()}</div>
+                        <div className="text-[11px] text-faint">
                           {new Date(lead.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                        </span>
-                      </td>
-
-                      {/* Name */}
-                      <td className="px-4 py-3 font-semibold text-ink">
-                        <div className="flex items-center gap-1.5">
-                          <span>{lead.name}</span>
-                          {lead.isDuplicate && (
-                            <span
-                              title="Duplicate submission"
-                              className="rounded bg-amber-500/15 px-1 py-0.5 text-[9px] font-bold text-amber-500"
-                            >
-                              DUP
-                            </span>
-                          )}
                         </div>
                       </td>
 
-                      {/* Phone / WhatsApp */}
-                      <td className="px-4 py-3 whitespace-nowrap">
+                      <td className="px-4 py-2.5 font-medium text-ink">
+                        <div className="flex items-center gap-1.5">
+                          <span>{lead.name}</span>
+                          {lead.isDuplicate && <Badge variant="warn">DUP</Badge>}
+                        </div>
+                      </td>
+
+                      <td className="whitespace-nowrap px-4 py-2.5">
                         <div className="flex items-center gap-1.5 font-mono text-xs text-ink">
                           <span>{lead.phone}</span>
                           <a
                             href={`https://wa.me/${whatsappClean}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-up hover:scale-110 transition-transform"
+                            className="text-up transition-transform hover:scale-110"
                             title="Chat on WhatsApp"
+                            aria-label={`Chat with ${lead.name} on WhatsApp`}
                           >
-                            <MessageCircle className="size-4" aria-hidden />
+                            <MessageCircle className="size-4" strokeWidth={1.75} aria-hidden="true" />
                           </a>
                         </div>
                       </td>
 
-                      {/* Email */}
-                      <td className="px-4 py-3 text-xs text-mute truncate max-w-[160px]">
+                      <td className="max-w-[170px] truncate px-4 py-2.5 text-xs text-mute">
                         {lead.email}
                       </td>
 
-                      {/* Age / Profession */}
-                      <td className="px-4 py-3 text-xs">
-                        <div className="text-ink">{lead.age} yrs</div>
-                        <div className="text-[10px] text-mute">{lead.profession}</div>
+                      <td className="px-4 py-2.5 text-xs">
+                        <div className="font-medium text-ink">{lead.age} yrs</div>
+                        <div className="text-mute">{lead.profession}</div>
                       </td>
 
-                      {/* Capital */}
-                      <td className="px-4 py-3 text-xs font-medium text-ink whitespace-nowrap">
+                      <td className="whitespace-nowrap px-4 py-2.5 text-xs font-medium text-ink">
                         {lead.capital}
                       </td>
 
-                      {/* Partner Tag */}
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        <span
-                          className={`inline-flex items-center rounded-lg px-2 py-0.5 text-[11px] font-semibold ${
-                            lead.source === "partner-page"
-                              ? "bg-accent/10 text-accent"
-                              : "bg-hairline text-mute"
-                          }`}
-                        >
+                      <td className="whitespace-nowrap px-4 py-2.5">
+                        <Badge variant={lead.source === "partner-page" ? "accent" : "mute"}>
                           {lead.partnerName}
-                        </span>
+                        </Badge>
                       </td>
 
-                      {/* Status Dropdown */}
-                      <td className="px-4 py-3 whitespace-nowrap">
+                      <td className="whitespace-nowrap px-4 py-2.5">
                         <select
+                          aria-label={`Status for ${lead.name}`}
                           value={lead.status}
-                          onChange={(e) =>
-                            handleStatusChange(lead._id, e.target.value as LeadStatus)
-                          }
-                          className={`rounded-lg border px-2 py-1 text-xs font-semibold focus:outline-none ${statusSelectClass(lead.status)}`}
+                          onChange={(e) => handleStatusChange(lead._id, e.target.value as LeadStatus)}
+                          className={`h-8 rounded-lg border px-2.5 text-xs font-semibold outline-none ${statusSelectClass(lead.status)}`}
                         >
                           <option value="new">New</option>
                           <option value="contacted">Contacted</option>
@@ -771,10 +735,9 @@ export default function LeadsPage() {
                         </select>
                       </td>
 
-                      {/* UTM */}
-                      <td className="px-4 py-3 text-[11px] text-mute">
+                      <td className="px-4 py-2.5 text-xs text-mute">
                         {lead.utm_source ? (
-                          <span className="font-mono bg-bg-alt px-1.5 py-0.5 rounded border border-hairline">
+                          <span className="rounded border border-hairline bg-bg px-1.5 py-0.5 font-mono text-[11px]">
                             {lead.utm_source}
                           </span>
                         ) : (
@@ -782,22 +745,27 @@ export default function LeadsPage() {
                         )}
                       </td>
 
-                      {/* Actions */}
-                      <td className="px-4 py-3 text-right whitespace-nowrap">
-                        <button
-                          onClick={() => openDetailDrawer(lead)}
-                          className="rounded-lg p-1 text-mute hover:text-ink hover:bg-bg-alt"
-                          title="View lead details"
-                        >
-                          <Search className="size-4" aria-hidden />
-                        </button>
-                        <button
-                          onClick={() => setDeleteTarget(lead)}
-                          className="rounded-lg p-1 text-mute hover:text-down hover:bg-down/10 ml-1"
-                          title="Delete lead"
-                        >
-                          <Trash2 className="size-4" aria-hidden />
-                        </button>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right">
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => openDetailDrawer(lead)}
+                            className="inline-flex size-8 items-center justify-center rounded-lg text-mute transition hover:bg-bg-alt hover:text-ink"
+                            title="View lead details"
+                            aria-label="View lead details"
+                          >
+                            <Eye className="size-4" strokeWidth={1.5} aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget(lead)}
+                            className="inline-flex size-8 items-center justify-center rounded-lg text-mute transition hover:bg-down-bg hover:text-down"
+                            title="Delete lead"
+                            aria-label="Delete lead"
+                          >
+                            <Trash2 className="size-4" strokeWidth={1.5} aria-hidden="true" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -807,7 +775,16 @@ export default function LeadsPage() {
           </table>
         </div>
 
-        <div className="border-t border-hairline">{pagination}</div>
+        <div className="border-t border-hairline px-5 py-3">
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            total={totalLeads}
+            pageSize={limit}
+            onPageChange={setPage}
+            itemLabel="leads"
+          />
+        </div>
       </Card>
 
       {/* Lead Detail Drawer */}
@@ -817,132 +794,111 @@ export default function LeadsPage() {
         title={activeLead ? `Lead: ${activeLead.name}` : "Lead Details"}
       >
         {activeLead && (
-          <div className="space-y-6">
-            {/* Quick Profile */}
-            <div className="flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-card p-4">
+          <div className="space-y-5">
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-hairline bg-bg/60 p-4">
               <div className="min-w-0">
-                <h3 className="break-words text-lg font-bold text-ink">{activeLead.name}</h3>
+                <h3 className="break-words text-base font-semibold text-ink">{activeLead.name}</h3>
                 <p className="break-all text-xs text-mute">{activeLead.email}</p>
               </div>
-              <div className="shrink-0 text-right">
-                <span
-                  className={`inline-block rounded-full px-3 py-1 text-xs font-bold uppercase ${
-                    activeLead.status === "new"
-                      ? "bg-blue-500/15 text-blue-500"
-                      : activeLead.status === "contacted"
-                      ? "bg-amber-500/15 text-amber-500"
-                      : activeLead.status === "joined"
-                      ? "bg-up/15 text-up"
-                      : "bg-down/15 text-down"
-                  }`}
-                >
-                  {activeLead.status}
-                </span>
-              </div>
+              <Badge variant={statusBadgeVariant(activeLead.status)} dot>
+                {activeLead.status}
+              </Badge>
             </div>
 
-            {/* Information Grid */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
-              <div className="rounded-xl border border-hairline bg-bg-alt/40 p-3 sm:col-span-2">
-                <span className="text-[11px] font-semibold text-mute block">Phone (WhatsApp)</span>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border border-hairline bg-bg/50 p-3.5 sm:col-span-2">
+                <span className="block text-xs font-medium text-mute">Phone (WhatsApp)</span>
                 <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-mono text-xs font-bold text-ink break-all">{activeLead.phone}</span>
+                  <span className="break-all font-mono text-xs font-semibold text-ink">{activeLead.phone}</span>
                   <a
                     href={`https://wa.me/${activeLead.phone.replace(/[^\d]/g, "")}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs text-up font-semibold hover:underline"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-up hover:underline"
                   >
-                    Open Chat <ArrowRight className="ml-1 inline size-3.5" aria-hidden />
+                    Open Chat <ArrowRight className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
                   </a>
                 </div>
               </div>
 
-              <div className="rounded-xl border border-hairline bg-bg-alt/40 p-3">
-                <span className="text-[11px] font-semibold text-mute block">Trading Capital</span>
-                <span className="text-xs font-bold text-ink mt-1 block">{activeLead.capital}</span>
+              <div className="rounded-xl border border-hairline bg-bg/50 p-3.5">
+                <span className="block text-xs font-medium text-mute">Trading Capital</span>
+                <span className="mt-1 block text-xs font-semibold text-ink">{activeLead.capital}</span>
               </div>
 
-              <div className="rounded-xl border border-hairline bg-bg-alt/40 p-3">
-                <span className="text-[11px] font-semibold text-mute block">Age & Profession</span>
-                <span className="text-xs font-bold text-ink mt-1 block">
+              <div className="rounded-xl border border-hairline bg-bg/50 p-3.5">
+                <span className="block text-xs font-medium text-mute">Age &amp; Profession</span>
+                <span className="mt-1 block text-xs font-semibold text-ink">
                   {activeLead.age} yrs · {activeLead.profession}
                 </span>
               </div>
 
-              <div className="rounded-xl border border-hairline bg-bg-alt/40 p-3 sm:col-span-2">
-                <span className="text-[11px] font-semibold text-mute block">Country</span>
-                <span className="text-xs font-bold text-ink mt-1 block">{activeLead.country}</span>
+              <div className="rounded-xl border border-hairline bg-bg/50 p-3.5 sm:col-span-2">
+                <span className="block text-xs font-medium text-mute">Country</span>
+                <span className="mt-1 block text-xs font-semibold text-ink">{activeLead.country}</span>
               </div>
             </div>
 
-            {/* Partner & Attribution Details */}
-            <div className="rounded-2xl border border-hairline bg-card p-4 space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-mute">
-                Attribution & Partner Source
+            <div className="space-y-3 rounded-xl border border-hairline bg-card p-4">
+              <h4 className="text-[11px] font-semibold uppercase tracking-wider text-mute">
+                Attribution &amp; Partner Source
               </h4>
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <div className="min-w-0">
-                  <span className="text-mute block">Attributed Partner</span>
-                  <span className="font-semibold text-accent break-words">{activeLead.partnerName}</span>
+                  <span className="block text-mute">Attributed Partner</span>
+                  <span className="break-words font-semibold text-primary-700">{activeLead.partnerName}</span>
                 </div>
                 <div className="min-w-0">
-                  <span className="text-mute block">Partner Slug</span>
-                  <span className="font-mono text-ink font-semibold break-all">/{activeLead.partnerSlug}</span>
+                  <span className="block text-mute">Partner Slug</span>
+                  <span className="break-all font-mono font-semibold text-ink">/{activeLead.partnerSlug}</span>
                 </div>
                 <div>
-                  <span className="text-mute block">Source Channel</span>
+                  <span className="block text-mute">Source Channel</span>
                   <span className="capitalize text-ink">{activeLead.source}</span>
                 </div>
                 <div>
-                  <span className="text-mute block">Device</span>
+                  <span className="block text-mute">Device</span>
                   <span className="capitalize text-ink">{activeLead.device || "desktop"}</span>
                 </div>
                 {activeLead.utm_source && (
                   <div className="min-w-0">
-                    <span className="text-mute block">UTM Source</span>
-                    <span className="font-mono text-ink break-all">{activeLead.utm_source}</span>
+                    <span className="block text-mute">UTM Source</span>
+                    <span className="break-all font-mono text-ink">{activeLead.utm_source}</span>
                   </div>
                 )}
                 {activeLead.utm_medium && (
                   <div className="min-w-0">
-                    <span className="text-mute block">UTM Medium</span>
-                    <span className="font-mono text-ink break-all">{activeLead.utm_medium}</span>
+                    <span className="block text-mute">UTM Medium</span>
+                    <span className="break-all font-mono text-ink">{activeLead.utm_medium}</span>
                   </div>
                 )}
                 {activeLead.utm_campaign && (
                   <div className="min-w-0">
-                    <span className="text-mute block">UTM Campaign</span>
-                    <span className="font-mono text-ink break-all">{activeLead.utm_campaign}</span>
+                    <span className="block text-mute">UTM Campaign</span>
+                    <span className="break-all font-mono text-ink">{activeLead.utm_campaign}</span>
                   </div>
                 )}
                 {activeLead.referrer && (
                   <div className="col-span-2 min-w-0">
-                    <span className="text-mute block">Referrer</span>
-                    <span className="font-mono text-xs text-mute truncate block">{activeLead.referrer}</span>
+                    <span className="block text-mute">Referrer</span>
+                    <span className="block truncate font-mono text-xs text-mute">{activeLead.referrer}</span>
                   </div>
                 )}
               </div>
             </div>
 
-            {/* CRM Notes */}
-            <div className="space-y-2">
-              <label className="text-xs font-bold uppercase tracking-wider text-mute block">
-                Lead Notes & Follow-up History
+            <div className="space-y-2.5">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-mute">
+                Lead Notes &amp; Follow-up History
               </label>
-              <textarea
+              <Textarea
                 rows={4}
                 value={editNotes}
                 onChange={(e) => setEditNotes(e.target.value)}
                 placeholder="Add notes about call discussion, trading experience, webinar attendance..."
-                className="w-full rounded-xl border border-hairline bg-bg p-3 text-xs text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
               />
               <div className="flex justify-end">
-                <Button
-                  onClick={handleSaveNotes}
-                  disabled={savingNotes}
-                  className="bg-accent text-accent-ink text-xs font-semibold py-2"
-                >
+                <Button size="sm" onClick={handleSaveNotes} loading={savingNotes}>
                   {savingNotes ? "Saving..." : "Save Notes"}
                 </Button>
               </div>

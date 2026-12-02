@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { BadgeCheck, Mail, Phone, ShieldCheck } from "lucide-react";
-import { Button, Input } from "@/components/admin/AdminPrimitives";
+import { Badge, Button, Input } from "@/components/admin/AdminPrimitives";
 import { useToast } from "@/components/admin/Toast";
 import { PhoneInput, isValidMobile } from "@/components/partner/ContactFields";
 
@@ -37,7 +37,7 @@ export function ContactEditor({ c, clubOpen, compact = false }: { c: ContactStat
       <ContactField kind="phone" c={c} />
       <ContactField kind="email" c={c} />
       {clubOpen && (
-        <p className="text-meta text-mute sm:col-span-2">
+        <p className="text-xs text-mute sm:col-span-2">
           Your club account signs in with this phone. Changing it moves the login to the new number and signs out the old one.
         </p>
       )}
@@ -57,7 +57,6 @@ function ContactField({ kind, c }: { kind: "phone" | "email"; c: ContactState })
   const [otp, setOtp] = useState("");
   const [now, setNow] = useState(() => Date.now());
 
-  // Server values win after a refresh.
   useEffect(() => {
     setCode(c.phoneCountryCode || "+91");
     setNumber(c.phoneNumber);
@@ -153,17 +152,25 @@ function ContactField({ kind, c }: { kind: "phone" | "email"; c: ContactState })
   };
 
   return (
-    <form onSubmit={submit} className="space-y-2 border border-hairline bg-card p-4">
+    <form onSubmit={submit} className="space-y-3 rounded-xl border border-hairline bg-card p-4 shadow-card">
       <div className="flex items-center justify-between gap-2">
-        <label className="flex items-center gap-2 text-meta font-semibold uppercase tracking-wider text-mute">
-          {isPhone ? <Phone className="size-3.5" aria-hidden /> : <Mail className="size-3.5" aria-hidden />}
+        <label className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-mute">
+          {isPhone ? (
+            <Phone className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
+          ) : (
+            <Mail className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
+          )}
           {isPhone ? "Official phone" : "Official email"}
         </label>
-        {!empty && !dirty && required && (verified ? (
-          <span className="inline-flex items-center gap-1 text-meta font-semibold text-accent"><BadgeCheck className="size-3.5" aria-hidden /> Verified</span>
-        ) : (
-          <span className="text-meta font-semibold text-ink">Not verified</span>
-        ))}
+        {!empty && !dirty && required && (
+          verified ? (
+            <Badge variant="up">
+              <BadgeCheck className="size-3" strokeWidth={2} aria-hidden="true" /> Verified
+            </Badge>
+          ) : (
+            <Badge variant="warn">Not verified</Badge>
+          )
+        )}
       </div>
 
       {isPhone ? (
@@ -173,10 +180,12 @@ function ContactField({ kind, c }: { kind: "phone" | "email"; c: ContactState })
       )}
 
       {sent ? (
-        <div className="space-y-2 border-t border-hairline pt-3">
-          <p className="text-meta text-mute">
-            <ShieldCheck className="mr-1 inline size-3.5 text-accent" aria-hidden />
-            Enter the code sent to <span className="font-semibold text-ink">{sent.masked}</span>
+        <div className="space-y-2.5 border-t border-hairline pt-3">
+          <p className="flex items-center gap-1.5 text-xs text-mute">
+            <ShieldCheck className="size-3.5 shrink-0 text-primary-700" strokeWidth={1.75} aria-hidden="true" />
+            <span>
+              Enter the code sent to <span className="font-semibold text-ink">{sent.masked}</span>
+            </span>
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <input
@@ -192,10 +201,17 @@ function ContactField({ kind, c }: { kind: "phone" | "email"; c: ContactState })
               }}
               placeholder="••••••"
               aria-label="Verification code"
-              className="h-11 w-36 border border-hairline-strong bg-bg px-3 text-center font-mono text-lg tracking-[0.4em] text-ink outline-none focus:border-accent"
+              className="h-10 w-36 rounded-lg border border-hairline-strong bg-bg px-3 text-center font-mono text-base tracking-[0.35em] text-ink outline-none focus-visible:border-primary-600 focus-visible:ring-2 focus-visible:ring-primary-500/20"
             />
-            <Button type="submit" loading={busy === "verify"} disabled={!!busy || otp.length < 4}>Verify</Button>
-            <button type="button" onClick={resend} disabled={!!busy || resendIn > 0} className="text-meta font-semibold text-accent disabled:text-faint">
+            <Button type="submit" size="sm" loading={busy === "verify"} disabled={!!busy || otp.length < 4}>
+              Verify
+            </Button>
+            <button
+              type="button"
+              onClick={resend}
+              disabled={!!busy || resendIn > 0}
+              className="text-xs font-semibold text-accent-text hover:underline disabled:text-faint"
+            >
               {resendIn > 0 ? `Resend in ${resendIn}s` : "Resend code"}
             </button>
           </div>

@@ -107,32 +107,47 @@ export function ChannelConnect({
   };
 
   return (
-    <div className="space-y-2">
-      <Button variant={variant} onClick={start} loading={busy} icon={<Link2 className="size-4" aria-hidden />}>
+    <div className="space-y-2.5">
+      <Button
+        variant={variant}
+        onClick={start}
+        loading={busy}
+        icon={<Link2 className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+      >
         {label ?? (kind === "primary" ? "Connect Telegram channel" : "Connect another channel")}
       </Button>
       {session && state?.status === "pending" && (
-        <div className="space-y-1">
-          <p className="flex flex-wrap items-center gap-2 text-meta text-mute">
-            <Loader2 className="size-3.5 animate-spin" aria-hidden />
-            In Telegram, pick {kind === "primary" && session.expectedUsername ? `@${session.expectedUsername}` : "your channel"} and tap &quot;Add as admin&quot;.
-            <a href={session.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-accent">
-              Open again <ExternalLink className="size-3" aria-hidden />
+        <div className="space-y-2 rounded-xl border border-primary-200 bg-primary-50/70 p-3">
+          <p className="flex flex-wrap items-center gap-2 text-xs text-ink-body">
+            <Loader2 className="size-3.5 animate-spin text-primary-700" aria-hidden="true" />
+            <span>
+              In Telegram, pick {kind === "primary" && session.expectedUsername ? `@${session.expectedUsername}` : "your channel"} and tap &quot;Add as admin&quot;.
+            </span>
+            <a
+              href={session.url}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 font-semibold text-primary-700 hover:underline"
+            >
+              Open again <ExternalLink className="size-3" strokeWidth={1.75} aria-hidden="true" />
             </a>
           </p>
           {state.hint && (
-            <p className="flex items-start gap-2 text-meta text-[#c48a14]">
-              <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden /> {state.hint}
+            <p className="flex items-start gap-2 rounded-lg border border-warn-border bg-warn-bg px-2.5 py-1.5 text-xs font-medium text-warn">
+              <AlertTriangle className="mt-0.5 size-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span>{state.hint}</span>
             </p>
           )}
         </div>
       )}
       {session && state?.status === "error" && (
-        <p className="flex items-start gap-2 text-meta text-down">
-          <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+        <p className="flex items-start gap-2 rounded-xl border border-down-border bg-down-bg p-3 text-xs font-medium text-down">
+          <AlertTriangle className="mt-0.5 size-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>
             {state.message}{" "}
-            <a href={session.url} target="_blank" rel="noreferrer" className="font-semibold text-accent">Try again in Telegram</a>
+            <a href={session.url} target="_blank" rel="noreferrer" className="font-semibold text-primary-700 underline">
+              Try again in Telegram
+            </a>
           </span>
         </p>
       )}

@@ -24,36 +24,38 @@ export function PhoneInput({
   const check = number.trim() ? checkMobile(code, number) : null;
   return (
     <div className="space-y-1">
-    <div className="flex gap-2">
-      <select
-        aria-label="Country code"
-        value={code}
-        onChange={(e) => onCode(e.target.value)}
-        className="w-28 shrink-0 rounded-xl border border-hairline bg-bg px-2 py-2.5 text-sm text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
-      >
-        {codes.map((c) => (
-          <option key={c.dialCode} value={c.dialCode}>
-            {c.code} {c.dialCode}
-          </option>
-        ))}
-      </select>
-      <input
-        id={id}
-        type="tel"
-        inputMode="numeric"
-        autoComplete="tel-national"
-        required={required}
-        value={number}
-        onChange={(e) => onNumber(e.target.value.replace(/[^\d\s-]/g, ""))}
-        placeholder="98765 43210"
-        maxLength={18}
-        aria-invalid={check ? !check.ok : undefined}
-        className={`min-w-0 flex-1 rounded-xl border bg-bg px-3.5 py-2.5 text-sm text-ink transition focus:outline-none focus:ring-2 ${
-          check && !check.ok ? "border-down/60 focus:border-down focus:ring-down/20" : "border-hairline focus:border-accent focus:ring-accent/20"
-        }`}
-      />
-    </div>
-    {check && !check.ok && <p className="text-[11px] font-medium text-down">{check.error}</p>}
+      <div className="flex gap-2">
+        <select
+          aria-label="Country code"
+          value={code}
+          onChange={(e) => onCode(e.target.value)}
+          className="h-10 w-28 shrink-0 rounded-lg border border-hairline-strong bg-card px-2.5 text-sm text-ink outline-none transition focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/20"
+        >
+          {codes.map((c) => (
+            <option key={c.dialCode} value={c.dialCode}>
+              {c.code} {c.dialCode}
+            </option>
+          ))}
+        </select>
+        <input
+          id={id}
+          type="tel"
+          inputMode="numeric"
+          autoComplete="tel-national"
+          required={required}
+          value={number}
+          onChange={(e) => onNumber(e.target.value.replace(/[^\d\s-]/g, ""))}
+          placeholder="98765 43210"
+          maxLength={18}
+          aria-invalid={check ? !check.ok : undefined}
+          className={`h-10 min-w-0 flex-1 rounded-lg border bg-card px-3 text-sm text-ink outline-none transition placeholder:text-faint focus-visible:ring-2 ${
+            check && !check.ok
+              ? "border-down focus-visible:border-down focus-visible:ring-down/20"
+              : "border-hairline-strong focus-visible:border-accent focus-visible:ring-accent/20"
+          }`}
+        />
+      </div>
+      {check && !check.ok && <p className="text-xs font-medium text-down">{check.error}</p>}
     </div>
   );
 }

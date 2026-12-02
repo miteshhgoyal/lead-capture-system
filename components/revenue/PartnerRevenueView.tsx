@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AlertTriangle, ArrowLeft, CreditCard, IndianRupee, Percent, Receipt, Users } from "lucide-react";
 import { dbConnect } from "@/lib/db";
 import { Partner } from "@/lib/models/Partner";
 import { getPartnerPayments } from "@/lib/partner-payments";
@@ -6,9 +7,18 @@ import { describeRules, getRevenueRules } from "@/lib/revenue-rules";
 import { phoneKey } from "@/lib/partner-revenue";
 import { maskEmail, maskPhone } from "@/lib/mask";
 import { formatINR } from "@/lib/format";
-import { Card, PageHeader, StatTile } from "@/components/admin/AdminPrimitives";
+import {
+  Badge,
+  Card,
+  CardHeader,
+  EmptyState,
+  FormatCurrency,
+  PageHeader,
+  StatTile,
+} from "@/components/admin/AdminPrimitives";
 
-const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }) : "–");
+const fmt = (iso: string | null) =>
+  iso ? new Date(iso).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }) : "–";
 
 /**
  * Revenue breakdown for one partner. Server-rendered: with `mask`, phone and email are masked on the server,
@@ -20,7 +30,6 @@ export async function PartnerRevenueView({ partnerId: id, mask, admin }: { partn
   if (!partner) return null;
 
   const [data, rules] = await Promise.all([getPartnerPayments(), getRevenueRules()]);
-  // Only payments this partner owns (first-partner rule), already filtered by the revenue rules.
   const rows = data.rows.filter((r) => r.partnerId === id && r.owner);
   const sharePercent = partner.sharePercent ?? 0;
   const showPhone = (p: string) => (mask ? maskPhone(p) : p);
@@ -32,7 +41,10 @@ export async function PartnerRevenueView({ partnerId: id, mask, admin }: { partn
   const byProduct = new Map<string, { count: number; revenue: number; share: number; people: Set<string> }>();
   for (const r of rows) {
     const p = byProduct.get(r.product) ?? { count: 0, revenue: 0, share: 0, people: new Set<string>() };
-    p.count += 1; p.revenue += r.amount; p.share += r.share; p.people.add(phoneKey(r.leadPhone));
+    p.count += 1;
+    p.revenue += r.amount;
+    p.share += r.share;
+    p.people.add(phoneKey(r.leadPhone));
     byProduct.set(r.product, p);
   }
   const products = [...byProduct.entries()].sort((a, b) => b[1].revenue - a[1].revenue);
@@ -41,78 +53,185 @@ export async function PartnerRevenueView({ partnerId: id, mask, admin }: { partn
   const byLead = new Map<string, LeadAgg>();
   for (const r of rows) {
     const l = byLead.get(r.leadId) ?? { name: r.leadName, phone: r.leadPhone, email: r.leadEmail, joined: r.leadCreatedAt, total: 0, share: 0, txns: [] };
-    l.total += r.amount; l.share += r.share; l.txns.push(r);
+    l.total += r.amount;
+    l.share += r.share;
+    l.txns.push(r);
     byLead.set(r.leadId, l);
   }
   const leads = [...byLead.values()].sort((a, b) => b.total - a.total);
   for (const l of leads) l.txns.sort((a, b) => (b.paidAt ?? "").localeCompare(a.paidAt ?? ""));
 
-  const th = "px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-mute";
-  const td = "px-3 py-2 text-cell text-ink";
+  const th = "px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-mute";
+  const td = "px-4 py-3 text-sm text-ink";
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="space-y-6">
       <PageHeader
         title={admin ? `${partner.name} – Revenue` : "My Revenue"}
-        description={admin ? `/${partner.slug} · Share ${sharePercent}% · ${describeRules(rules)}` : `Payments from people who joined through your link · Your share ${sharePercent}% · ${describeRules(rules)}`}
+        description={
+          admin
+            ? `/${partner.slug} · Share ${sharePercent}% · ${describeRules(rules)}`
+            : `Payments from people who joined through your link · Your share ${sharePercent}% · ${describeRules(rules)}`
+        }
       >
-        {admin && <Link href="/admin/payments" className="text-meta font-semibold text-accent hover:underline">Revenue rules & all payments →</Link>}
+        {admin && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/admin/partners"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-hairline-strong bg-card px-3 text-xs font-medium text-ink shadow-card transition hover:bg-surface-hover"
+            >
+              <ArrowLeft className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+              Partners
+            </Link>
+            <Link
+              href="/admin/payments"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-primary-200/80 bg-primary-50 px-3 text-xs font-medium text-primary-700 transition hover:bg-primary-100"
+            >
+              Revenue rules &amp; all payments →
+            </Link>
+          </div>
+        )}
       </PageHeader>
 
-      {!data.available && <Card className="p-4 text-sm text-mute">The Sales DB is not available right now, so revenue cannot be shown.</Card>}
+      {!data.available && (
+        <div className="flex items-start gap-3 rounded-2xl border border-warn-border bg-warn-bg p-4 text-sm text-warn">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          <span>The Sales DB is not available right now, so revenue cannot be shown.</span>
+        </div>
+      )}
 
+      {/* 4 KPI Bento Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatTile label="Revenue" value={formatINR(revenue)} />
-        <StatTile label={admin ? `Partner share (${sharePercent}%)` : `Your share (${sharePercent}%)`} value={formatINR(share)} />
-        <StatTile label="Payments" value={rows.length.toLocaleString()} />
-        <StatTile label="Paying customers" value={leads.length.toLocaleString()} />
+        <StatTile
+          label="Revenue"
+          value={formatINR(revenue)}
+          icon={<IndianRupee className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+        />
+        <StatTile
+          label={admin ? `Partner share (${sharePercent}%)` : `Your share (${sharePercent}%)`}
+          value={formatINR(share)}
+          icon={<Percent className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+        />
+        <StatTile
+          label="Payments"
+          value={rows.length.toLocaleString()}
+          icon={<CreditCard className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+        />
+        <StatTile
+          label="Paying customers"
+          value={leads.length.toLocaleString()}
+          icon={<Users className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+        />
       </div>
 
-      <Card className="overflow-x-auto p-0">
-        <h3 className="px-4 pt-4 text-cell font-semibold text-ink">By product</h3>
-        <table className="mt-2 w-full">
-          <thead className="border-b border-hairline"><tr><th className={th}>Product</th><th className={th}>Payments</th><th className={th}>Customers</th><th className={`${th} text-right`}>Revenue</th><th className={`${th} text-right`}>{admin ? "Partner share" : "Your share"}</th></tr></thead>
-          <tbody>
-            {products.length === 0 && <tr><td className={`${td} text-mute`} colSpan={5}>No payments yet.</td></tr>}
-            {products.map(([name, p]) => (
-              <tr key={name} className="border-b border-hairline last:border-0">
-                <td className={td}>{name}</td><td className={td}>{p.count}</td><td className={td}>{p.people.size}</td>
-                <td className={`${td} text-right font-semibold tabular-nums`}>{formatINR(p.revenue)}</td>
-                <td className={`${td} text-right tabular-nums`}>{formatINR(p.share)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {/* By Product */}
+      <Card className="overflow-hidden p-0">
+        <div className="border-b border-hairline px-5 py-4">
+          <CardHeader title="By product" description="Attributed payments grouped by product" />
+        </div>
+        {products.length === 0 ? (
+          <div className="p-6">
+            <EmptyState
+              title="No payments yet"
+              description="Product revenue appears once attributed leads complete a payment."
+              icon={<Receipt className="size-5" strokeWidth={1.5} aria-hidden="true" />}
+            />
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse">
+              <thead className="border-b border-hairline bg-bg-alt/60">
+                <tr>
+                  <th className={th}>Product</th>
+                  <th className={th}>Payments</th>
+                  <th className={th}>Customers</th>
+                  <th className={`${th} text-right`}>Revenue</th>
+                  <th className={`${th} text-right`}>{admin ? "Partner share" : "Your share"}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-hairline">
+                {products.map(([name, p]) => (
+                  <tr key={name} className="h-12 transition-colors hover:bg-surface-hover">
+                    <td className={`${td} font-medium`}>{name}</td>
+                    <td className={`${td} tabular-nums`}>{p.count}</td>
+                    <td className={`${td} tabular-nums`}>{p.people.size}</td>
+                    <td className={`${td} text-right font-semibold tabular-nums`}>
+                      <FormatCurrency value={formatINR(p.revenue)} />
+                    </td>
+                    <td className={`${td} text-right font-medium tabular-nums text-primary-700`}>
+                      <FormatCurrency value={formatINR(p.share)} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </Card>
 
-      <Card className="overflow-x-auto p-0">
-        <h3 className="px-4 pt-4 text-cell font-semibold text-ink">By customer <span className="font-normal text-mute">({mask ? "contact details masked – " : ""}click a row for payment history)</span></h3>
-        <div className="mt-2 divide-y divide-hairline">
-          {leads.length === 0 && <p className={`${td} text-mute`}>No paying customers yet.</p>}
-          {leads.map((l, i) => (
-            <details key={i} className="group">
-              <summary className="grid cursor-pointer grid-cols-2 gap-2 px-4 py-3 hover:bg-alt sm:grid-cols-[1.4fr_1fr_1.4fr_.8fr_1fr_1fr]">
-                <span className="font-medium text-ink">{l.name}</span>
-                <span className="font-mono text-[12px] text-mute">{showPhone(l.phone)}</span>
-                <span className="truncate font-mono text-[12px] text-mute">{showEmail(l.email)}</span>
-                <span className="text-[12px] text-mute">{l.txns.length} paid</span>
-                <span className="text-right font-semibold tabular-nums text-up">{formatINR(l.total)}</span>
-                <span className="text-right tabular-nums text-ink">share {formatINR(l.share)}</span>
-              </summary>
-              <div className="bg-alt/50 px-4 pb-3">
-                <p className="py-2 text-[11px] text-faint">{admin ? "Came via partner" : "Joined through your link"} on {fmt(l.joined)}</p>
-                <table className="w-full">
-                  <thead><tr><th className={th}>Paid on</th><th className={th}>Product</th><th className={`${th} text-right`}>Amount</th><th className={`${th} text-right`}>Share</th></tr></thead>
-                  <tbody>
-                    {l.txns.map((t) => (
-                      <tr key={t.id}><td className={td}>{fmt(t.paidAt)}</td><td className={td}>{t.product}</td><td className={`${td} text-right tabular-nums`}>{formatINR(t.amount)}</td><td className={`${td} text-right tabular-nums`}>{formatINR(t.share)}</td></tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </details>
-          ))}
+      {/* By Customer */}
+      <Card className="overflow-hidden p-0">
+        <div className="border-b border-hairline px-5 py-4">
+          <CardHeader
+            title="By customer"
+            description={`${mask ? "Contact details masked · " : ""}Expand a row to inspect payment history`}
+          />
         </div>
+        {leads.length === 0 ? (
+          <div className="p-6">
+            <EmptyState
+              title="No paying customers yet"
+              description="Customers who signed up through this partner and completed payment will appear here."
+              icon={<Users className="size-5" strokeWidth={1.5} aria-hidden="true" />}
+            />
+          </div>
+        ) : (
+          <div className="divide-y divide-hairline">
+            {leads.map((l, i) => (
+              <details key={i} className="group">
+                <summary className="grid cursor-pointer grid-cols-2 items-center gap-2 px-5 py-3.5 text-sm transition-colors hover:bg-surface-hover sm:grid-cols-[1.4fr_1fr_1.4fr_.8fr_1fr_1fr]">
+                  <span className="font-medium text-ink">{l.name}</span>
+                  <span className="font-mono text-xs text-mute">{showPhone(l.phone)}</span>
+                  <span className="truncate font-mono text-xs text-mute">{showEmail(l.email)}</span>
+                  <span>
+                    <Badge variant="mute">{l.txns.length} paid</Badge>
+                  </span>
+                  <span className="text-right font-semibold tabular-nums text-up">{formatINR(l.total)}</span>
+                  <span className="text-right text-xs font-medium tabular-nums text-ink-body">
+                    share <span className="font-semibold text-ink">{formatINR(l.share)}</span>
+                  </span>
+                </summary>
+                <div className="border-t border-hairline bg-bg-alt/40 px-5 pb-4 pt-2">
+                  <p className="py-2 text-xs text-mute">
+                    {admin ? "Came via partner" : "Joined through your link"} on {fmt(l.joined)}
+                  </p>
+                  <div className="overflow-x-auto rounded-xl border border-hairline bg-card">
+                    <table className="w-full border-collapse">
+                      <thead className="border-b border-hairline bg-bg-alt/60">
+                        <tr>
+                          <th className={th}>Paid on</th>
+                          <th className={th}>Product</th>
+                          <th className={`${th} text-right`}>Amount</th>
+                          <th className={`${th} text-right`}>Share</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-hairline">
+                        {l.txns.map((t) => (
+                          <tr key={t.id} className="h-11">
+                            <td className={`${td} text-mute`}>{fmt(t.paidAt)}</td>
+                            <td className={td}>{t.product}</td>
+                            <td className={`${td} text-right font-medium tabular-nums`}>{formatINR(t.amount)}</td>
+                            <td className={`${td} text-right font-medium tabular-nums text-primary-700`}>{formatINR(t.share)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </details>
+            ))}
+          </div>
+        )}
       </Card>
     </div>
   );

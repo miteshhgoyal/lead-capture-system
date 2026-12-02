@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { Button } from "./AdminPrimitives";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Columns3 } from "lucide-react";
+import { Button, EmptyState, ErrorState, Pagination, Skeleton } from "./AdminPrimitives";
 
 export interface Column<T> {
   key: string;
@@ -29,7 +30,9 @@ interface DataTableProps<T> {
   onSortChange?: (field: string) => void;
   onSelectionChange?: (selectedIds: string[]) => void;
   onRowClick?: (row: T) => void;
+  onRetry?: () => void;
   emptyMessage?: string;
+  toolbarExtra?: ReactNode;
 }
 
 export function DataTable<T>({
@@ -49,12 +52,25 @@ export function DataTable<T>({
   onSortChange,
   onSelectionChange,
   onRowClick,
+  onRetry,
   emptyMessage = "No records found.",
+  toolbarExtra,
 }: DataTableProps<T>) {
   const [visibleKeys, setVisibleKeys] = useState<string[]>(
     () => columns.filter((c) => c.defaultVisible !== false).map((c) => c.key)
   );
   const [showColMenu, setShowColMenu] = useState(false);
+  const colMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onOutside = (e: MouseEvent) => {
+      if (colMenuRef.current && !colMenuRef.current.contains(e.target as Node)) {
+        setShowColMenu(false);
+      }
+    };
+    document.addEventListener("mousedown", onOutside);
+    return () => document.removeEventListener("mousedown", onOutside);
+  }, []);
 
   const activeColumns = columns.filter((c) => visibleKeys.includes(c.key));
   const hasSelection = Boolean(onSelectionChange && getRowId);
@@ -82,36 +98,40 @@ export function DataTable<T>({
   const totalPages = Math.ceil(total / pageSize) || 1;
 
   return (
-    <div className="space-y-3 font-sans">
-      {/* Table toolbar / Column menu */}
-      <div className="flex items-center justify-between text-meta text-mute">
-        <div>
-          {hasSelection && selectedIds.length > 0 && (
-            <span className="font-semibold text-accent">
-              {selectedIds.length} row(s) selected
+    <div className="overflow-hidden rounded-2xl border border-hairline bg-card shadow-card">
+      {/* Table toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-5 py-3">
+        <div className="flex items-center gap-2 text-xs text-mute">
+          {hasSelection && selectedIds.length > 0 ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-50 px-2.5 py-1 font-semibold text-primary-700">
+              {selectedIds.length} selected
+            </span>
+          ) : (
+            <span className="font-medium tabular-nums">
+              {total.toLocaleString()} {total === 1 ? "record" : "records"}
             </span>
           )}
+          {toolbarExtra}
         </div>
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => setShowColMenu(!showColMenu)}
-            className="flex items-center gap-1.5 rounded-xl border border-hairline-strong bg-card px-3 py-1.5 text-meta font-medium text-ink hover:border-accent hover:bg-alt transition"
+
+        <div ref={colMenuRef} className="relative">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setShowColMenu((v) => !v)}
+            icon={<Columns3 className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}
           >
-            <span>Columns</span>
-            <svg className="size-3.5 text-mute" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="m6 9 6 6 6-6" />
-            </svg>
-          </button>
+            Columns
+          </Button>
           {showColMenu && (
-            <div className="absolute right-0 top-full mt-1.5 z-30 w-48 rounded-2xl border border-hairline bg-card p-2 shadow-xl animate-[f-fadein_.15s_ease-out]">
-              <div className="text-[10px] font-semibold text-faint uppercase tracking-wider px-2 py-1">
-                Toggle Columns
+            <div className="absolute right-0 top-full z-30 mt-1.5 w-48 rounded-xl border border-hairline bg-card p-1.5 shadow-popover animate-[f-fadein_.15s_ease-out]">
+              <div className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-faint">
+                Toggle columns
               </div>
               {columns.map((col) => (
                 <label
                   key={col.key}
-                  className="flex items-center gap-2.5 px-2 py-1.5 text-cell text-ink hover:bg-alt rounded-lg cursor-pointer transition"
+                  className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm text-ink transition hover:bg-surface-hover"
                 >
                   <input
                     type="checkbox"
@@ -125,9 +145,9 @@ export function DataTable<T>({
                         setVisibleKeys([...visibleKeys, col.key]);
                       }
                     }}
-                    className="size-4 accent-accent rounded"
+                    className="size-4 rounded accent-primary-600"
                   />
-                  <span>{col.header}</span>
+                  <span className="truncate">{col.header}</span>
                 </label>
               ))}
             </div>
@@ -136,18 +156,18 @@ export function DataTable<T>({
       </div>
 
       {/* Table Container */}
-      <div className="overflow-x-auto rounded-2xl border border-hairline bg-card shadow-[var(--shadow)]">
-        <table className="w-full text-left text-cell border-collapse">
-          <thead className="sticky top-0 z-10 border-b border-hairline bg-alt text-meta font-semibold text-mute uppercase tracking-wider">
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse text-left text-sm">
+          <thead className="sticky top-0 z-10 border-b border-hairline bg-bg-alt/70 text-[11px] font-semibold uppercase tracking-wider text-mute">
             <tr>
               {hasSelection && (
-                <th className="w-12 px-4 py-3.5 text-center">
+                <th scope="col" className="w-12 px-4 py-3 text-center">
                   <input
                     type="checkbox"
                     checked={allSelected}
                     onChange={handleSelectAll}
                     aria-label="Select all rows"
-                    className="size-4 rounded accent-accent"
+                    className="size-4 rounded accent-primary-600"
                   />
                 </th>
               )}
@@ -157,24 +177,28 @@ export function DataTable<T>({
                   <th
                     key={col.key}
                     scope="col"
-                    className={`px-4 py-3.5 ${
+                    className={`px-4 py-3 whitespace-nowrap ${
                       col.align === "right"
                         ? "text-right"
                         : col.align === "center"
                         ? "text-center"
                         : "text-left"
-                    } ${col.sortable ? "cursor-pointer select-none hover:text-ink transition" : ""}`}
+                    } ${col.sortable ? "cursor-pointer select-none transition hover:text-ink" : ""}`}
                     onClick={() => col.sortable && onSortChange?.(col.key)}
                   >
-                    <div
-                      className={`inline-flex items-center gap-1.5 ${
-                        col.align === "right" ? "justify-end" : ""
-                      }`}
-                    >
+                    <div className={`inline-flex items-center gap-1.5 ${col.align === "right" ? "justify-end" : ""}`}>
                       <span>{col.header}</span>
                       {col.sortable && (
-                        <span className="text-faint text-xs">
-                          {isSorted ? (sortDir === "asc" ? "▲" : "▼") : "⇅"}
+                        <span className={isSorted ? "text-primary-700" : "text-faint"} aria-hidden="true">
+                          {isSorted ? (
+                            sortDir === "asc" ? (
+                              <ArrowUp className="size-3.5" strokeWidth={2} />
+                            ) : (
+                              <ArrowDown className="size-3.5" strokeWidth={2} />
+                            )
+                          ) : (
+                            <ArrowUpDown className="size-3.5" strokeWidth={1.5} />
+                          )}
                         </span>
                       )}
                     </div>
@@ -185,33 +209,30 @@ export function DataTable<T>({
           </thead>
           <tbody className="divide-y divide-hairline">
             {loading ? (
-              <tr>
-                <td
-                  colSpan={activeColumns.length + (hasSelection ? 1 : 0)}
-                  className="px-4 py-16 text-center text-cell text-mute"
-                >
-                  <div className="inline-flex items-center gap-2.5">
-                    <span className="size-4 animate-spin rounded-full border-2 border-accent border-t-transparent" />
-                    <span>Loading data…</span>
-                  </div>
-                </td>
-              </tr>
+              Array.from({ length: 5 }).map((_, idx) => (
+                <tr key={idx} className="h-12">
+                  {hasSelection && (
+                    <td className="px-4 py-2.5">
+                      <Skeleton className="mx-auto size-4" />
+                    </td>
+                  )}
+                  {activeColumns.map((col) => (
+                    <td key={col.key} className="px-4 py-2.5">
+                      <Skeleton className="h-4 w-full max-w-[160px]" />
+                    </td>
+                  ))}
+                </tr>
+              ))
             ) : error ? (
               <tr>
-                <td
-                  colSpan={activeColumns.length + (hasSelection ? 1 : 0)}
-                  className="px-4 py-10 text-center text-cell text-down font-medium"
-                >
-                  {error}
+                <td colSpan={activeColumns.length + (hasSelection ? 1 : 0)} className="p-6">
+                  <ErrorState message={error} onRetry={onRetry} />
                 </td>
               </tr>
             ) : data.length === 0 ? (
               <tr>
-                <td
-                  colSpan={activeColumns.length + (hasSelection ? 1 : 0)}
-                  className="px-4 py-16 text-center text-cell text-mute"
-                >
-                  {emptyMessage}
+                <td colSpan={activeColumns.length + (hasSelection ? 1 : 0)} className="p-6">
+                  <EmptyState title="No records" description={emptyMessage} />
                 </td>
               </tr>
             ) : (
@@ -223,32 +244,25 @@ export function DataTable<T>({
                   <tr
                     key={id}
                     onClick={() => onRowClick?.(row)}
-                    className={`transition-colors duration-150 ${
-                      onRowClick ? "cursor-pointer" : ""
-                    } ${
-                      isSelected
-                        ? "bg-accent/10"
-                        : "hover:bg-accent/[0.04]"
+                    className={`h-12 transition-colors duration-150 ${onRowClick ? "cursor-pointer" : ""} ${
+                      isSelected ? "bg-primary-50/70" : "hover:bg-surface-hover"
                     }`}
                   >
                     {hasSelection && (
-                      <td
-                        className="w-12 px-4 py-3.5 text-center"
-                        onClick={(e) => e.stopPropagation()}
-                      >
+                      <td className="w-12 px-4 py-2.5 text-center" onClick={(e) => e.stopPropagation()}>
                         <input
                           type="checkbox"
                           checked={isSelected}
                           onChange={() => handleSelectRow(id)}
                           aria-label={`Select row ${id}`}
-                          className="size-4 rounded accent-accent"
+                          className="size-4 rounded accent-primary-600"
                         />
                       </td>
                     )}
                     {activeColumns.map((col) => (
                       <td
                         key={col.key}
-                        className={`px-4 py-3.5 text-ink ${
+                        className={`px-4 py-2.5 text-ink ${
                           col.align === "right"
                             ? "text-right"
                             : col.align === "center"
@@ -270,52 +284,18 @@ export function DataTable<T>({
       </div>
 
       {/* Pagination Footer */}
-      <div className="flex flex-wrap items-center justify-between gap-3 text-meta text-mute pt-2">
-        <div>
-          Showing {data.length > 0 ? (page - 1) * pageSize + 1 : 0} to{" "}
-          {Math.min(page * pageSize, total)} of {total.toLocaleString()} records
+      {(onPageChange || onPageSizeChange) && (
+        <div className="border-t border-hairline px-5 py-3">
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            total={total}
+            pageSize={pageSize}
+            onPageChange={onPageChange ?? (() => {})}
+            onPageSizeChange={onPageSizeChange}
+          />
         </div>
-        <div className="flex items-center gap-3">
-          {onPageSizeChange && (
-            <div className="flex items-center gap-2">
-              <span className="text-meta">Per page:</span>
-              <select
-                value={pageSize}
-                onChange={(e) => onPageSizeChange(Number(e.target.value))}
-                className="h-8 rounded-lg border border-hairline-strong bg-card px-2 text-meta text-ink outline-none focus:border-accent"
-              >
-                <option value={10}>10</option>
-                <option value={25}>25</option>
-                <option value={50}>50</option>
-                <option value={100}>100</option>
-              </select>
-            </div>
-          )}
-          {onPageChange && (
-            <div className="flex items-center gap-1.5">
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={page <= 1}
-                onClick={() => onPageChange(page - 1)}
-              >
-                Previous
-              </Button>
-              <span className="px-2 font-medium text-ink tabular-nums">
-                {page} / {totalPages}
-              </span>
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={page >= totalPages}
-                onClick={() => onPageChange(page + 1)}
-              >
-                Next
-              </Button>
-            </div>
-          )}
-        </div>
-      </div>
+      )}
     </div>
   );
 }

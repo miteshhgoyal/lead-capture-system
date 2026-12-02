@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { AlertTriangle, HelpCircle, X } from "lucide-react";
 import { Button, Input } from "./AdminPrimitives";
 
 interface ConfirmDialogProps {
@@ -74,7 +75,7 @@ export function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-[100] grid place-items-center bg-black/60 p-4 backdrop-blur-sm animate-[f-fadein_.2s_ease-out]"
+      className="fixed inset-0 z-[100] grid place-items-center bg-backdrop p-4 backdrop-blur-[2px] animate-[f-fadein_.15s_ease-out]"
       onClick={(e) => {
         if (e.target === e.currentTarget) handleCancel();
       }}
@@ -83,16 +84,39 @@ export function ConfirmDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
-        className="w-full max-w-md rounded-2xl border border-hairline bg-card p-6 shadow-2xl animate-[f-modalin_.25s_var(--ease)] text-ink"
+        className="w-full max-w-md rounded-2xl border border-hairline bg-card p-6 text-ink shadow-popover animate-[f-modalin_.2s_ease-out]"
       >
-        <h3 id="confirm-dialog-title" className="text-ctitle font-semibold text-ink">
-          {title}
-        </h3>
-        {displayMessage && <p className="mt-2 text-cell text-mute">{displayMessage}</p>}
+        <div className="flex items-start gap-3.5">
+          <div
+            className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${
+              isDanger ? "bg-down-bg text-down" : "bg-primary-50 text-primary-700"
+            }`}
+          >
+            {isDanger ? (
+              <AlertTriangle className="size-5" strokeWidth={1.5} aria-hidden="true" />
+            ) : (
+              <HelpCircle className="size-5" strokeWidth={1.5} aria-hidden="true" />
+            )}
+          </div>
+          <div className="min-w-0 flex-1">
+            <h3 id="confirm-dialog-title" className="text-base font-semibold text-ink">
+              {title}
+            </h3>
+            {displayMessage && <p className="mt-1.5 text-sm text-mute">{displayMessage}</p>}
+          </div>
+          <button
+            type="button"
+            onClick={handleCancel}
+            aria-label="Close dialog"
+            className="rounded-lg p-1.5 text-mute transition hover:bg-bg-alt hover:text-ink"
+          >
+            <X className="size-4" strokeWidth={1.75} aria-hidden="true" />
+          </button>
+        </div>
 
         {finalTypeToConfirm && (
           <div className="mt-4">
-            <label className="block text-meta font-medium text-ink mb-1.5">
+            <label className="mb-1.5 block text-xs font-medium text-ink">
               Type <strong className="font-semibold text-down">{finalTypeToConfirm}</strong> to confirm:
             </label>
             <Input
@@ -100,13 +124,12 @@ export function ConfirmDialog({
               value={typed}
               onChange={(e) => setTyped(e.target.value)}
               placeholder={finalTypeToConfirm}
-              className="w-full"
             />
           </div>
         )}
 
-        <div className="mt-6 flex justify-end gap-3">
-          <Button variant="ghost" disabled={loading} onClick={handleCancel}>
+        <div className="mt-6 flex justify-end gap-2.5">
+          <Button variant="secondary" disabled={loading} onClick={handleCancel}>
             {cancelLabel}
           </Button>
           <Button

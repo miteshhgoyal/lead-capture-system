@@ -55,3 +55,38 @@ export function SwitchField({
     />
   );
 }
+
+/** Phase 4 sectioned form row: title + helper text on the left, fields on the right. */
+export function SettingsSection({
+  id,
+  title,
+  description,
+  children,
+  footer,
+}: {
+  id?: string;
+  title: string;
+  description?: string;
+  children: ReactNode;
+  footer?: ReactNode;
+}) {
+  return (
+    <section
+      id={id}
+      className="scroll-mt-24 rounded-2xl border border-hairline bg-card shadow-card"
+    >
+      <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-12">
+        <div className="lg:col-span-4">
+          <h2 className="text-base font-semibold text-ink">{title}</h2>
+          {description && <p className="mt-1 text-xs leading-relaxed text-mute">{description}</p>}
+        </div>
+        <div className="space-y-4 lg:col-span-8">{children}</div>
+      </div>
+      {footer && (
+        <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-hairline bg-bg-alt/40 px-5 py-3.5 sm:px-6 rounded-b-2xl">
+          {footer}
+        </div>
+      )}
+    </section>
+  );
+}

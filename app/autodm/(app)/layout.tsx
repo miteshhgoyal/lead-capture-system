@@ -14,7 +14,7 @@ export default async function AutoDmLayout({ children }: { children: React.React
   if (!(await autodmVisibleTo(String(partner._id)))) notFound();
   return (
     <PartnerShell partner={{ name: partner.name, slug: partner.slug, logoUrl: partner.logoUrl, loginId: partner.loginId }} autodm>
-      <div className="mx-auto max-w-6xl">{children}</div>
+      {children}
     </PartnerShell>
   );
 }

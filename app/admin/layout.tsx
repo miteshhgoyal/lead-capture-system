@@ -29,7 +29,7 @@ async function AdminAuthGuard({ children }: { children: ReactNode }) {
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="portal-theme min-h-screen">
+    <div className="portal-theme min-h-screen bg-bg text-ink">
       <Suspense fallback={<div className="min-h-screen bg-bg" />}>
         <AdminAuthGuard>{children}</AdminAuthGuard>
       </Suspense>

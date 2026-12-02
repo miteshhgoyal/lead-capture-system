@@ -44,6 +44,7 @@ export function OnboardingCard({ data, slug }: { data: OnboardingData; slug: str
   const [active, setActive] = useState<StepKey>(current ?? "leads");
   const [collapsed, setCollapsed] = useState(data.complete);
   const [finishing, setFinishing] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
   const router = useRouter();
   const { showToast } = useToast();
 
@@ -60,6 +61,15 @@ export function OnboardingCard({ data, slug }: { data: OnboardingData; slug: str
   const isDone = data.steps[active] === "done";
 
   const finish = async () => {
+    if (finishing) return;
+    const firstMissing = ORDER.find((k) => k !== "leads" && data.steps[k] !== "done");
+    if (firstMissing) {
+      setActive(firstMissing);
+      showToast(`Complete "${META[firstMissing].label}" first to finish setup.`, "info");
+      return;
+    }
+
+    setDismissed(true);
     setFinishing(true);
     try {
       const res = await fetch("/api/partner/onboarding/link-shared", { method: "POST" });
@@ -67,12 +77,14 @@ export function OnboardingCard({ data, slug }: { data: OnboardingData; slug: str
       showToast("Setup complete. Now share your link everywhere.", "success");
       router.refresh();
     } catch {
-      setFinishing(false);
+      setDismissed(false);
       showToast("Could not finish setup. Please try again.", "error");
+    } finally {
+      setFinishing(false);
     }
   };
 
-  if (data.complete) return null;
+  if (data.complete || dismissed) return null;
 
   if (collapsed) {
     return (

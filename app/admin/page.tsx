@@ -1,9 +1,28 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Card } from "@/components/admin/AdminPrimitives";
-import { ArrowRight, ChartColumn } from "lucide-react";
+import {
+  Activity,
+  Briefcase,
+  Globe,
+  TrendingUp,
+  UserCheck,
+  Users,
+  Wallet,
+} from "lucide-react";
+import {
+  Card,
+  CardHeader,
+  EmptyState,
+  ErrorState,
+  MultiSegmentProgress,
+  PageHeader,
+  SegmentedControl,
+  Skeleton,
+  StatTile,
+} from "@/components/admin/AdminPrimitives";
+import { PortalAreaChart, PortalBarChart } from "@/components/portal/PortalCharts";
 
 interface StatsData {
   metrics: {
@@ -21,227 +40,285 @@ interface StatsData {
   overTime: { date: string; count: number }[];
 }
 
+const RANGE_OPTIONS = [
+  { value: "7d", label: "7D" },
+  { value: "30d", label: "30D" },
+  { value: "90d", label: "90D" },
+  { value: "all", label: "All" },
+] as const;
+
 export default function AdminOverviewPage() {
   const [data, setData] = useState<StatsData | null>(null);
   const [range, setRange] = useState("30d");
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const fetchStats = async (r: string) => {
+  const fetchStats = useCallback(async (r: string) => {
     setLoading(true);
+    setError(null);
     try {
       const res = await fetch(`/api/admin/stats?range=${r}`);
       const json = await res.json();
-      if (json.ok) {
-        setData(json);
+      if (!res.ok || !json.ok) {
+        throw new Error(json.error || "Failed to load dashboard stats");
       }
+      setData(json);
     } catch (e) {
-      console.error("Failed to load dashboard stats", e);
+      setError(e instanceof Error ? e.message : "Failed to load dashboard stats");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchStats(range);
-  }, [range]);
+    void fetchStats(range);
+  }, [fetchStats, range]);
 
-  const maxOverTime = data?.overTime?.reduce((m, d) => Math.max(m, d.count), 1) || 1;
+  const chartData = (data?.overTime ?? []).map((d) => ({
+    label: d.date.slice(5),
+    fullLabel: d.date,
+    value: d.count,
+  }));
+
+  const statusItems = [
+    { key: "new", label: "New Leads", tone: "primary" as const, dotClass: "bg-primary-600" },
+    { key: "contacted", label: "Contacted", tone: "warn" as const, dotClass: "bg-warn" },
+    { key: "joined", label: "Joined Webinar", tone: "up" as const, dotClass: "bg-up" },
+    { key: "not-interested", label: "Not Interested", tone: "down" as const, dotClass: "bg-down" },
+  ];
+
+  const statusTotal = data?.metrics.totalLeads || 1;
+  const total30 = data?.metrics.last30DaysLeads ?? 0;
+  const weeklyPace = data?.metrics.last7DaysLeads ?? 0;
 
   return (
-    <div className="space-y-8">
-      {/* Top Header & Range Filter */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink">Dashboard Overview</h1>
-          <p className="mt-1 text-sm text-mute">
-            Live lead acquisition performance, partner activity, and conversion insights.
-          </p>
+    <div className="space-y-6">
+      <PageHeader
+        title="Dashboard Overview"
+        description="Live lead acquisition performance, partner activity, and pipeline conversion insights."
+      >
+        <SegmentedControl
+          value={range}
+          onChange={setRange}
+          items={RANGE_OPTIONS}
+        />
+        <Link
+          href="/admin/leads"
+          className="inline-flex h-10 items-center gap-2 rounded-lg border border-primary-200/80 bg-primary-50 px-4 text-xs font-semibold text-primary-700 transition hover:bg-primary-100"
+        >
+          View All Leads
+        </Link>
+      </PageHeader>
+
+      {error && !loading && (
+        <ErrorState message={error} onRetry={() => void fetchStats(range)} />
+      )}
+
+      {/* Row 1: 12-Col Bento — Left 3 Stacked KPI Cards + Right Primary Chart Card */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="flex flex-col gap-4 lg:col-span-4">
+          {loading ? (
+            <>
+              <Skeleton className="h-[132px] rounded-2xl" />
+              <Skeleton className="h-[132px] rounded-2xl" />
+              <Skeleton className="h-[132px] rounded-2xl" />
+            </>
+          ) : (
+            <>
+              <StatTile
+                label="Total Leads"
+                value={(data?.metrics.totalLeads ?? 0).toLocaleString()}
+                subtext={`${total30.toLocaleString()} in last 30 days`}
+                href="/admin/leads"
+                actionLabel="Leads"
+                icon={<Users className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+              />
+              <StatTile
+                label="Today's Leads"
+                value={(data?.metrics.todayLeads ?? 0).toLocaleString()}
+                subtext={`${weeklyPace.toLocaleString()} in last 7 days`}
+                delta={
+                  weeklyPace > 0
+                    ? {
+                        value: `${Math.round(((data?.metrics.todayLeads ?? 0) / Math.max(1, weeklyPace / 7)) * 100)}% vs daily avg`,
+                        positive: (data?.metrics.todayLeads ?? 0) >= weeklyPace / 7,
+                      }
+                    : undefined
+                }
+                href="/admin/leads"
+                actionLabel="Today"
+                icon={<TrendingUp className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+              />
+              <StatTile
+                label="Active Partners"
+                value={(data?.metrics.activePartnersCount ?? 0).toLocaleString()}
+                subtext="Live partner landing pages"
+                href="/admin/partners"
+                actionLabel="Partners"
+                icon={<UserCheck className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+              />
+            </>
+          )}
         </div>
 
-        <div className="flex items-center gap-1.5 rounded-xl border border-hairline bg-card p-1">
-          {["7d", "30d", "90d", "all"].map((r) => (
-            <button
-              key={r}
-              onClick={() => setRange(r)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold uppercase transition ${
-                range === r
-                  ? "bg-accent text-accent-ink shadow-sm"
-                  : "text-mute hover:text-ink hover:bg-bg-alt"
-              }`}
-            >
-              {r}
-            </button>
-          ))}
+        <div className="lg:col-span-8">
+          <Card className="flex h-full flex-col justify-between">
+            <CardHeader
+              title="Leads Over Time"
+              description={`Daily submissions across all partners (${range.toUpperCase()})`}
+              action={
+                <SegmentedControl
+                  value={range}
+                  onChange={setRange}
+                  items={RANGE_OPTIONS}
+                />
+              }
+            />
+            <div className="mt-5">
+              {loading ? (
+                <Skeleton className="h-[280px] rounded-xl" />
+              ) : (
+                <PortalBarChart
+                  data={chartData}
+                  seriesLabel="Daily leads"
+                  height={280}
+                  emptyTitle="No lead submissions yet"
+                  emptyDescription="No lead submissions were recorded in this period."
+                />
+              )}
+            </div>
+          </Card>
         </div>
       </div>
 
-      {/* 4 Key Metric Cards */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Card className="p-5">
-          <span className="text-xs font-medium text-mute">Total Leads</span>
-          <div className="mt-2 text-3xl font-extrabold text-ink">
-            {loading ? "..." : (data?.metrics.totalLeads ?? 0).toLocaleString()}
-          </div>
-          <span className="mt-1 block text-[11px] text-mute">All-time captured leads</span>
-        </Card>
-
-        <Card className="p-5">
-          <span className="text-xs font-medium text-mute">Today's Leads</span>
-          <div className="mt-2 text-3xl font-extrabold text-up">
-            {loading ? "..." : (data?.metrics.todayLeads ?? 0).toLocaleString()}
-          </div>
-          <span className="mt-1 block text-[11px] text-mute">Since midnight UTC</span>
-        </Card>
-
-        <Card className="p-5">
-          <span className="text-xs font-medium text-mute">Last 7 Days</span>
-          <div className="mt-2 text-3xl font-extrabold text-ink">
-            {loading ? "..." : (data?.metrics.last7DaysLeads ?? 0).toLocaleString()}
-          </div>
-          <span className="mt-1 block text-[11px] text-mute">Weekly pace</span>
-        </Card>
-
-        <Card className="p-5">
-          <span className="text-xs font-medium text-mute">Active Partners</span>
-          <div className="mt-2 text-3xl font-extrabold text-accent">
-            {loading ? "..." : (data?.metrics.activePartnersCount ?? 0).toLocaleString()}
-          </div>
-          <span className="mt-1 block text-[11px] text-mute">Live partner landing pages</span>
-        </Card>
-      </div>
-
-      {/* Leads Over Time Trend Chart */}
-      <Card className="p-6">
-        <div className="flex items-center justify-between pb-4">
-          <div>
-            <h3 className="text-base font-bold text-ink">Leads Over Time</h3>
-            <p className="text-xs text-mute">Daily submissions across all partners ({range.toUpperCase()})</p>
-          </div>
-          <Link
-            href="/admin/leads"
-            className="text-xs font-semibold text-accent hover:underline"
-          >
-            View All Leads <ArrowRight className="ml-1 inline size-3.5" aria-hidden />
-          </Link>
-        </div>
-
-        {loading ? (
-          <div className="flex h-56 items-center justify-center text-sm text-mute">
-            Loading chart data...
-          </div>
-        ) : !data?.overTime || data.overTime.length === 0 ? (
-          <div className="flex h-56 flex-col items-center justify-center text-center text-sm text-mute">
-            <ChartColumn className="mb-1 size-6" aria-hidden />
-            No lead submissions in this period yet.
-          </div>
-        ) : (
-          <div className="mt-4 flex h-56 items-end gap-2 overflow-x-auto pb-4 pt-8">
-            {data.overTime.map((d) => {
-              const heightPct = Math.max(8, Math.round((d.count / maxOverTime) * 100));
-              return (
-                <div
-                  key={d.date}
-                  className="group relative flex flex-1 min-w-[28px] flex-col items-center justify-end h-full"
-                >
-                  {/* Tooltip on hover */}
-                  <div className="pointer-events-none absolute -top-8 hidden rounded-md bg-ink px-2 py-1 text-[10px] font-semibold text-bg shadow-lg group-hover:block z-20 whitespace-nowrap">
-                    {d.date}: {d.count} leads
-                  </div>
-                  {/* Bar */}
-                  <div
-                    style={{ height: `${heightPct}%` }}
-                    className="w-full rounded-t-lg bg-accent/80 transition-all hover:bg-accent hover:brightness-110"
-                  />
-                  {/* Date label */}
-                  <span className="mt-2 text-[10px] text-faint truncate max-w-full">
-                    {d.date.slice(5)}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </Card>
-
-      {/* Conversion by Status & Top Partners */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Status Distribution */}
-        <div className="lg:col-span-5">
-          <Card className="p-6 h-full">
-            <h3 className="text-base font-bold text-ink">Leads by Status</h3>
-            <p className="text-xs text-mute">Pipeline conversion distribution</p>
-
-            <div className="mt-6 space-y-3">
-              {[
-                { key: "new", label: "New Leads", color: "bg-blue-500", text: "text-blue-500" },
-                { key: "contacted", label: "Contacted", color: "bg-amber-500", text: "text-amber-500" },
-                { key: "joined", label: "Joined Webinar", color: "bg-up", text: "text-up" },
-                { key: "not-interested", label: "Not Interested", color: "bg-down", text: "text-down" },
-              ].map((s) => {
-                const count =
-                  data?.statusBreakdown.find((x) => x.status === s.key)?.count || 0;
-                const total = data?.metrics.totalLeads || 1;
-                const pct = Math.round((count / total) * 100);
-
-                return (
-                  <div key={s.key} className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-ink">{s.label}</span>
-                      <span className="font-semibold text-mute">
-                        {count.toLocaleString()} ({pct}%)
-                      </span>
-                    </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-hairline">
-                      <div
-                        style={{ width: `${pct}%` }}
-                        className={`h-full rounded-full ${s.color}`}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
+      {/* Row 2: 2-Column Row — Area Trend Chart + Leads by Status */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="lg:col-span-7">
+          <Card className="h-full">
+            <CardHeader
+              title="Acquisition Velocity"
+              description="Cumulative submission curve with interactive daily inspection"
+              actionLabel="Leads"
+              actionHref="/admin/leads"
+            />
+            <div className="mt-5">
+              {loading ? (
+                <Skeleton className="h-[220px] rounded-xl" />
+              ) : (
+                <PortalAreaChart data={chartData} seriesLabel="Submissions" height={220} />
+              )}
             </div>
           </Card>
         </div>
 
-        {/* Top Partners */}
-        <div className="lg:col-span-7">
-          <Card className="p-6 h-full">
-            <div className="flex items-center justify-between pb-3">
-              <div>
-                <h3 className="text-base font-bold text-ink">Top Partners by Leads</h3>
-                <p className="text-xs text-mute">Highest performing referral partners</p>
-              </div>
-              <Link
-                href="/admin/partners"
-                className="text-xs font-semibold text-accent hover:underline"
-              >
-                Manage Partners <ArrowRight className="ml-1 inline size-3.5" aria-hidden />
-              </Link>
+        <div className="lg:col-span-5">
+          <Card className="flex h-full flex-col justify-between">
+            <div>
+              <CardHeader
+                title="Leads by Status"
+                description="Pipeline conversion distribution"
+                actionLabel="Manage"
+                actionHref="/admin/leads"
+              />
+
+              {loading ? (
+                <div className="mt-6 space-y-4">
+                  <Skeleton className="h-3 w-full rounded-full" />
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-10 w-full" />
+                </div>
+              ) : (
+                <div className="mt-5 space-y-5">
+                  <MultiSegmentProgress
+                    segments={statusItems.map((s) => ({
+                      label: s.label,
+                      value: data?.statusBreakdown.find((x) => x.status === s.key)?.count ?? 0,
+                      tone: s.tone,
+                    }))}
+                  />
+
+                  <div className="space-y-3">
+                    {statusItems.map((s) => {
+                      const count = data?.statusBreakdown.find((x) => x.status === s.key)?.count ?? 0;
+                      const pct = Math.round((count / statusTotal) * 100);
+                      return (
+                        <div key={s.key} className="space-y-1.5">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="inline-flex items-center gap-2 font-medium text-ink">
+                              <span className={`size-2 rounded-full ${s.dotClass}`} aria-hidden="true" />
+                              {s.label}
+                            </span>
+                            <span className="font-semibold text-mute tabular-nums">
+                              {count.toLocaleString()} ({pct}%)
+                            </span>
+                          </div>
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-bg-alt">
+                            <div
+                              style={{ width: `${pct}%` }}
+                              className={`h-full rounded-full ${s.dotClass}`}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
 
-            {!data?.partnerBreakdown || data.partnerBreakdown.length === 0 ? (
-              <div className="py-12 text-center text-sm text-mute">
-                No partner data available yet.
+            <div className="mt-5 flex items-center justify-between border-t border-hairline pt-3 text-xs text-mute">
+              <span>Total pipeline volume</span>
+              <span className="font-semibold text-ink tabular-nums">
+                {(data?.metrics.totalLeads ?? 0).toLocaleString()} leads
+              </span>
+            </div>
+          </Card>
+        </div>
+      </div>
+
+      {/* Row 3: Full-Width Top Partners & Audience Breakdown Card */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="lg:col-span-6">
+          <Card className="h-full">
+            <CardHeader
+              title="Top Partners by Leads"
+              description="Highest performing referral partners"
+              actionLabel="Manage Partners"
+              actionHref="/admin/partners"
+            />
+            {loading ? (
+              <div className="mt-4 space-y-3">
+                <Skeleton className="h-12 w-full" />
+                <Skeleton className="h-12 w-full" />
+                <Skeleton className="h-12 w-full" />
+              </div>
+            ) : !data?.partnerBreakdown || data.partnerBreakdown.length === 0 ? (
+              <div className="mt-4">
+                <EmptyState
+                  title="No partner data yet"
+                  description="Partner attribution breakdown appears once leads arrive."
+                  icon={<Activity className="size-5" strokeWidth={1.5} aria-hidden="true" />}
+                />
               </div>
             ) : (
               <div className="mt-4 divide-y divide-hairline">
                 {data.partnerBreakdown.map((p, i) => (
-                  <div key={p.slug} className="flex items-center justify-between py-3">
-                    <div className="flex items-center gap-3">
-                      <span className="flex size-6 items-center justify-center rounded-full bg-hairline text-[11px] font-bold text-mute">
+                  <div key={p.slug} className="flex items-center justify-between gap-3 py-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-xs font-semibold text-primary-700 tabular-nums">
                         {i + 1}
                       </span>
-                      <div>
-                        <div className="text-sm font-semibold text-ink">{p.name}</div>
-                        <div className="text-xs text-mute">/{p.slug}</div>
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-semibold text-ink">{p.name}</div>
+                        <div className="truncate font-mono text-xs text-mute">/{p.slug}</div>
                       </div>
                     </div>
-                    <div className="text-right">
-                      <div className="text-sm font-bold text-ink">
+                    <div className="shrink-0 text-right">
+                      <div className="text-sm font-semibold text-ink tabular-nums">
                         {p.count.toLocaleString()} leads
                       </div>
-                      <div className="text-[11px] text-mute">{p.sharePct}% share</div>
+                      <div className="text-xs text-mute tabular-nums">{p.sharePct}% share</div>
                     </div>
                   </div>
                 ))}
@@ -249,52 +326,89 @@ export default function AdminOverviewPage() {
             )}
           </Card>
         </div>
-      </div>
 
-      {/* Breakdowns: Capital, Profession, Country */}
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-        {/* By Capital */}
-        <Card className="p-5">
-          <h4 className="text-sm font-bold text-ink">Trading Capital</h4>
-          <p className="text-[11px] text-mute">Declared investment range</p>
-          <div className="mt-4 space-y-2.5">
-            {(data?.capitalBreakdown || []).map((c) => (
-              <div key={c.capital} className="flex items-center justify-between text-xs">
-                <span className="text-mute truncate max-w-[180px]">{c.capital}</span>
-                <span className="font-semibold text-ink">{c.count}</span>
-              </div>
-            ))}
-          </div>
-        </Card>
-
-        {/* By Profession */}
-        <Card className="p-5">
-          <h4 className="text-sm font-bold text-ink">Profession</h4>
-          <p className="text-[11px] text-mute">Background breakdown</p>
-          <div className="mt-4 space-y-2.5">
-            {(data?.professionBreakdown || []).map((p) => (
-              <div key={p.profession} className="flex items-center justify-between text-xs">
-                <span className="text-mute">{p.profession}</span>
-                <span className="font-semibold text-ink">{p.count}</span>
-              </div>
-            ))}
-          </div>
-        </Card>
-
-        {/* By Country */}
-        <Card className="p-5">
-          <h4 className="text-sm font-bold text-ink">Top Countries</h4>
-          <p className="text-[11px] text-mute">Geographic distribution</p>
-          <div className="mt-4 space-y-2.5">
-            {(data?.countryBreakdown || []).map((c) => (
-              <div key={c.country} className="flex items-center justify-between text-xs">
-                <span className="text-mute">{c.country}</span>
-                <span className="font-semibold text-ink">{c.count}</span>
-              </div>
-            ))}
-          </div>
-        </Card>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:col-span-6">
+          <BreakdownCard
+            title="Trading Capital"
+            subtitle="Declared range"
+            loading={loading}
+            icon={<Wallet className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+            items={(data?.capitalBreakdown ?? []).map((c) => ({ label: c.capital, count: c.count }))}
+          />
+          <BreakdownCard
+            title="Profession"
+            subtitle="Background"
+            loading={loading}
+            icon={<Briefcase className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+            items={(data?.professionBreakdown ?? []).map((p) => ({ label: p.profession, count: p.count }))}
+          />
+          <BreakdownCard
+            title="Top Countries"
+            subtitle="Geography"
+            loading={loading}
+            icon={<Globe className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+            items={(data?.countryBreakdown ?? []).map((c) => ({ label: c.country, count: c.count }))}
+          />
+        </div>
       </div>
     </div>
+  );
+}
+
+function BreakdownCard({
+  title,
+  subtitle,
+  icon,
+  items,
+  loading,
+}: {
+  title: string;
+  subtitle: string;
+  icon: React.ReactNode;
+  items: { label: string; count: number }[];
+  loading: boolean;
+}) {
+  const max = Math.max(1, ...items.map((i) => i.count));
+  return (
+    <Card className="flex flex-col">
+      <div className="flex items-center gap-2.5">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-700">
+          {icon}
+        </span>
+        <div className="min-w-0">
+          <h4 className="truncate text-sm font-semibold text-ink">{title}</h4>
+          <p className="text-xs text-mute">{subtitle}</p>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="mt-4 space-y-2.5">
+          <Skeleton className="h-6 w-full" />
+          <Skeleton className="h-6 w-full" />
+          <Skeleton className="h-6 w-full" />
+        </div>
+      ) : items.length === 0 ? (
+        <p className="mt-6 text-center text-xs text-mute">No data yet.</p>
+      ) : (
+        <div className="mt-4 space-y-3">
+          {items.map((item) => (
+            <div key={item.label} className="space-y-1">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="truncate text-ink-body" title={item.label}>
+                  {item.label}
+                </span>
+                <span className="shrink-0 font-semibold text-ink tabular-nums">{item.count.toLocaleString()}</span>
+              </div>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-bg-alt">
+                <div
+                  style={{ width: `${Math.max(8, Math.round((item.count / max) * 100))}%` }}
+                  className="h-full rounded-full bg-primary-400"
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </Card>
   );
 }

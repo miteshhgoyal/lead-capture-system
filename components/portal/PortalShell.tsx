@@ -121,14 +121,14 @@ export function PortalShell({
           isRail ? "justify-center" : ""
         } ${
           active
-            ? "bg-primary-50 font-semibold text-primary-700"
+            ? "bg-primary-50 font-semibold text-primary-800 ring-1 ring-primary-200"
             : "font-medium text-mute hover:bg-surface-hover hover:text-ink"
         }`}
       >
         <span
           className={`flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors duration-150 ${
             active
-              ? "bg-primary-100 text-primary-700"
+              ? "bg-primary-600 text-white shadow-card"
               : "bg-bg-alt/70 text-mute group-hover:bg-bg-alt group-hover:text-ink"
           }`}
         >
@@ -159,7 +159,7 @@ export function PortalShell({
             ) : (
               <>
                 <SiteLogo className="h-7" />
-                <span className="shrink-0 rounded-full border border-primary-200 bg-primary-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary-700">
+                <span className="shrink-0 rounded-full bg-primary-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">
                   {portalLabel}
                 </span>
               </>

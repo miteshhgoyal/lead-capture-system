@@ -217,7 +217,7 @@ export function LeadsClient() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-3">
+        <div className="flex flex-col gap-3 border-t border-hairline pt-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-medium text-mute">Date:</span>
             <DatePickerTrigger
@@ -238,7 +238,7 @@ export function LeadsClient() {
               }}
             />
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 sm:justify-end">
             {hasFilters && (
               <Button
                 variant="ghost"
@@ -250,7 +250,7 @@ export function LeadsClient() {
                 Clear filters
               </Button>
             )}
-            <a href={`/api/partner/leads/export?${filterQuery.toString()}`} download>
+            <a href={`/api/partner/leads/export?${filterQuery.toString()}`} download className="ml-auto sm:ml-0">
               <Button variant="soft" size="sm" icon={<Download className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}>
                 Export Data
               </Button>

@@ -89,7 +89,7 @@ export function ConfirmDialog({
         <div className="flex items-start gap-3.5">
           <div
             className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${
-              isDanger ? "bg-down-bg text-down" : "bg-primary-50 text-primary-700"
+              isDanger ? "bg-down-bg text-down" : "bg-primary-600 text-white shadow-card"
             }`}
           >
             {isDanger ? (

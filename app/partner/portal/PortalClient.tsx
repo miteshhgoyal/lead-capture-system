@@ -36,31 +36,32 @@ export function ShareLinkCard({ slug, bare = false }: { slug: string; bare?: boo
   };
 
   const inner = (
-    <div className="flex flex-wrap items-center justify-between gap-4">
-      <div className="flex min-w-0 items-center gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
-          <Link2 className="size-5" strokeWidth={1.5} aria-hidden="true" />
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex min-w-0 items-center gap-3.5">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-600 text-white shadow-card">
+          <Link2 className="size-5" strokeWidth={1.75} aria-hidden="true" />
         </span>
         <div className="min-w-0">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-mute">Your public link</p>
-          <p className="mt-0.5 truncate font-mono text-sm font-medium text-ink">{path}</p>
+          <p className="mt-0.5 truncate font-mono text-sm font-semibold text-ink">{path}</p>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0 sm:items-center">
         <Button
-          variant="soft"
+          variant="primary"
           size="sm"
           onClick={copy}
-          icon={copied ? <Check className="size-3.5" strokeWidth={2} aria-hidden="true" /> : <Copy className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}
+          className="col-span-2 w-full sm:w-auto"
+          icon={copied ? <Check className="size-3.5" strokeWidth={2.25} aria-hidden="true" /> : <Copy className="size-3.5" strokeWidth={1.75} aria-hidden="true" />}
         >
-          {copied ? "Copied" : "Copy link"}
+          {copied ? "Copied!" : "Copy link"}
         </Button>
         <a
           href={path}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-hairline-strong bg-card px-3 text-xs font-medium text-ink shadow-card transition hover:border-primary-300 hover:bg-surface-hover"
+          className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-hairline-strong bg-card px-3 text-xs font-medium text-ink shadow-card transition hover:border-primary-300 hover:bg-surface-hover sm:w-auto"
         >
           <ExternalLink className="size-3.5 text-mute" strokeWidth={1.5} aria-hidden="true" />
           Open
@@ -70,6 +71,7 @@ export function ShareLinkCard({ slug, bare = false }: { slug: string; bare?: boo
           size="sm"
           onClick={shuffle}
           loading={busy}
+          className="w-full sm:w-auto"
           icon={<Shuffle className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}
         >
           {busy ? "Shuffling…" : "Shuffle layout"}

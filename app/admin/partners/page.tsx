@@ -613,11 +613,12 @@ export default function PartnersPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full items-center gap-2 sm:w-auto">
             <Button
               variant="secondary"
               size="sm"
               onClick={() => copyToClipboard(savedSuccessUrl)}
+              className="flex-1 sm:flex-none"
               icon={<Copy className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}
             >
               Copy URL
@@ -626,7 +627,7 @@ export default function PartnersPage() {
               href={savedSuccessUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-up px-3.5 text-xs font-semibold text-white transition hover:opacity-90"
+              className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-up px-3.5 text-xs font-semibold text-white transition hover:opacity-90 sm:flex-none"
             >
               Open Page <ExternalLink className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
             </a>
@@ -761,18 +762,19 @@ export default function PartnersPage() {
                 ))
               ) : error ? (
                 <tr>
-                  <td colSpan={9} className="p-6">
-                    <ErrorState message={error} onRetry={() => void fetchPartners()} />
+                  <td colSpan={9} className="px-4 py-2">
+                    <ErrorState message={error} onRetry={() => void fetchPartners()} bare />
                   </td>
                 </tr>
               ) : partners.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="p-6">
+                  <td colSpan={9} className="px-4 py-2">
                     <EmptyState
                       title="No partners yet"
                       description='Click "+ Add New Partner" to launch your first partner.'
                       icon={<UserCheck className="size-5" strokeWidth={1.5} aria-hidden="true" />}
                       action={<Button size="sm" onClick={openCreateModal}>Add New Partner</Button>}
+                      bare
                     />
                   </td>
                 </tr>

@@ -230,3 +230,33 @@ export function applyPaymentFilters(rows: PaymentRow[], f: PaymentFilters): { ro
   }
   return { rows: out, summary: { revenue, share, payments: out.length, payingCustomers: customers.size, partners: partners.size } };
 }
+
+export interface PartnerEarningsPoint {
+  date: string;
+  revenue: number;
+  share: number;
+}
+
+/** Daily IST ("YYYY-MM-DD") revenue and partner share series for attributed payments. */
+export function summarizePartnerEarningsTrend(
+  rows: readonly { paidAt: string | null; amount: number; share: number }[]
+): PartnerEarningsPoint[] {
+  const byDay = new Map<string, { revenue: number; share: number }>();
+  for (const r of rows) {
+    if (!r.paidAt) continue;
+    const d = new Date(r.paidAt);
+    if (Number.isNaN(d.getTime())) continue;
+    const key = d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    const cur = byDay.get(key) ?? { revenue: 0, share: 0 };
+    cur.revenue += r.amount;
+    cur.share += r.share;
+    byDay.set(key, cur);
+  }
+  return [...byDay.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([date, v]) => ({ date, revenue: Math.round(v.revenue), share: Math.round(v.share) }));
+}
+
+export function todayISTDateKey(): string {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+}

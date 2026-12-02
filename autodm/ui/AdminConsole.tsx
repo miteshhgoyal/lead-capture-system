@@ -275,8 +275,8 @@ function Toggles({ mode, toast }: { mode: "toggles" | "limits"; toast: Toast }) 
             <CardHeader title="Audit trail" description="Recent configuration updates" />
           </div>
           {audit.length === 0 ? (
-            <div className="p-6">
-              <EmptyState title="No changes yet" description="Changes to AutoDM toggles and limits are logged here." />
+            <div className="px-4 py-2">
+              <EmptyState title="No changes yet" description="Changes to AutoDM toggles and limits are logged here." bare />
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -406,8 +406,8 @@ function AccountsTab({ toast }: { toast: Toast }) {
   return (
     <Card className="overflow-hidden p-0">
       {rows.length === 0 ? (
-        <div className="p-6">
-          <EmptyState title="No accounts connected" description="Connected Instagram and Facebook partner accounts appear here." />
+        <div className="px-4 py-2">
+          <EmptyState title="No accounts connected" description="Connected Instagram and Facebook partner accounts appear here." bare />
         </div>
       ) : (
         <div className="overflow-x-auto">

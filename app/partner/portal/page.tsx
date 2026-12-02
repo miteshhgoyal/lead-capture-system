@@ -15,6 +15,7 @@ import { Lead } from "@/lib/models/Lead";
 import { countPendingApprovals } from "@/lib/telegram/deliveries";
 import { getPartnerSession } from "@/lib/partner-auth";
 import { getPartnerRevenue, partnerLeadMatch, shareOf } from "@/lib/partner-revenue";
+import { getPartnerPayments, summarizePartnerEarningsTrend, todayISTDateKey } from "@/lib/partner-payments";
 import { maskEmail, maskPhone } from "@/lib/mask";
 import { compactINR, formatINR } from "@/lib/format";
 import {
@@ -26,6 +27,13 @@ import {
   StatTile,
   type BadgeVariant,
 } from "@/components/admin/AdminPrimitives";
+import { PartnerRevenueTrendCard } from "@/components/revenue/PartnerRevenueTrendCard";
+import {
+  PartnerLeadsInsights,
+  type PartnerCapitalItem,
+  type PartnerDailyLeadsPoint,
+  type PartnerStatusSummary,
+} from "@/components/partner/PartnerLeadsInsights";
 import { ShareLinkCard } from "./PortalClient";
 import { OnboardingCard } from "./OnboardingCard";
 import { getOnboarding } from "@/lib/onboarding";
@@ -48,18 +56,67 @@ export default async function PartnerDashboardPage() {
   startOfToday.setHours(0, 0, 0, 0);
   const weekAgo = new Date(startOfToday.getTime() - 7 * 24 * 3600 * 1000);
 
-  const [revenue, total, today, week, recent, pendingTelegram, onboarding] = await Promise.all([
+  const [revenue, paymentsData, total, today, week, recent, pendingTelegram, onboarding, leadsByDayRaw, statusRaw, capitalRaw] = await Promise.all([
     getPartnerRevenue(partner),
+    getPartnerPayments(),
     Lead.countDocuments(match),
     Lead.countDocuments({ $and: [match, { createdAt: { $gte: startOfToday } }] } as never),
     Lead.countDocuments({ $and: [match, { createdAt: { $gte: weekAgo } }] } as never),
     Lead.find(match).select("name phone email status createdAt").sort({ createdAt: -1 }).limit(6).lean(),
     countPendingApprovals(partner._id),
     getOnboarding(partner),
+    Lead.aggregate<{ _id: string; total: number; new: number; contacted: number; joined: number; notInterested: number }>([
+      { $match: { $and: [match, { createdAt: { $type: "date" } }] } as never },
+      {
+        $group: {
+          _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "+05:30" } },
+          total: { $sum: 1 },
+          new: { $sum: { $cond: [{ $eq: ["$status", "new"] }, 1, 0] } },
+          contacted: { $sum: { $cond: [{ $eq: ["$status", "contacted"] }, 1, 0] } },
+          joined: { $sum: { $cond: [{ $eq: ["$status", "joined"] }, 1, 0] } },
+          notInterested: { $sum: { $cond: [{ $eq: ["$status", "not-interested"] }, 1, 0] } },
+        },
+      },
+      { $sort: { _id: 1 } },
+    ]),
+    Lead.aggregate<{ _id: string; count: number }>([
+      { $match: match },
+      { $group: { _id: "$status", count: { $sum: 1 } } },
+    ]),
+    Lead.aggregate<{ _id: string | null; count: number }>([
+      { $match: match },
+      { $group: { _id: "$capital", count: { $sum: 1 } } },
+      { $sort: { count: -1 } },
+      { $limit: 5 },
+    ]),
   ]);
 
   const percent = partner.sharePercent ?? 0;
   const share = shareOf(revenue.totalRevenue, percent);
+  const partnerIdStr = String(partner._id);
+  const earningsTrend = summarizePartnerEarningsTrend(
+    paymentsData.rows.filter((r) => r.partnerId === partnerIdStr && r.owner)
+  );
+  const todayKey = todayISTDateKey();
+  const leadsTrend: PartnerDailyLeadsPoint[] = leadsByDayRaw.map((d) => ({
+    date: d._id,
+    total: d.total,
+    new: d.new,
+    contacted: d.contacted,
+    joined: d.joined,
+    notInterested: d.notInterested,
+  }));
+  const statusMap = new Map(statusRaw.map((s) => [s._id, s.count]));
+  const statusSummary: PartnerStatusSummary = {
+    new: statusMap.get("new") ?? 0,
+    contacted: statusMap.get("contacted") ?? 0,
+    joined: statusMap.get("joined") ?? 0,
+    notInterested: statusMap.get("not-interested") ?? 0,
+    total,
+  };
+  const capitalBreakdown: PartnerCapitalItem[] = capitalRaw
+    .filter((c) => Boolean(c._id && String(c._id).trim()))
+    .map((c) => ({ label: String(c._id), count: c.count }));
 
   return (
     <div className="space-y-6">
@@ -121,6 +178,14 @@ export default async function PartnerDashboardPage() {
             icon={<UserCheck className="size-4" strokeWidth={1.5} aria-hidden="true" />}
           />
         </div>
+
+        <PartnerLeadsInsights
+          points={leadsTrend}
+          statusSummary={statusSummary}
+          payingCustomers={revenue.available ? revenue.payingCustomers : null}
+          capitalBreakdown={capitalBreakdown}
+          todayKey={todayKey}
+        />
       </section>
 
       {/* Earnings KPI Bento Row */}
@@ -179,6 +244,15 @@ export default async function PartnerDashboardPage() {
         )}
       </section>
 
+      {revenue.available && (
+        <PartnerRevenueTrendCard
+          points={earningsTrend}
+          todayKey={todayKey}
+          actionLabel="Breakdown"
+          actionHref="/partner/portal/revenue"
+        />
+      )}
+
       {/* Recent Leads */}
       <Card className="overflow-hidden p-0">
         <div className="border-b border-hairline px-5 py-4">
@@ -190,11 +264,12 @@ export default async function PartnerDashboardPage() {
           />
         </div>
         {recent.length === 0 ? (
-          <div className="p-6">
+          <div className="px-4 py-2">
             <EmptyState
               title="No leads yet"
               description="Share your public page link above to start capturing leads."
               icon={<Users className="size-5" strokeWidth={1.5} aria-hidden="true" />}
+              bare
             />
           </div>
         ) : (

@@ -55,7 +55,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   <AlertCircle className="size-3.5" strokeWidth={2} aria-hidden="true" />
                 </span>
               ) : t.type === "info" ? (
-                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary-700">
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-600 text-white">
                   <Info className="size-3.5" strokeWidth={2} aria-hidden="true" />
                 </span>
               ) : (

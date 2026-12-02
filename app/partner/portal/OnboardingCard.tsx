@@ -90,8 +90,8 @@ export function OnboardingCard({ data, slug }: { data: OnboardingData; slug: str
     return (
       <section className="flex flex-col gap-3 rounded-2xl border border-hairline bg-card p-5 shadow-card sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
-            <Sparkles className="size-4" strokeWidth={1.5} aria-hidden="true" />
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-600 text-white shadow-card">
+            <Sparkles className="size-4" strokeWidth={1.75} aria-hidden="true" />
           </span>
           <div className="min-w-0">
             <p className="font-semibold text-ink">
@@ -102,7 +102,7 @@ export function OnboardingCard({ data, slug }: { data: OnboardingData; slug: str
             </p>
           </div>
         </div>
-        <Button variant="soft" size="sm" onClick={() => setCollapsed(false)}>
+        <Button variant={data.complete ? "soft" : "primary"} size="sm" onClick={() => setCollapsed(false)}>
           {data.complete ? "Review steps" : "Continue setup"}
         </Button>
       </section>
@@ -546,7 +546,7 @@ function LeadsStep({ total }: { slug: string; total: number }) {
       <ul className="grid gap-3 sm:grid-cols-3">
         {ideas.map(([t, d], i) => (
           <li key={t} className="flex gap-3 rounded-xl border border-hairline bg-bg/60 p-4 sm:flex-col">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-xs font-bold text-primary-700">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-600 text-xs font-bold text-white shadow-card">
               {i + 1}
             </span>
             <div>

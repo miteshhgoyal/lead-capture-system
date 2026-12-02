@@ -88,7 +88,7 @@ export function Button({
     secondary:
       "border border-hairline-strong bg-card text-ink shadow-card enabled:hover:bg-surface-hover enabled:hover:border-primary-300",
     soft:
-      "border border-primary-200/80 bg-primary-50 text-primary-700 enabled:hover:bg-primary-100",
+      "border border-primary-300 bg-primary-100 text-primary-700 font-semibold shadow-card enabled:hover:bg-primary-600 enabled:hover:text-white enabled:hover:border-primary-600",
     danger:
       "bg-down text-white shadow-card enabled:hover:opacity-90",
     ghost:
@@ -132,7 +132,7 @@ export function Badge({
   dot?: boolean;
 }) {
   const variants: Record<BadgeVariant, string> = {
-    accent: "bg-primary-50 text-primary-700 border border-primary-200",
+    accent: "bg-primary-100 text-primary-800 border border-primary-300 font-semibold",
     info: "bg-info-bg text-info border border-info-border",
     up: "bg-up-bg text-up border border-up-border",
     warn: "bg-warn-bg text-warn border border-warn-border",
@@ -341,7 +341,7 @@ export function StatTile({
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2.5">
           {icon && (
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-700">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-600 text-white shadow-card">
               {icon}
             </div>
           )}
@@ -679,7 +679,7 @@ export function Select({
                 }}
                 className={`flex cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-sm transition ${
                   isSel
-                    ? "bg-primary-50 font-medium text-primary-700"
+                    ? "bg-primary-100 font-semibold text-primary-800"
                     : isFocused
                     ? "bg-surface-hover text-ink"
                     : "text-ink hover:bg-surface-hover"
@@ -950,7 +950,7 @@ export function SegmentedControl<T extends string>({
             onClick={() => onChange(item.value)}
             className={`rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
               active
-                ? "bg-primary-50 text-primary-700 shadow-card ring-1 ring-primary-200/80 font-semibold"
+                ? "bg-primary-600 text-white shadow-card font-semibold"
                 : "text-mute hover:text-ink"
             }`}
           >
@@ -996,7 +996,7 @@ export function Avatar({
   return (
     <span
       aria-hidden="true"
-      className={`${sizes[size]} inline-flex shrink-0 items-center justify-center rounded-full border border-primary-200 bg-primary-50 font-semibold text-primary-700 ${className}`}
+      className={`${sizes[size]} inline-flex shrink-0 items-center justify-center rounded-full border border-primary-300 bg-primary-100 font-semibold text-primary-800 ${className}`}
     >
       {initials}
     </span>
@@ -1351,16 +1351,24 @@ export function EmptyState({
   description,
   action,
   icon,
+  bare = false,
 }: {
   title: string;
   description?: string;
   action?: ReactNode;
   icon?: ReactNode;
+  bare?: boolean;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-hairline-strong bg-card px-6 py-12 text-center">
-      <div className="mb-3.5 flex size-11 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
-        {icon ?? <FolderOpen className="size-5" strokeWidth={1.5} aria-hidden="true" />}
+    <div
+      className={
+        bare
+          ? "flex flex-col items-center justify-center px-6 py-10 text-center"
+          : "flex flex-col items-center justify-center rounded-2xl border border-dashed border-hairline-strong bg-card px-6 py-12 text-center"
+      }
+    >
+      <div className="mb-3.5 flex size-11 items-center justify-center rounded-xl bg-primary-600 text-white shadow-card">
+        {icon ?? <FolderOpen className="size-5" strokeWidth={1.75} aria-hidden="true" />}
       </div>
       <h3 className="text-base font-semibold text-ink">{title}</h3>
       {description && <p className="mt-1 max-w-sm text-sm text-mute">{description}</p>}
@@ -1373,15 +1381,21 @@ export function ErrorState({
   title = "Something went wrong",
   message,
   onRetry,
+  bare = false,
 }: {
   title?: string;
   message: string;
   onRetry?: () => void;
+  bare?: boolean;
 }) {
   return (
     <div
       role="alert"
-      className="flex flex-col items-center justify-center rounded-2xl border border-down-border bg-down-bg/50 px-6 py-10 text-center"
+      className={
+        bare
+          ? "flex flex-col items-center justify-center px-6 py-10 text-center"
+          : "flex flex-col items-center justify-center rounded-2xl border border-down-border bg-down-bg/50 px-6 py-10 text-center"
+      }
     >
       <div className="mb-3 flex size-11 items-center justify-center rounded-xl bg-down-bg text-down">
         <AlertCircle className="size-5" strokeWidth={1.5} aria-hidden="true" />

@@ -253,6 +253,7 @@ export function ConversationsView() {
             title="Select a conversation"
             description="Read-only history of what was received and sent."
             icon={<MessageSquare className="size-5" strokeWidth={1.5} aria-hidden="true" />}
+            bare
           />
         ) : !thread ? (
           <div className="space-y-3">
@@ -393,8 +394,8 @@ export function AnalyticsView() {
           <CardHeader title="By automation" description="Breakdown of sent, failed, and skipped deliveries per rule" />
         </div>
         {data.byAutomation.length === 0 ? (
-          <div className="p-6">
-            <EmptyState title="Nothing yet" description="Metrics appear once automations trigger." />
+          <div className="px-4 py-2">
+            <EmptyState title="Nothing yet" description="Metrics appear once automations trigger." bare />
           </div>
         ) : (
           <div className="overflow-x-auto">

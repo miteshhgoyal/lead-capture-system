@@ -231,7 +231,7 @@ function GroupsCard({ groups, landingLink, expectedUsername }: { groups: GroupVi
         {primary ? (
           <ul className="divide-y divide-hairline rounded-xl border border-hairline bg-bg/40">{row(primary)}</ul>
         ) : (
-          <p className="rounded-xl border border-dashed border-hairline-strong bg-bg/40 p-4 text-sm text-mute">
+          <p className="rounded-xl bg-bg/70 px-4 py-3 text-sm text-mute">
             Not connected yet. Connect it first: this is the channel your leads join.
           </p>
         )}
@@ -509,12 +509,13 @@ function PendingCard({ d, autoApprove }: { d: DeliveryView; autoApprove: boolean
       </details>
 
       {d.status === "pending_approval" && (
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
           <Button
             size="sm"
             onClick={() => act("approve")}
             loading={busy === "approve"}
             disabled={!!busy || !d.groupActive}
+            className="col-span-2 w-full sm:w-auto"
             icon={<Check className="size-3.5" strokeWidth={2} aria-hidden="true" />}
           >
             Approve &amp; post
@@ -526,6 +527,7 @@ function PendingCard({ d, autoApprove }: { d: DeliveryView; autoApprove: boolean
               onClick={() => act("approve", true)}
               loading={busy === "approve"}
               disabled={!!busy || !d.groupActive}
+              className="col-span-2 w-full sm:w-auto"
             >
               Approve &amp; auto-approve future
             </Button>
@@ -536,6 +538,7 @@ function PendingCard({ d, autoApprove }: { d: DeliveryView; autoApprove: boolean
             onClick={() => act("regenerate")}
             loading={busy === "regenerate"}
             disabled={!!busy}
+            className="w-full sm:w-auto"
             icon={<RefreshCw className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}
           >
             Regenerate
@@ -546,6 +549,7 @@ function PendingCard({ d, autoApprove }: { d: DeliveryView; autoApprove: boolean
             onClick={() => act("reject")}
             loading={busy === "reject"}
             disabled={!!busy}
+            className="w-full sm:w-auto"
             icon={<X className="size-3.5" strokeWidth={1.75} aria-hidden="true" />}
           >
             Reject

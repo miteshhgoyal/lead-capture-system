@@ -308,11 +308,12 @@ Responses:
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 border-t border-hairline pt-3">
+              <div className="grid grid-cols-2 gap-2 border-t border-hairline pt-3 sm:flex sm:flex-wrap sm:items-center">
                 <Button
                   size="sm"
-                  variant="soft"
+                  variant="primary"
                   onClick={() => copy(shareText(h), "Full setup info copied – paste it to the partner")}
+                  className="col-span-2 w-full sm:w-auto"
                   icon={<Copy className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}
                 >
                   Copy full info to share

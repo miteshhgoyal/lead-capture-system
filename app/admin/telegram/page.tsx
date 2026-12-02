@@ -319,15 +319,16 @@ function BroadcastsTab({ onOpenLog }: { onOpenLog: (f: { broadcastId: string }) 
             <Skeleton className="h-16 w-full" />
           </div>
         ) : error ? (
-          <div className="p-5">
-            <ErrorState message={error} onRetry={() => void load()} />
+          <div className="px-4 py-2">
+            <ErrorState message={error} onRetry={() => void load()} bare />
           </div>
         ) : rows.length === 0 ? (
-          <div className="p-6">
+          <div className="px-4 py-2">
             <EmptyState
               title={query ? "No matching broadcasts" : "No broadcasts yet"}
               description="Each message shows up here with its delivery status per channel."
               icon={<Send className="size-5" strokeWidth={1.5} aria-hidden="true" />}
+              bare
             />
           </div>
         ) : (
@@ -550,12 +551,12 @@ function ChannelsTab({ onOpenLog }: { onOpenLog: (f: { groupId: string }) => voi
             <Skeleton className="h-12 w-full" />
           </div>
         ) : error ? (
-          <div className="p-5">
-            <ErrorState message={error} onRetry={() => void load()} />
+          <div className="px-4 py-2">
+            <ErrorState message={error} onRetry={() => void load()} bare />
           </div>
         ) : rows.length === 0 ? (
-          <div className="p-6">
-            <EmptyState title="No channels" description="Partners connect their channels from the partner portal." />
+          <div className="px-4 py-2">
+            <EmptyState title="No channels" description="Partners connect their channels from the partner portal." bare />
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -743,12 +744,12 @@ function LogTab({ initial }: { initial: { groupId?: string; partnerId?: string; 
             <Skeleton className="h-12 w-full" />
           </div>
         ) : error ? (
-          <div className="p-5">
-            <ErrorState message={error} onRetry={() => void load()} />
+          <div className="px-4 py-2">
+            <ErrorState message={error} onRetry={() => void load()} bare />
           </div>
         ) : rows.length === 0 ? (
-          <div className="p-6">
-            <EmptyState title="No messages" description="Messages posted (or attempted) in partners' channels show up here." />
+          <div className="px-4 py-2">
+            <EmptyState title="No messages" description="Messages posted (or attempted) in partners' channels show up here." bare />
           </div>
         ) : (
           <div className="overflow-x-auto">

@@ -22,7 +22,7 @@ import {
   Skeleton,
   StatTile,
 } from "@/components/admin/AdminPrimitives";
-import { PortalAreaChart, PortalBarChart } from "@/components/portal/PortalCharts";
+import { PortalAreaChart } from "@/components/portal/PortalCharts";
 
 interface StatsData {
   metrics: {
@@ -80,22 +80,22 @@ export default function AdminOverviewPage() {
     value: d.count,
   }));
 
-  const statusItems = [
-    { key: "new", label: "New Leads", tone: "primary" as const, dotClass: "bg-primary-600" },
-    { key: "contacted", label: "Contacted", tone: "warn" as const, dotClass: "bg-warn" },
-    { key: "joined", label: "Joined Webinar", tone: "up" as const, dotClass: "bg-up" },
-    { key: "not-interested", label: "Not Interested", tone: "down" as const, dotClass: "bg-down" },
-  ];
+  const capitalItems = data?.capitalBreakdown ?? [];
+  const capitalTotal = capitalItems.reduce((sum, c) => sum + c.count, 0) || 1;
+  const capitalTones = ["primary", "primary-light", "up", "warn", "mute"] as const;
+  const capitalDots = ["bg-primary-600", "bg-primary-300", "bg-up", "bg-warn", "bg-hairline-strong"] as const;
 
-  const statusTotal = data?.metrics.totalLeads || 1;
   const total30 = data?.metrics.last30DaysLeads ?? 0;
   const weeklyPace = data?.metrics.last7DaysLeads ?? 0;
+  const dailyAvg7 = weeklyPace / 7;
+  const todayCount = data?.metrics.todayLeads ?? 0;
+  const deltaPct = weeklyPace > 0 ? Math.round(((todayCount - dailyAvg7) / Math.max(1, dailyAvg7)) * 100) : null;
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Dashboard Overview"
-        description="Live lead acquisition performance, partner activity, and pipeline conversion insights."
+        description="Live lead acquisition performance, partner activity, and audience breakdown."
       >
         <SegmentedControl
           value={range}
@@ -104,7 +104,7 @@ export default function AdminOverviewPage() {
         />
         <Link
           href="/admin/leads"
-          className="inline-flex h-10 items-center gap-2 rounded-lg border border-primary-200/80 bg-primary-50 px-4 text-xs font-semibold text-primary-700 transition hover:bg-primary-100"
+          className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary-600 px-4 text-xs font-semibold text-white shadow-card transition hover:bg-primary-700"
         >
           View All Leads
         </Link>
@@ -114,7 +114,7 @@ export default function AdminOverviewPage() {
         <ErrorState message={error} onRetry={() => void fetchStats(range)} />
       )}
 
-      {/* Row 1: 12-Col Bento — Left 3 Stacked KPI Cards + Right Primary Chart Card */}
+      {/* Row 1: 12-Col Bento — Left 3 Stacked KPI Cards + Right Trend Line Chart */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="flex flex-col gap-4 lg:col-span-4">
           {loading ? (
@@ -135,13 +135,13 @@ export default function AdminOverviewPage() {
               />
               <StatTile
                 label="Today's Leads"
-                value={(data?.metrics.todayLeads ?? 0).toLocaleString()}
+                value={todayCount.toLocaleString()}
                 subtext={`${weeklyPace.toLocaleString()} in last 7 days`}
                 delta={
-                  weeklyPace > 0
+                  deltaPct !== null
                     ? {
-                        value: `${Math.round(((data?.metrics.todayLeads ?? 0) / Math.max(1, weeklyPace / 7)) * 100)}% vs daily avg`,
-                        positive: (data?.metrics.todayLeads ?? 0) >= weeklyPace / 7,
+                        value: `${deltaPct >= 0 ? "+" : ""}${deltaPct}% vs daily avg`,
+                        positive: deltaPct >= 0,
                       }
                     : undefined
                 }
@@ -165,7 +165,7 @@ export default function AdminOverviewPage() {
           <Card className="flex h-full flex-col justify-between">
             <CardHeader
               title="Leads Over Time"
-              description={`Daily submissions across all partners (${range.toUpperCase()})`}
+              description={`Daily registrations across all partners (${range.toUpperCase()})`}
               action={
                 <SegmentedControl
                   value={range}
@@ -178,7 +178,7 @@ export default function AdminOverviewPage() {
               {loading ? (
                 <Skeleton className="h-[280px] rounded-xl" />
               ) : (
-                <PortalBarChart
+                <PortalAreaChart
                   data={chartData}
                   seriesLabel="Daily leads"
                   height={280}
@@ -191,99 +191,13 @@ export default function AdminOverviewPage() {
         </div>
       </div>
 
-      {/* Row 2: 2-Column Row — Area Trend Chart + Leads by Status */}
+      {/* Row 2: Top Partners + Real Trading Capital Breakdown */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <Card className="h-full">
             <CardHeader
-              title="Acquisition Velocity"
-              description="Cumulative submission curve with interactive daily inspection"
-              actionLabel="Leads"
-              actionHref="/admin/leads"
-            />
-            <div className="mt-5">
-              {loading ? (
-                <Skeleton className="h-[220px] rounded-xl" />
-              ) : (
-                <PortalAreaChart data={chartData} seriesLabel="Submissions" height={220} />
-              )}
-            </div>
-          </Card>
-        </div>
-
-        <div className="lg:col-span-5">
-          <Card className="flex h-full flex-col justify-between">
-            <div>
-              <CardHeader
-                title="Leads by Status"
-                description="Pipeline conversion distribution"
-                actionLabel="Manage"
-                actionHref="/admin/leads"
-              />
-
-              {loading ? (
-                <div className="mt-6 space-y-4">
-                  <Skeleton className="h-3 w-full rounded-full" />
-                  <Skeleton className="h-10 w-full" />
-                  <Skeleton className="h-10 w-full" />
-                  <Skeleton className="h-10 w-full" />
-                </div>
-              ) : (
-                <div className="mt-5 space-y-5">
-                  <MultiSegmentProgress
-                    segments={statusItems.map((s) => ({
-                      label: s.label,
-                      value: data?.statusBreakdown.find((x) => x.status === s.key)?.count ?? 0,
-                      tone: s.tone,
-                    }))}
-                  />
-
-                  <div className="space-y-3">
-                    {statusItems.map((s) => {
-                      const count = data?.statusBreakdown.find((x) => x.status === s.key)?.count ?? 0;
-                      const pct = Math.round((count / statusTotal) * 100);
-                      return (
-                        <div key={s.key} className="space-y-1.5">
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="inline-flex items-center gap-2 font-medium text-ink">
-                              <span className={`size-2 rounded-full ${s.dotClass}`} aria-hidden="true" />
-                              {s.label}
-                            </span>
-                            <span className="font-semibold text-mute tabular-nums">
-                              {count.toLocaleString()} ({pct}%)
-                            </span>
-                          </div>
-                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-bg-alt">
-                            <div
-                              style={{ width: `${pct}%` }}
-                              className={`h-full rounded-full ${s.dotClass}`}
-                            />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="mt-5 flex items-center justify-between border-t border-hairline pt-3 text-xs text-mute">
-              <span>Total pipeline volume</span>
-              <span className="font-semibold text-ink tabular-nums">
-                {(data?.metrics.totalLeads ?? 0).toLocaleString()} leads
-              </span>
-            </div>
-          </Card>
-        </div>
-      </div>
-
-      {/* Row 3: Full-Width Top Partners & Audience Breakdown Card */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-6">
-          <Card className="h-full">
-            <CardHeader
               title="Top Partners by Leads"
-              description="Highest performing referral partners"
+              description={`Highest performing referral partners (${range.toUpperCase()})`}
               actionLabel="Manage Partners"
               actionHref="/admin/partners"
             />
@@ -299,6 +213,7 @@ export default function AdminOverviewPage() {
                   title="No partner data yet"
                   description="Partner attribution breakdown appears once leads arrive."
                   icon={<Activity className="size-5" strokeWidth={1.5} aria-hidden="true" />}
+                  bare
                 />
               </div>
             ) : (
@@ -306,7 +221,13 @@ export default function AdminOverviewPage() {
                 {data.partnerBreakdown.map((p, i) => (
                   <div key={p.slug} className="flex items-center justify-between gap-3 py-3">
                     <div className="flex min-w-0 items-center gap-3">
-                      <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-xs font-semibold text-primary-700 tabular-nums">
+                      <span
+                        className={`flex size-7 shrink-0 items-center justify-center rounded-lg text-xs font-semibold tabular-nums ${
+                          i === 0
+                            ? "bg-primary-600 text-white shadow-card"
+                            : "bg-primary-100 text-primary-800"
+                        }`}
+                      >
                         {i + 1}
                       </span>
                       <div className="min-w-0">
@@ -318,7 +239,7 @@ export default function AdminOverviewPage() {
                       <div className="text-sm font-semibold text-ink tabular-nums">
                         {p.count.toLocaleString()} leads
                       </div>
-                      <div className="text-xs text-mute tabular-nums">{p.sharePct}% share</div>
+                      <div className="text-xs text-mute tabular-nums">{p.sharePct}% of total</div>
                     </div>
                   </div>
                 ))}
@@ -327,29 +248,108 @@ export default function AdminOverviewPage() {
           </Card>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:col-span-6">
-          <BreakdownCard
-            title="Trading Capital"
-            subtitle="Declared range"
-            loading={loading}
-            icon={<Wallet className="size-4" strokeWidth={1.5} aria-hidden="true" />}
-            items={(data?.capitalBreakdown ?? []).map((c) => ({ label: c.capital, count: c.count }))}
-          />
-          <BreakdownCard
-            title="Profession"
-            subtitle="Background"
-            loading={loading}
-            icon={<Briefcase className="size-4" strokeWidth={1.5} aria-hidden="true" />}
-            items={(data?.professionBreakdown ?? []).map((p) => ({ label: p.profession, count: p.count }))}
-          />
-          <BreakdownCard
-            title="Top Countries"
-            subtitle="Geography"
-            loading={loading}
-            icon={<Globe className="size-4" strokeWidth={1.5} aria-hidden="true" />}
-            items={(data?.countryBreakdown ?? []).map((c) => ({ label: c.country, count: c.count }))}
-          />
+        <div className="lg:col-span-5">
+          <Card className="flex h-full flex-col justify-between">
+            <div>
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-600 text-white shadow-card">
+                    <Wallet className="size-4" strokeWidth={1.5} aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="text-base font-semibold tracking-tight text-ink">Trading Capital</h3>
+                    <p className="text-xs text-mute">Declared investment range ({range.toUpperCase()})</p>
+                  </div>
+                </div>
+                <Link
+                  href="/admin/leads"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-mute transition-colors hover:bg-bg-alt hover:text-ink"
+                >
+                  <span>Leads</span>
+                </Link>
+              </div>
+
+              {loading ? (
+                <div className="mt-6 space-y-4">
+                  <Skeleton className="h-3 w-full rounded-full" />
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-10 w-full" />
+                </div>
+              ) : capitalItems.length === 0 ? (
+                <div className="mt-4">
+                  <EmptyState
+                    title="No capital data yet"
+                    description="Declared capital ranges appear once leads submit in this window."
+                    icon={<Wallet className="size-5" strokeWidth={1.5} aria-hidden="true" />}
+                    bare
+                  />
+                </div>
+              ) : (
+                <div className="mt-5 space-y-5">
+                  <MultiSegmentProgress
+                    segments={capitalItems.map((c, idx) => ({
+                      label: c.capital,
+                      value: c.count,
+                      tone: capitalTones[idx % capitalTones.length],
+                    }))}
+                  />
+
+                  <div className="space-y-3">
+                    {capitalItems.map((c, idx) => {
+                      const pct = Math.round((c.count / capitalTotal) * 100);
+                      const dotClass = capitalDots[idx % capitalDots.length];
+                      return (
+                        <div key={c.capital} className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span className="inline-flex min-w-0 items-center gap-2 font-medium text-ink">
+                              <span className={`size-2 shrink-0 rounded-full ${dotClass}`} aria-hidden="true" />
+                              <span className="truncate">{c.capital}</span>
+                            </span>
+                            <span className="shrink-0 font-semibold text-mute tabular-nums">
+                              {c.count.toLocaleString()} ({pct}%)
+                            </span>
+                          </div>
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-bg-alt">
+                            <div
+                              style={{ width: `${pct}%` }}
+                              className={`h-full rounded-full ${dotClass}`}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-5 flex items-center justify-between border-t border-hairline pt-3 text-xs text-mute">
+              <span>Range volume</span>
+              <span className="font-semibold text-ink tabular-nums">
+                {capitalItems.reduce((s, c) => s + c.count, 0).toLocaleString()} leads
+              </span>
+            </div>
+          </Card>
         </div>
+      </div>
+
+      {/* Row 3: Profession & Top Countries */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <BreakdownCard
+          title="Profession"
+          subtitle="Declared background"
+          loading={loading}
+          icon={<Briefcase className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+          items={(data?.professionBreakdown ?? []).map((p) => ({ label: p.profession, count: p.count }))}
+        />
+        <BreakdownCard
+          title="Top Countries"
+          subtitle="Geography"
+          loading={loading}
+          icon={<Globe className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+          items={(data?.countryBreakdown ?? []).map((c) => ({ label: c.country, count: c.count }))}
+        />
       </div>
     </div>
   );
@@ -372,7 +372,7 @@ function BreakdownCard({
   return (
     <Card className="flex flex-col">
       <div className="flex items-center gap-2.5">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-700">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-600 text-white shadow-card">
           {icon}
         </span>
         <div className="min-w-0">

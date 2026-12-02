@@ -635,18 +635,19 @@ export default function LeadsPage() {
                 ))
               ) : error ? (
                 <tr>
-                  <td colSpan={11} className="p-6">
-                    <ErrorState message={error} onRetry={() => void fetchLeads()} />
+                  <td colSpan={11} className="px-4 py-2">
+                    <ErrorState message={error} onRetry={() => void fetchLeads()} bare />
                   </td>
                 </tr>
               ) : leads.length === 0 ? (
                 <tr>
-                  <td colSpan={11} className="p-6">
+                  <td colSpan={11} className="px-4 py-2">
                     <EmptyState
                       title="No leads found"
                       description="No leads match your current filters."
                       icon={<Users className="size-5" strokeWidth={1.5} aria-hidden="true" />}
                       action={hasFilters ? <Button variant="secondary" size="sm" onClick={resetFilters}>Reset filters</Button> : undefined}
+                      bare
                     />
                   </td>
                 </tr>

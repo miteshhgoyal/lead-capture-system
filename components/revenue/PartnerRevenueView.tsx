@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AlertTriangle, ArrowLeft, CreditCard, IndianRupee, Percent, Receipt, Users } from "lucide-react";
 import { dbConnect } from "@/lib/db";
 import { Partner } from "@/lib/models/Partner";
-import { getPartnerPayments } from "@/lib/partner-payments";
+import { getPartnerPayments, summarizePartnerEarningsTrend, todayISTDateKey } from "@/lib/partner-payments";
 import { describeRules, getRevenueRules } from "@/lib/revenue-rules";
 import { phoneKey } from "@/lib/partner-revenue";
 import { maskEmail, maskPhone } from "@/lib/mask";
@@ -16,6 +16,7 @@ import {
   PageHeader,
   StatTile,
 } from "@/components/admin/AdminPrimitives";
+import { PartnerRevenueTrendCard } from "@/components/revenue/PartnerRevenueTrendCard";
 
 const fmt = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }) : "–";
@@ -124,17 +125,26 @@ export async function PartnerRevenueView({ partnerId: id, mask, admin }: { partn
         />
       </div>
 
+      {data.available && (
+        <PartnerRevenueTrendCard
+          points={summarizePartnerEarningsTrend(rows)}
+          todayKey={todayISTDateKey()}
+          admin={admin}
+        />
+      )}
+
       {/* By Product */}
       <Card className="overflow-hidden p-0">
         <div className="border-b border-hairline px-5 py-4">
           <CardHeader title="By product" description="Attributed payments grouped by product" />
         </div>
         {products.length === 0 ? (
-          <div className="p-6">
+          <div className="px-4 py-2">
             <EmptyState
               title="No payments yet"
               description="Product revenue appears once attributed leads complete a payment."
               icon={<Receipt className="size-5" strokeWidth={1.5} aria-hidden="true" />}
+              bare
             />
           </div>
         ) : (
@@ -178,11 +188,12 @@ export async function PartnerRevenueView({ partnerId: id, mask, admin }: { partn
           />
         </div>
         {leads.length === 0 ? (
-          <div className="p-6">
+          <div className="px-4 py-2">
             <EmptyState
               title="No paying customers yet"
               description="Customers who signed up through this partner and completed payment will appear here."
               icon={<Users className="size-5" strokeWidth={1.5} aria-hidden="true" />}
+              bare
             />
           </div>
         ) : (

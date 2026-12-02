@@ -66,11 +66,11 @@
   --color-accent-2: var(--accent-2);
   --color-accent-ink: var(--accent-ink);
   --color-accent-text: var(--accent-text, var(--accent));
-  --color-primary-50: var(--primary-50, #eef4ff);
-  --color-primary-100: var(--primary-100, #dbe7ff);
-  --color-primary-200: var(--primary-200, #bfd4ff);
-  --color-primary-300: var(--primary-300, #93b7ff);
-  --color-primary-400: var(--primary-400, #5a8eff);
+  --color-primary-50: var(--primary-50, #e4edff);
+  --color-primary-100: var(--primary-100, #ccdcff);
+  --color-primary-200: var(--primary-200, #9ebefd);
+  --color-primary-300: var(--primary-300, #7ca7fd);
+  --color-primary-400: var(--primary-400, #4d86ff);
   --color-primary-500: var(--primary-500, #1f6bff);
   --color-primary-600: var(--primary-600, #004fec);
   --color-primary-700: var(--primary-700, #003ec2);
@@ -88,8 +88,8 @@
   --color-down-bg: var(--down-bg, #fef2f2);
   --color-down-border: var(--down-border, #fecaca);
   --color-info: var(--info, #003ec2);
-  --color-info-bg: var(--info-bg, #eef4ff);
-  --color-info-border: var(--info-border, #bfd4ff);
+  --color-info-bg: var(--info-bg, #e4edff);
+  --color-info-border: var(--info-border, #9ebefd);
   --color-gold: var(--gold);
   --color-silver: var(--silver);
   --color-bronze: var(--bronze);
@@ -795,11 +795,11 @@ noscript .fg-draw {
  * Scoped strictly to .portal-theme so public landing pages keep their own palette and animations. */
 .portal-theme {
   /* Brand Primary Blue tonal scale (anchored at primary-600 = #004fec from /logo-light.png) */
-  --primary-50: #eef4ff;
-  --primary-100: #dbe7ff;
-  --primary-200: #bfd4ff;
-  --primary-300: #93b7ff;
-  --primary-400: #5a8eff;
+  --primary-50: #e4edff;
+  --primary-100: #ccdcff;
+  --primary-200: #9ebefd;
+  --primary-300: #7ca7fd;
+  --primary-400: #4d86ff;
   --primary-500: #1f6bff;
   --primary-600: #004fec;
   --primary-700: #003ec2;

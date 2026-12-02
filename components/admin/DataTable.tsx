@@ -225,14 +225,14 @@ export function DataTable<T>({
               ))
             ) : error ? (
               <tr>
-                <td colSpan={activeColumns.length + (hasSelection ? 1 : 0)} className="p-6">
-                  <ErrorState message={error} onRetry={onRetry} />
+                <td colSpan={activeColumns.length + (hasSelection ? 1 : 0)} className="px-4 py-2">
+                  <ErrorState message={error} onRetry={onRetry} bare />
                 </td>
               </tr>
             ) : data.length === 0 ? (
               <tr>
-                <td colSpan={activeColumns.length + (hasSelection ? 1 : 0)} className="p-6">
-                  <EmptyState title="No records" description={emptyMessage} />
+                <td colSpan={activeColumns.length + (hasSelection ? 1 : 0)} className="px-4 py-2">
+                  <EmptyState title="No records" description={emptyMessage} bare />
                 </td>
               </tr>
             ) : (

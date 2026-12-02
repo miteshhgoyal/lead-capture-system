@@ -40,27 +40,6 @@ export function Aurora({ className = "", fade = "b", soft = false }: FxProps & {
   );
 }
 
-const BEAMS: { x: string; r: number; w: number; dur: number; dl: number; bl: number }[] = [
-  { x: "6%", r: 16, w: 2, dur: 9, dl: -2, bl: 0.5 },
-  { x: "20%", r: -12, w: 3, dur: 12, dl: -7, bl: 2 },
-  { x: "34%", r: 20, w: 1.5, dur: 8, dl: -4, bl: 0.4 },
-  { x: "49%", r: -6, w: 4, dur: 14, dl: -9, bl: 5 },
-  { x: "63%", r: 14, w: 2, dur: 10, dl: -1, bl: 0.6 },
-  { x: "78%", r: -18, w: 3, dur: 11, dl: -6, bl: 2 },
-  { x: "92%", r: 10, w: 1.5, dur: 9, dl: -3, bl: 0.5 },
-];
-
-/** Slow light beams raining from the top edge. */
-export function Beams({ className = "", fade = "b" }: FxProps) {
-  return (
-    <FxLayer fade={fade} className={`rt-beams ${className}`.trim()}>
-      {BEAMS.map((b, i) => (
-        <b key={i} style={{ "--x": b.x, "--r": `${b.r}deg`, "--w": `${b.w}px`, "--dur": `${b.dur}s`, "--dl": `${b.dl}s`, "--bl": `${b.bl}px` } as CssVar} />
-      ))}
-    </FxLayer>
-  );
-}
-
 /**
  * Dot matrix. With `interactive` the dots near the pointer light up in the accent colour
  * (the pointer is tracked on the parent section, so it works even though the layer is click-through).
@@ -114,65 +93,6 @@ export function RetroGrid({ className = "", fade = "t" }: FxProps) {
     <FxLayer fade={fade} className={className}>
       <div className="rt-retro">
         <div className="rt-retro-plane" />
-      </div>
-    </FxLayer>
-  );
-}
-
-/* Market chart: a periodic line + candles so the track can loop seamlessly. */
-const CW = 1200;
-const CH = 400;
-const lineY = (x: number, phase = 0) =>
-  200 - (46 * Math.sin(((2 * Math.PI * 2 * x) / CW) + phase) + 24 * Math.sin(((2 * Math.PI * 5 * x) / CW) + 1.3 + phase) + 10 * Math.sin(((2 * Math.PI * 11 * x) / CW) + 0.4));
-const r1 = (n: number) => Math.round(n * 10) / 10;
-const linePath = (phase: number, dy: number) => {
-  const pts: string[] = [];
-  for (let x = 0; x <= CW; x += 12) pts.push(`${x === 0 ? "M" : "L"}${x} ${r1(lineY(x, phase) + dy)}`);
-  return pts.join(" ");
-};
-const MAIN_LINE = linePath(0, 0);
-const SIDE_LINE = linePath(1.9, 70);
-const CANDLES = Array.from({ length: 40 }, (_, i) => {
-  const x = i * 30 + 15;
-  const hash = (i * 2654435761) >>> 0;
-  const body = 12 + (hash % 34);
-  const wick = body + 8 + ((hash >>> 8) % 18);
-  const up = hash % 3 !== 0;
-  const mid = lineY(x) + 28 * (((hash >>> 4) % 100) / 100 - 0.5);
-  return { x, up, body: r1(body), wick: r1(wick), y: r1(mid) };
-});
-
-function ChartTile() {
-  return (
-    <svg viewBox={`0 0 ${CW} ${CH}`} preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="rt-cl-g" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.28" />
-          <stop offset="100%" stopColor="var(--accent)" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      {CANDLES.map((c) => (
-        <g key={c.x} opacity="0.3">
-          <line x1={c.x} x2={c.x} y1={c.y - c.wick / 2} y2={c.y + c.wick / 2} stroke={c.up ? "var(--up)" : "var(--down)"} strokeWidth="1.5" />
-          <rect x={c.x - 5} y={c.y - c.body / 2} width="10" height={c.body} rx="1.5" fill={c.up ? "var(--up)" : "var(--down)"} />
-        </g>
-      ))}
-      <path d={`${MAIN_LINE} L${CW} ${CH} L0 ${CH} Z`} fill="url(#rt-cl-g)" />
-      <path d={SIDE_LINE} fill="none" stroke="var(--accent-2)" strokeOpacity="0.45" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
-      <path d={MAIN_LINE} fill="none" stroke="var(--accent)" strokeOpacity="0.85" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-    </svg>
-  );
-}
-
-/** A price chart with candles that drifts sideways forever: the on-theme hero background. */
-export function ChartLines({ className = "", fade = "b" }: FxProps) {
-  return (
-    <FxLayer fade={fade} className={className}>
-      <div className="rt-chart" style={{ opacity: 0.7 }}>
-        <div className="rt-chart-track">
-          <ChartTile />
-          <ChartTile />
-        </div>
       </div>
     </FxLayer>
   );

@@ -688,13 +688,6 @@ noscript .fg-draw {
 @keyframes rt-aur-b { to { transform: translate3d(-12%, 14%, 0) scale(0.9); } }
 @keyframes rt-aur-c { to { transform: translate3d(10%, -12%, 0) scale(1.12); } }
 
-/* Beams */
-.rt-beams::before { content: ""; position: absolute; left: 10%; right: 10%; top: -30%; height: 70%; background: radial-gradient(50% 100% at 50% 0%, color-mix(in oklab, var(--accent) 24%, transparent), transparent 75%); }
-.rt-beams b { position: absolute; top: -30%; left: var(--x); width: var(--w, 2px); height: 160%; transform: rotate(var(--r, 18deg)); transform-origin: top; opacity: 0; filter: blur(var(--bl, 0.6px));
-  background: linear-gradient(to bottom, transparent, color-mix(in oklab, var(--accent) 85%, transparent) 42%, color-mix(in oklab, var(--accent-2) 70%, transparent) 62%, transparent);
-  animation: rt-beam var(--dur, 9s) ease-in-out var(--dl, 0s) infinite; }
-@keyframes rt-beam { 0%, 100% { opacity: 0; translate: -3% 0; } 50% { opacity: 0.6; translate: 3% 0; } }
-
 /* Dot grid (with a cursor-reveal layer) */
 .rt-dots { position: absolute; inset: 0; background-image: radial-gradient(color-mix(in oklab, var(--ink) 26%, transparent) 1.1px, transparent 1.7px); background-size: 22px 22px;
   -webkit-mask-image: radial-gradient(75% 70% at 50% 25%, #000 10%, transparent 82%); mask-image: radial-gradient(75% 70% at 50% 25%, #000 10%, transparent 82%); }
@@ -714,12 +707,6 @@ noscript .fg-draw {
   background-image: linear-gradient(to right, var(--g) 1px, transparent 1px), linear-gradient(to bottom, var(--g) 1px, transparent 1px); background-size: 64px 64px; animation: rt-retro 2.4s linear infinite;
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 38%); mask-image: linear-gradient(to bottom, transparent 0, #000 38%); }
 @keyframes rt-retro { to { background-position: 0 64px; } }
-
-/* Market chart drifting sideways (trading flavoured background) */
-.rt-chart { position: absolute; inset: 0; }
-.rt-chart-track { display: flex; width: 200%; height: 100%; animation: rt-chart 70s linear infinite; }
-.rt-chart-track > svg { width: 50%; height: 100%; flex: none; }
-@keyframes rt-chart { to { transform: translateX(-50%); } }
 
 /* Orb + rings */
 .rt-orb { position: absolute; pointer-events: none; border-radius: 9999px; opacity: 0.85; animation: rt-orb 14s ease-in-out infinite alternate;
@@ -784,8 +771,7 @@ noscript .fg-draw {
 [data-surface="outline"] .bg-card:not(#rt-mobile-menu):not([data-solid]) { background-color: transparent; border-color: var(--hairline-strong); box-shadow: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .rt-aurora i, .rt-beams b, .rt-squares i, .rt-retro-plane, .rt-chart-track, .rt-orb, .rt-rings i, .rt-star, .rt-shiny, .rt-dash { animation: none !important; }
-  .rt-beams b { opacity: 0.35; }
+  .rt-aurora i, .rt-squares i, .rt-retro-plane, .rt-orb, .rt-rings i, .rt-star, .rt-shiny, .rt-dash { animation: none !important; }
   .rt-rings i { opacity: 0.35; transform: scale(0.6); }
   .rt-shiny { color: var(--ink); background-image: none; }
   .rt-tilt { transform: none !important; }

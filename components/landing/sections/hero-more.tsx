@@ -1,7 +1,7 @@
 "use client";
 
 import { Icon } from "@/components/ui/icons";
-import { Aurora, Beams, ChartLines, DotGrid, Noise, Orb, Particles, RetroGrid, Rings, Squares } from "../fx/backgrounds";
+import { Aurora, DotGrid, Noise, Orb, Particles, RetroGrid, Rings, Squares } from "../fx/backgrounds";
 import { ShinyText, StarBorder, TiltCard } from "../fx/interactive";
 import { AnimatedText } from "../motion/AnimatedText";
 import { Marquee } from "../motion/Extras";
@@ -61,11 +61,10 @@ export function Hero5({ content, ctx }: HeroProps) {
   );
 }
 
-/** Variant 6: light beams, copy left with ruled highlights, the form tilting on a comet border. */
+/** Variant 6: clean split hero, copy left with ruled highlights, the form tilting on a comet border. */
 export function Hero6({ content, ctx }: HeroProps) {
   return (
     <section className="relative overflow-hidden pt-10 pb-16 lg:pt-16 lg:pb-24">
-      <Beams />
       <Noise />
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-10">
@@ -170,12 +169,11 @@ export function Hero8({ content, ctx }: HeroProps) {
   );
 }
 
-/** Variant 9: a price-ticker tape on top of a drifting market chart, copy left and form right. */
+/** Variant 9: a price-ticker tape on top, copy left and form right. */
 export function Hero9({ content, ctx }: HeroProps) {
   const tape = [...content.highlights, ...content.highlights];
   return (
     <section className="relative overflow-hidden pb-16 lg:pb-24">
-      <ChartLines />
       <div className="relative border-b border-hairline bg-card/50 py-2.5 backdrop-blur-sm">
         <Marquee gap={44} durationSeconds={40}>
           {tape.map((h, i) => (

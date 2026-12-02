@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, Lock } from "lucide-react";
-import { Aurora, Beams, Orb, Particles, RetroGrid, Rings } from "../fx/backgrounds";
+import { Aurora, Orb, Particles, RetroGrid, Rings } from "../fx/backgrounds";
 import { ShinyText, StarBorder } from "../fx/interactive";
 import { AnimatedText } from "../motion/AnimatedText";
 import { Reveal } from "../motion/Reveal";
@@ -46,7 +46,6 @@ export function Cta5({ content }: CtaProps) {
         <Reveal>
           <StarBorder>
             <div className="relative overflow-hidden rounded-3xl px-6 py-14 text-center sm:px-12">
-              <Beams />
               <div className="relative mx-auto max-w-2xl">
                 <Eyebrow>{content.eyebrow}</Eyebrow>
                 <AnimatedText as="h2" text={content.title} className="rt-h mt-4 text-2xl font-bold tracking-tight text-ink sm:text-4xl" />

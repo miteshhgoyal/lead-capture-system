@@ -1,7 +1,7 @@
 "use client";
 
 import type { Backdrop } from "@/lib/page-builder/types";
-import { Aurora, Beams, DotGrid, Mesh, Noise } from "./backgrounds";
+import { Aurora, DotGrid, Mesh, Noise } from "./backgrounds";
 
 /**
  * The fixed atmosphere under every section of a page (themeConfig.backdrop). One shared backdrop
@@ -39,7 +39,7 @@ export function PageBackdrop({ kind, fixed = true }: { kind?: Backdrop | null; f
           <DotGrid fade="none" interactive={false} />
         </>
       )}
-      {k === "beams" && <Beams fade="none" className="opacity-50" />}
+      {k === "beams" && blobs}
       {k === "mesh" && <Mesh fade="none" />}
     </div>
   );

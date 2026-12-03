@@ -48,7 +48,7 @@ export async function updateSettings(data: Partial<SiteSettingsData>): Promise<S
   const updated = await SiteSettings.findOneAndUpdate(
     { key: "main" },
     { $set: data },
-    { new: true, upsert: true }
+    { returnDocument: "after", upsert: true }
   ).lean<ISiteSettings>();
 
   return {

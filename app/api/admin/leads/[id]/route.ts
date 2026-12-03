@@ -64,7 +64,7 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
     }
 
     await dbConnect();
-    const updated = await Lead.findByIdAndUpdate(id, { $set: update }, { new: true }).lean();
+    const updated = await Lead.findByIdAndUpdate(id, { $set: update }, { returnDocument: "after" }).lean();
     if (!updated) {
       return NextResponse.json({ ok: false, error: "Lead not found" }, { status: 404 });
     }

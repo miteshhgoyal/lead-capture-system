@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { getPartnerSession } from "@/lib/partner-auth";
 import { PageHeader } from "@/components/admin/AdminPrimitives";
 import { SettingsSection } from "@/components/admin/FormField";
@@ -11,7 +12,8 @@ export const metadata: Metadata = { title: "Settings" };
 export const dynamic = "force-dynamic";
 
 export default async function AccountPage() {
-  const p = (await getPartnerSession())!;
+  const p = await getPartnerSession();
+  if (!p) redirect("/partner/login");
   const policy = await verificationPolicy();
   return (
     <div className="mx-auto max-w-4xl space-y-6">

@@ -8,38 +8,64 @@ import { hit, clientIp } from "@/lib/rate-limit";
 import { triggerLeadAutomations } from "@/lib/automations";
 import { phoneForms } from "@/lib/partner-revenue";
 
+const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Max-Age": "86400",
+};
+
+function jsonResponse(body: unknown, init?: ResponseInit) {
+  const headers = new Headers(CORS_HEADERS);
+  new Headers(init?.headers).forEach((value, key) => headers.set(key, value));
+  return NextResponse.json(body, { ...init, headers });
+}
+
+export async function OPTIONS() {
+  return new Response(null, { status: 204, headers: CORS_HEADERS });
+}
+
 export async function POST(req: Request) {
   try {
-    const ip = clientIp(req);
-
-    // 1. Rate limiting: 10 lead submissions per 60s per IP
-    const rl = await hit(`lead_${ip}`, 10, 60);
-    if (!rl.ok) {
-      return NextResponse.json(
-        { ok: false, error: "Too many submissions. Please wait a minute and try again." },
-        { status: 429, headers: { "Retry-After": String(rl.retryAfter) } }
-      );
+    let json: unknown;
+    try {
+      json = await req.json();
+    } catch {
+      return jsonResponse({ ok: false, error: "Request body must be valid JSON" }, { status: 400 });
     }
 
-    const json = await req.json();
+    const body = typeof json === "object" && json !== null && !Array.isArray(json)
+      ? (json as Record<string, unknown>)
+      : null;
 
-    // 2. Honeypot check: bots fill hidden inputs
-    if (json.hp_company && String(json.hp_company).trim().length > 0) {
+    // Honeypot check: bots fill hidden inputs.
+    if (body?.hp_company && String(body.hp_company).trim().length > 0) {
       // Fake success for bots
-      return NextResponse.json({ ok: true, success: true });
+      return jsonResponse({ ok: true, success: true });
     }
 
-    // 3. Shared Zod Validation
+    // Shared validation also enforces every required field before touching the database.
     const parsed = LeadFormSchema.safeParse(json);
     if (!parsed.success) {
       const issue = parsed.error.issues[0];
-      return NextResponse.json(
+      return jsonResponse(
         { ok: false, error: issue ? issue.message : "Invalid form submission" },
         { status: 400 }
       );
     }
 
     const data = parsed.data;
+    const ip = clientIp(req);
+
+    // Rate limiting: 10 lead submissions per 60s per IP.
+    const rl = await hit(`lead_${ip}`, 10, 60);
+    if (!rl.ok) {
+      return jsonResponse(
+        { ok: false, error: "Too many submissions. Please wait a minute and try again." },
+        { status: 429, headers: { "Retry-After": String(rl.retryAfter) } }
+      );
+    }
+
     await dbConnect();
 
     // 4. Server-Side Partner Resolution (Never trust client body alone)
@@ -52,7 +78,7 @@ export async function POST(req: Request) {
     let partnerTelegram = "";
     let partnerWhatsapp = "";
 
-    const requestedSlug = (json.partnerSlug || "").trim().toLowerCase();
+    const requestedSlug = data.partnerSlug?.trim().toLowerCase() ?? "";
     if (requestedSlug && requestedSlug !== "direct") {
       const partner = await Partner.findOne({ slug: requestedSlug, isActive: true }).lean();
       if (partner) {
@@ -152,7 +178,7 @@ export async function POST(req: Request) {
     // 8. Fire automation stub (WhatsApp / Zoom notification)
     await triggerLeadAutomations(leadDoc.toObject());
 
-    return NextResponse.json({
+    return jsonResponse({
       ok: true,
       leadId: leadDoc._id.toString(),
       isDuplicate: leadDoc.isDuplicate,
@@ -163,7 +189,7 @@ export async function POST(req: Request) {
     });
   } catch (error) {
     console.error("[api/leads] Error saving lead:", error);
-    return NextResponse.json(
+    return jsonResponse(
       { ok: false, error: "An unexpected error occurred. Please try again." },
       { status: 500 }
     );

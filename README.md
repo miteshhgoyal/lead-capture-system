@@ -176,6 +176,19 @@ The system includes a dual-storage strategy:
 
 ---
 
+## Public Lead Intake API
+
+`POST /api/leads` accepts JSON submissions from the site or another project. It is intentionally public and does not
+require a session or API key. Cross-origin browser clients are allowed (`Access-Control-Allow-Origin: *`); preflight
+`OPTIONS` requests are supported. Send JSON with `Content-Type: application/json`.
+
+Required fields: `name`, `phone`, `email`, `age`, `profession`, and `capital`. Profession and capital values must
+match the options in [`lib/validation/lead.ts`](./lib/validation/lead.ts). `countryCode` defaults to `+91`,
+`country` defaults to `India`, and `partnerSlug` is optional. Invalid JSON or fields return HTTP 400, rate limits
+return 429, and unexpected server errors return a JSON response with HTTP 500.
+
+---
+
 ## Security & Compliance
 - **Stateless HTTP-Only JWT Cookies**: Admin session token (`fogm_admin`) with SameSite Strict protection.
 - **Timing-Safe Password Verification**: Scrypt + cryptographic salt comparison via `crypto.timingSafeEqual`.

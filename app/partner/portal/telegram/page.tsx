@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { dbConnect } from "@/lib/db";
 import { getPartnerSession } from "@/lib/partner-auth";
 import { Broadcast } from "@/lib/models/Broadcast";
@@ -14,7 +15,8 @@ export const metadata: Metadata = { title: "Telegram" };
 export const dynamic = "force-dynamic";
 
 export default async function TelegramPage() {
-  const partner = (await getPartnerSession())!;
+  const partner = await getPartnerSession();
+  if (!partner) redirect("/partner/login");
   await dbConnect();
   await expireStale();
 

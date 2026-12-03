@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import {
   AlertTriangle,
   BellRing,
@@ -48,7 +49,8 @@ const STATUS: Record<string, { label: string; variant: BadgeVariant }> = {
 };
 
 export default async function PartnerDashboardPage() {
-  const partner = (await getPartnerSession())!;
+  const partner = await getPartnerSession();
+  if (!partner) redirect("/partner/login");
   await dbConnect();
 
   const match = partnerLeadMatch(partner) as never;

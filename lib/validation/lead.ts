@@ -81,6 +81,7 @@ export const LeadFormSchema = z.object({
   // Honeypot field - bots fill it, humans don't
   hp_company: z.string().optional(),
   // Tracking
+  partnerSlug: z.string().trim().max(100).optional(),
   utm_source: z.string().optional(),
   utm_medium: z.string().optional(),
   utm_campaign: z.string().optional(),

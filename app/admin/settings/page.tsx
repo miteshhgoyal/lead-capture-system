@@ -170,9 +170,10 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
-        title="System Settings"
+        title="System"
+        highlight="Settings"
         description="Configure default webinar landing page copy, community links, partner onboarding, and administrator access."
       />
 
@@ -194,16 +195,16 @@ export default function SettingsPage() {
         <div className="grid gap-6 lg:grid-cols-12">
           {/* Left Settings Sub-nav */}
           <nav aria-label="Settings sections" className="lg:col-span-3">
-            <div className="sticky top-6 space-y-1 rounded-2xl border border-hairline bg-card p-2 shadow-card">
+            <div className="sticky top-6 space-y-1 rounded-[10px] border border-stone-border bg-pure-white p-2 shadow-seline-md">
               {NAV_SECTIONS.map((s) => (
                 <a
                   key={s.id}
                   href={`#${s.id}`}
                   onClick={() => setActiveNav(s.id)}
-                  className={`block rounded-xl px-3 py-2 text-sm font-medium transition ${
+                  className={`block rounded-full px-3.5 py-2 text-sm transition ${
                     activeNav === s.id
-                      ? "bg-primary-50 font-semibold text-primary-700"
-                      : "text-mute hover:bg-surface-hover hover:text-ink"
+                      ? "bg-soot font-medium text-pure-white"
+                      : "font-normal text-warm-gray hover:bg-stone-canvas hover:text-ink-black"
                   }`}
                 >
                   {s.label}
@@ -329,10 +330,10 @@ export default function SettingsPage() {
                         accept="image/png,image/jpeg,image/webp,image/svg+xml"
                         onChange={handleLogoUpload}
                         disabled={uploadingLogo}
-                        className="block w-full text-xs text-mute file:mr-3 file:rounded-lg file:border-0 file:bg-primary-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-primary-700 hover:file:bg-primary-100"
+                        className="block w-full text-xs text-warm-gray file:mr-3 file:rounded-full file:border file:border-blue-edge/30 file:bg-blue-wash/60 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-ink-black hover:file:bg-blue-wash"
                       />
                     </div>
-                    {uploadingLogo && <p className="mt-1 text-xs text-primary-700">Uploading logo...</p>}
+                    {uploadingLogo && <p className="mt-1 text-xs text-blue-edge">Uploading logo...</p>}
                   </Field>
                 </div>
 

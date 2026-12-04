@@ -121,9 +121,10 @@ export default async function PartnerDashboardPage() {
     .map((c) => ({ label: String(c._id), count: c.count }));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
-        title={`Welcome, ${partner.name}`}
+        title="Welcome,"
+        highlight={partner.name}
         description="Your leads, earnings, and public page performance."
       />
 
@@ -133,26 +134,26 @@ export default async function PartnerDashboardPage() {
 
       {pendingTelegram > 0 && (
         <Link href="/partner/portal/telegram" className="block">
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-warn-border bg-warn-bg p-4 transition hover:opacity-95 sm:px-5">
+          <div className="flex items-center justify-between gap-3 rounded-[10px] border border-warn-border bg-warn-bg p-4 transition hover:opacity-95 sm:px-6">
             <div className="flex items-center gap-3">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-warn/15 text-warn">
-                <BellRing className="size-4" strokeWidth={1.75} aria-hidden="true" />
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-[4px] border border-warn-border bg-pure-white text-warn">
+                <BellRing className="size-4" strokeWidth={1.35} aria-hidden="true" />
               </span>
-              <p className="text-sm font-semibold text-ink">
+              <p className="text-sm font-medium text-ink-black">
                 {pendingTelegram === 1 ? "1 Telegram message is" : `${pendingTelegram} Telegram messages are`} waiting for your approval
               </p>
             </div>
-            <span className="shrink-0 text-xs font-semibold text-primary-700">Review →</span>
+            <span className="shrink-0 text-xs font-medium text-blue-edge">Review →</span>
           </div>
         </Link>
       )}
 
       {/* Leads KPI Bento Row */}
-      <section className="space-y-3">
+      <section className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-base font-semibold text-ink">Leads</h2>
-            <p className="text-xs text-mute">People who signed up through your page.</p>
+            <h2 className="font-display text-[20px] font-normal tracking-[-0.01em] text-ink-black">Leads</h2>
+            <p className="text-[13px] text-warm-gray">People who signed up through your page.</p>
           </div>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -161,23 +162,23 @@ export default async function PartnerDashboardPage() {
             value={total.toLocaleString()}
             href="/partner/portal/leads"
             actionLabel="View"
-            icon={<Users className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+            icon={<Users className="size-4" strokeWidth={1.35} aria-hidden="true" />}
           />
           <StatTile
             label="Today"
             value={today.toLocaleString()}
-            icon={<TrendingUp className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+            icon={<TrendingUp className="size-4" strokeWidth={1.35} aria-hidden="true" />}
           />
           <StatTile
             label="Last 7 days"
             value={week.toLocaleString()}
-            icon={<CalendarDays className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+            icon={<CalendarDays className="size-4" strokeWidth={1.35} aria-hidden="true" />}
           />
           <StatTile
             label="Paying customers"
             value={revenue.available ? revenue.payingCustomers.toLocaleString() : "–"}
             subtext={revenue.available && total > 0 ? `${((revenue.payingCustomers / total) * 100).toFixed(1)}% of leads` : undefined}
-            icon={<UserCheck className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+            icon={<UserCheck className="size-4" strokeWidth={1.35} aria-hidden="true" />}
           />
         </div>
 
@@ -191,13 +192,13 @@ export default async function PartnerDashboardPage() {
       </section>
 
       {/* Earnings KPI Bento Row */}
-      <section className="space-y-3">
+      <section className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-base font-semibold text-ink">Earnings</h2>
-            <p className="text-xs text-mute">Revenue from your leads and your business share.</p>
+            <h2 className="font-display text-[20px] font-normal tracking-[-0.01em] text-ink-black">Earnings</h2>
+            <p className="text-[13px] text-warm-gray">Revenue from your leads and your business share.</p>
           </div>
-          <Link href="/partner/portal/revenue" className="text-xs font-semibold text-primary-700 hover:underline">
+          <Link href="/partner/portal/revenue" className="text-xs font-medium text-blue-edge hover:underline">
             Revenue details →
           </Link>
         </div>
@@ -208,18 +209,18 @@ export default async function PartnerDashboardPage() {
               label="Revenue from your leads"
               value={formatINR(revenue.totalRevenue)}
               subtext={`${revenue.transactions.toLocaleString()} payments · ${revenue.payingCustomers.toLocaleString()} customers`}
-              icon={<IndianRupee className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+              icon={<IndianRupee className="size-4" strokeWidth={1.35} aria-hidden="true" />}
             />
             <StatTile
               label="Revenue per lead"
               value={formatINR(total ? revenue.totalRevenue / total : 0)}
-              icon={<CreditCard className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+              icon={<CreditCard className="size-4" strokeWidth={1.35} aria-hidden="true" />}
             />
             <StatTile
               label="Business share"
               value={`${percent}%`}
               subtext={percent > 0 ? undefined : "Not set yet. Contact the admin."}
-              icon={<Percent className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+              icon={<Percent className="size-4" strokeWidth={1.35} aria-hidden="true" />}
             />
             <StatTile
               label="Your share"
@@ -227,15 +228,15 @@ export default async function PartnerDashboardPage() {
               subtext={percent > 0 ? `${compactINR(share)} of ${compactINR(revenue.totalRevenue)}` : undefined}
               href="/partner/portal/revenue"
               actionLabel="Breakdown"
-              icon={<IndianRupee className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+              icon={<IndianRupee className="size-4" strokeWidth={1.35} aria-hidden="true" />}
             />
           </div>
         ) : (
-          <div className="flex items-start gap-3 rounded-2xl border border-warn-border bg-warn-bg p-5">
-            <AlertTriangle className="mt-0.5 size-5 shrink-0 text-warn" strokeWidth={1.75} aria-hidden="true" />
+          <div className="flex items-start gap-3 rounded-[10px] border border-warn-border bg-warn-bg p-5">
+            <AlertTriangle className="mt-0.5 size-5 shrink-0 text-warn" strokeWidth={1.5} aria-hidden="true" />
             <div>
-              <p className="font-semibold text-ink">Revenue is not available right now</p>
-              <p className="mt-0.5 text-sm text-mute">
+              <p className="font-medium text-ink-black">Revenue is not available right now</p>
+              <p className="mt-0.5 text-sm text-warm-gray">
                 {revenue.reason === "not_configured"
                   ? "The revenue database has not been connected yet."
                   : "The revenue database could not be reached. Please try again in a moment."}{" "}
@@ -257,7 +258,7 @@ export default async function PartnerDashboardPage() {
 
       {/* Recent Leads */}
       <Card className="overflow-hidden p-0">
-        <div className="border-b border-hairline px-5 py-4">
+        <div className="border-b border-stone-border px-6 py-4">
           <CardHeader
             title="Recent leads"
             description="Latest registrations attributed to your page"
@@ -270,34 +271,44 @@ export default async function PartnerDashboardPage() {
             <EmptyState
               title="No leads yet"
               description="Share your public page link above to start capturing leads."
-              icon={<Users className="size-5" strokeWidth={1.5} aria-hidden="true" />}
+              icon={<Users className="size-5" strokeWidth={1.35} aria-hidden="true" />}
               bare
             />
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px] border-collapse text-left text-sm">
-              <thead className="border-b border-hairline bg-bg-alt/70 text-[11px] font-semibold uppercase tracking-wider text-mute">
+          <div className="max-h-[60vh] overflow-auto">
+            <table className="w-full min-w-[560px] border-separate border-spacing-0 text-left text-sm tabular-nums">
+              <thead>
                 <tr>
                   {["Name", "Phone", "Email", "Status", "Date"].map((h) => (
-                    <th key={h} scope="col" className="px-4 py-3">
+                    <th
+                      key={h}
+                      scope="col"
+                      className="sticky top-0 z-[2] h-10 whitespace-nowrap border-b border-stone-border bg-stone-canvas px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-warm-gray first:sticky first:left-0 first:z-[3]"
+                    >
                       {h}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-hairline">
+              <tbody>
                 {recent.map((l) => (
-                  <tr key={String(l._id)} className="h-12 transition-colors hover:bg-surface-hover">
-                    <td className="px-4 py-2.5 font-medium text-ink">{l.name}</td>
-                    <td className="px-4 py-2.5 font-mono text-xs text-mute">{maskPhone(l.phone)}</td>
-                    <td className="px-4 py-2.5 font-mono text-xs text-mute">{maskEmail(l.email)}</td>
-                    <td className="px-4 py-2.5">
+                  <tr key={String(l._id)} className="group">
+                    <td className="sticky left-0 z-[1] border-b border-stone-border bg-pure-white px-3 py-2.5 font-medium text-ink-black group-hover:bg-stone-canvas">
+                      {l.name}
+                    </td>
+                    <td className="border-b border-stone-border bg-pure-white px-3 py-2.5 font-mono text-xs text-warm-gray group-hover:bg-stone-canvas">
+                      {maskPhone(l.phone)}
+                    </td>
+                    <td className="border-b border-stone-border bg-pure-white px-3 py-2.5 font-mono text-xs text-warm-gray group-hover:bg-stone-canvas">
+                      {maskEmail(l.email)}
+                    </td>
+                    <td className="border-b border-stone-border bg-pure-white px-3 py-2.5 group-hover:bg-stone-canvas">
                       <Badge variant={STATUS[l.status]?.variant ?? "mute"} dot>
                         {STATUS[l.status]?.label ?? l.status}
                       </Badge>
                     </td>
-                    <td className="whitespace-nowrap px-4 py-2.5 text-xs text-mute tabular-nums">
+                    <td className="whitespace-nowrap border-b border-stone-border bg-pure-white px-3 py-2.5 text-xs text-warm-gray tabular-nums group-hover:bg-stone-canvas">
                       {l.createdAt.toLocaleDateString("en-IN")}
                     </td>
                   </tr>

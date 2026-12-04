@@ -1,16 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Download, MessageSquare, RotateCcw } from "lucide-react";
+import { Download, MessageSquare } from "lucide-react";
 import {
   Badge,
   Button,
   Card,
   CardHeader,
-  DatePickerTrigger,
   EmptyState,
   ErrorState,
-  NativeSelect,
   SearchInput,
   SegmentedControl,
   Skeleton,
@@ -18,6 +16,7 @@ import {
 } from "@/components/admin/AdminPrimitives";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { PortalStackedBarChart } from "@/components/portal/PortalCharts";
+import { UnifiedFilterBar, type UnifiedFilterDef } from "@/components/ui/UnifiedFilterBar";
 import { api, fmt } from "./api";
 
 /* ── Leads ───────────────────────────────────────────────────────────────── */
@@ -99,51 +98,39 @@ export function LeadsView() {
     setPage(1);
   };
 
+  const dmFilters: UnifiedFilterDef[] = [
+    {
+      kind: "select",
+      key: "hasEmail",
+      label: "Email",
+      emptyValue: "",
+      emptyLabel: "All emails",
+      value: hasEmail,
+      onChange: (v) => {
+        setHasEmail(v);
+        setPage(1);
+      },
+      options: [
+        { value: "yes", label: "Has email" },
+        { value: "no", label: "No email" },
+      ],
+    },
+    {
+      kind: "daterange",
+      key: "captured",
+      label: "Captured",
+      from,
+      to,
+      onChange: (f, t) => {
+        setFrom(f);
+        setTo(t);
+        setPage(1);
+      },
+    },
+  ];
+
   return (
     <div className="space-y-4">
-      <Card className="space-y-4 p-4">
-        <div className="grid gap-3 sm:grid-cols-3">
-          <div className="sm:col-span-2">
-            <label className="mb-1.5 block text-xs font-medium text-mute">Search</label>
-            <SearchInput placeholder="Username or email…" value={q} onClear={() => setQ("")} onChange={(e) => setQ(e.target.value)} />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-mute">Email</label>
-            <NativeSelect aria-label="Email filter" value={hasEmail} onChange={(e) => { setHasEmail(e.target.value); setPage(1); }}>
-              <option value="">All</option>
-              <option value="yes">Has email</option>
-              <option value="no">No email</option>
-            </NativeSelect>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-3">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-mute">
-            <span className="font-medium">Captured:</span>
-            <DatePickerTrigger label="From" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1); }} />
-            <span>to</span>
-            <DatePickerTrigger label="To" value={to} onChange={(e) => { setTo(e.target.value); setPage(1); }} />
-          </div>
-          <div className="flex items-center gap-2">
-            {(q || hasEmail || from || to) && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={clear}
-                icon={<RotateCcw className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}
-                className="text-down hover:bg-down-bg hover:text-down"
-              >
-                Clear
-              </Button>
-            )}
-            <a href={`/api/autodm/leads/export?${query}`} download>
-              <Button size="sm" variant="soft" icon={<Download className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}>
-                Export Data
-              </Button>
-            </a>
-          </div>
-        </div>
-      </Card>
-
       <DataTable<Lead>
         columns={cols}
         data={rows}
@@ -159,6 +146,17 @@ export function LeadsView() {
           setLimit(n);
           setPage(1);
         }}
+        search={q}
+        onSearchChange={setQ}
+        searchPlaceholder="Search username or email…"
+        tools={
+          <a href={`/api/autodm/leads/export?${query}`} download>
+            <Button size="sm" variant="soft" icon={<Download className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}>
+              Export Data
+            </Button>
+          </a>
+        }
+        toolbar={<UnifiedFilterBar filters={dmFilters} onClearAll={clear} />}
         emptyMessage="No leads yet. They appear when an automation replies to someone."
       />
     </div>
@@ -229,8 +227,8 @@ export function ConversationsView() {
                 <button
                   type="button"
                   onClick={() => setSel(c.id)}
-                  className={`w-full rounded-xl px-3 py-2.5 text-left text-sm transition ${
-                    sel === c.id ? "bg-primary-50 text-primary-800" : "hover:bg-surface-hover"
+                  className={`w-full rounded-[6px] px-3 py-2.5 text-left text-sm transition ${
+                    sel === c.id ? "bg-blue-wash/45 font-medium text-ink-black" : "hover:bg-stone-canvas"
                   }`}
                 >
                   <div className="font-semibold text-ink">{c.username ? `@${c.username}` : c.externalUserId}</div>
@@ -269,14 +267,14 @@ export function ConversationsView() {
               {thread.messages.map((m) => (
                 <div key={m.id} className={`flex ${m.direction === "outbound" ? "justify-end" : ""}`}>
                   <div
-                    className={`max-w-[80%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-sm ${
+                    className={`max-w-[80%] whitespace-pre-wrap rounded-[10px] px-3.5 py-2.5 text-sm ${
                       m.direction === "outbound"
-                        ? "bg-primary-600 text-white"
-                        : "border border-hairline bg-bg text-ink"
+                        ? "bg-soot text-pure-white"
+                        : "border border-stone-border bg-stone-canvas text-ink-black"
                     }`}
                   >
                     {m.content}
-                    <div className={`mt-1 text-[11px] ${m.direction === "outbound" ? "text-white/75" : "text-mute"}`}>
+                    <div className={`mt-1 text-[11px] ${m.direction === "outbound" ? "text-pure-white/75" : "text-warm-gray"}`}>
                       {fmt(m.createdAt)}
                     </div>
                   </div>
@@ -398,23 +396,39 @@ export function AnalyticsView() {
             <EmptyState title="Nothing yet" description="Metrics appear once automations trigger." bare />
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-sm">
-              <thead className="border-b border-hairline bg-bg-alt/70 text-[11px] font-semibold uppercase tracking-wider text-mute">
+          <div className="max-h-[60vh] overflow-auto">
+            <table className="w-full border-separate border-spacing-0 text-left text-sm tabular-nums">
+              <thead>
                 <tr>
-                  <th scope="col" className="px-5 py-3">Automation</th>
-                  <th scope="col" className="px-4 py-3 text-right">Sent</th>
-                  <th scope="col" className="px-4 py-3 text-right">Failed</th>
-                  <th scope="col" className="px-5 py-3 text-right">Skipped</th>
+                  <th scope="col" className="sticky left-0 top-0 z-[3] h-10 whitespace-nowrap border-b border-stone-border bg-stone-canvas px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-warm-gray">
+                    Automation
+                  </th>
+                  <th scope="col" className="sticky top-0 z-[2] h-10 whitespace-nowrap border-b border-stone-border bg-stone-canvas px-4 py-2 text-right text-[11px] font-semibold uppercase tracking-wider text-warm-gray">
+                    Sent
+                  </th>
+                  <th scope="col" className="sticky top-0 z-[2] h-10 whitespace-nowrap border-b border-stone-border bg-stone-canvas px-4 py-2 text-right text-[11px] font-semibold uppercase tracking-wider text-warm-gray">
+                    Failed
+                  </th>
+                  <th scope="col" className="sticky top-0 z-[2] h-10 whitespace-nowrap border-b border-stone-border bg-stone-canvas px-4 py-2 text-right text-[11px] font-semibold uppercase tracking-wider text-warm-gray">
+                    Skipped
+                  </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-hairline">
+              <tbody>
                 {data.byAutomation.map((a) => (
-                  <tr key={a.id} className="h-12 transition-colors hover:bg-surface-hover">
-                    <td className="px-5 py-2.5 font-medium text-ink">{a.name}</td>
-                    <td className="px-4 py-2.5 text-right font-semibold text-up tabular-nums">{a.sent}</td>
-                    <td className="px-4 py-2.5 text-right font-semibold text-down tabular-nums">{a.failed}</td>
-                    <td className="px-5 py-2.5 text-right text-mute tabular-nums">{a.skipped}</td>
+                  <tr key={a.id} className="group">
+                    <td className="sticky left-0 z-[1] border-b border-stone-border bg-pure-white px-4 py-2.5 font-medium text-ink-black group-hover:bg-stone-canvas">
+                      {a.name}
+                    </td>
+                    <td className="border-b border-stone-border bg-pure-white px-4 py-2.5 text-right font-mono font-semibold text-up tabular-nums group-hover:bg-stone-canvas">
+                      {a.sent}
+                    </td>
+                    <td className="border-b border-stone-border bg-pure-white px-4 py-2.5 text-right font-mono font-semibold text-down tabular-nums group-hover:bg-stone-canvas">
+                      {a.failed}
+                    </td>
+                    <td className="border-b border-stone-border bg-pure-white px-4 py-2.5 text-right font-mono text-warm-gray tabular-nums group-hover:bg-stone-canvas">
+                      {a.skipped}
+                    </td>
                   </tr>
                 ))}
               </tbody>

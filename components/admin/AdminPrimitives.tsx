@@ -35,6 +35,15 @@ export function onSpotlightMove(_e: React.PointerEvent<HTMLElement>) {
   /* intentional no-op in redesigned portal */
 }
 
+/** Inline blue highlight span: #004fec text on #e4edff pill wash (use once per headline). */
+export function HighlightText({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return (
+    <span className={`seline-highlight ${className}`}>
+      {children}
+    </span>
+  );
+}
+
 /** Formats a money string (e.g. "₹1,24,000") with the currency symbol in lighter weight. */
 export function FormatCurrency({ value }: { value: ReactNode }) {
   if (typeof value !== "string") return <>{value}</>;
@@ -73,26 +82,26 @@ export function Button({
   ...props
 }: ButtonProps) {
   const base =
-    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition duration-150 ease-out active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:ring-offset-card motion-reduce:transition-none cursor-pointer";
+    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full transition duration-150 ease-out active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-signal focus-visible:ring-offset-2 focus-visible:ring-offset-card motion-reduce:transition-none cursor-pointer";
 
   const sizes = {
-    sm: iconOnly ? "size-9 p-0 text-xs" : "h-9 px-3 text-xs font-medium",
-    md: iconOnly ? "size-10 p-0 text-sm" : "h-10 px-4 text-sm font-medium",
-    lg: iconOnly ? "size-11 p-0 text-sm" : "h-11 px-5 text-sm font-semibold",
-    icon: "size-10 p-0 text-sm",
+    sm: iconOnly ? "size-8 p-0 text-xs" : "h-8 px-3.5 text-xs",
+    md: iconOnly ? "size-9 p-0 text-sm" : "h-9 px-4 text-sm",
+    lg: iconOnly ? "size-10 p-0 text-sm" : "h-10 px-5 text-sm",
+    icon: "size-9 p-0 text-sm",
   };
 
   const variants: Record<ButtonVariant, string> = {
     primary:
-      "bg-primary-600 text-white shadow-card enabled:hover:bg-primary-700 enabled:active:bg-primary-800",
+      "border border-blue-edge bg-blue-signal font-medium text-pure-white shadow-seline-subtle enabled:hover:bg-blue-edge",
     secondary:
-      "border border-hairline-strong bg-card text-ink shadow-card enabled:hover:bg-surface-hover enabled:hover:border-primary-300",
+      "border border-stone-border bg-transparent font-normal text-ink-black enabled:hover:bg-stone-canvas enabled:hover:border-stone-muted",
     soft:
-      "border border-primary-300 bg-primary-100 text-primary-700 font-semibold shadow-card enabled:hover:bg-primary-600 enabled:hover:text-white enabled:hover:border-primary-600",
+      "border border-blue-edge/35 bg-blue-wash/60 font-medium text-ink-black enabled:hover:bg-blue-wash",
     danger:
-      "bg-down text-white shadow-card enabled:hover:opacity-90",
+      "border border-down bg-down font-medium text-pure-white shadow-seline-subtle enabled:hover:opacity-90",
     ghost:
-      "text-mute enabled:hover:bg-bg-alt enabled:hover:text-ink",
+      "font-normal text-warm-gray enabled:hover:bg-stone-canvas enabled:hover:text-ink-black",
   };
 
   return (
@@ -132,32 +141,32 @@ export function Badge({
   dot?: boolean;
 }) {
   const variants: Record<BadgeVariant, string> = {
-    accent: "bg-primary-100 text-primary-800 border border-primary-300 font-semibold",
-    info: "bg-info-bg text-info border border-info-border",
+    accent: "bg-blue-wash/75 text-primary-800 border border-blue-edge/30 font-medium",
+    info: "bg-info-bg text-primary-800 border border-info-border",
     up: "bg-up-bg text-up border border-up-border",
     warn: "bg-warn-bg text-warn border border-warn-border",
     down: "bg-down-bg text-down border border-down-border",
-    mute: "bg-bg-alt text-mute border border-hairline",
+    mute: "bg-stone-canvas text-warm-gray border border-stone-border",
     gold: "bg-warn-bg text-warn border border-warn-border",
-    silver: "bg-bg-alt text-mute border border-hairline",
-    bronze: "bg-bg-alt text-ink-body border border-hairline-strong",
+    silver: "bg-stone-canvas text-warm-gray border border-stone-border",
+    bronze: "bg-stone-canvas text-ink-black border border-stone-muted",
   };
 
   const dotColors: Record<BadgeVariant, string> = {
-    accent: "bg-primary-600",
-    info: "bg-info",
+    accent: "bg-blue-signal",
+    info: "bg-blue-edge",
     up: "bg-up",
     warn: "bg-warn",
     down: "bg-down",
-    mute: "bg-mute",
+    mute: "bg-ash-gray",
     gold: "bg-warn",
-    silver: "bg-mute",
-    bronze: "bg-ink-body",
+    silver: "bg-warm-gray",
+    bronze: "bg-ink-black",
   };
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${variants[variant]} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-normal ${variants[variant]} ${className}`}
     >
       {dot && <span className={`size-1.5 rounded-full ${dotColors[variant]}`} aria-hidden="true" />}
       {children}
@@ -178,20 +187,22 @@ export function DeltaChip({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${
-        positive ? "bg-up-bg text-up" : "bg-down-bg text-down"
+      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium tabular-nums ${
+        positive
+          ? "border-stone-border bg-stone-canvas text-ink-black"
+          : "border-down-border bg-down-bg text-down"
       } ${className}`}
     >
       <span
         className={`inline-flex size-4 items-center justify-center rounded-full ${
-          positive ? "bg-up/15" : "bg-down/15"
+          positive ? "bg-blue-wash text-blue-edge" : "bg-down/15 text-down"
         }`}
         aria-hidden="true"
       >
         {positive ? (
-          <ArrowUpRight className="size-3" strokeWidth={2} />
+          <ArrowUpRight className="size-3" strokeWidth={1.75} />
         ) : (
-          <ArrowDownRight className="size-3" strokeWidth={2} />
+          <ArrowDownRight className="size-3" strokeWidth={1.75} />
         )}
       </span>
       {value}
@@ -217,8 +228,8 @@ export function Card({
   return (
     <div
       onClick={onClick}
-      className={`rounded-2xl border border-hairline bg-card p-5 shadow-card transition-colors duration-150 ${
-        onClick ? "cursor-pointer hover:border-hairline-strong" : ""
+      className={`rounded-[10px] border border-stone-border bg-pure-white p-6 shadow-seline-md transition-colors duration-150 ${
+        onClick ? "cursor-pointer hover:border-stone-muted" : ""
       } ${className}`}
     >
       {children}
@@ -244,29 +255,33 @@ export function CardHeader({
   className?: string;
 }) {
   return (
-    <div className={`flex items-start justify-between gap-3 ${className}`}>
+    <div className={`flex flex-wrap items-start justify-between gap-3 ${className}`}>
       <div className="min-w-0">
-        <h3 className="text-base font-semibold tracking-tight text-ink">{title}</h3>
-        {description && <p className="mt-0.5 text-xs text-mute">{description}</p>}
+        <h3 className="font-display text-[18px] font-normal leading-[1.35] tracking-[-0.017em] text-ink-black">
+          {title}
+        </h3>
+        {description && (
+          <p className="mt-1 text-[13px] leading-[1.53] tracking-[0.004em] text-warm-gray">{description}</p>
+        )}
       </div>
       {action ? (
         <div className="shrink-0">{action}</div>
       ) : actionHref ? (
         <Link
           href={actionHref}
-          className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-mute transition-colors hover:bg-bg-alt hover:text-ink"
+          className="inline-flex shrink-0 items-center gap-1 rounded-full border border-stone-border px-3 py-1 text-xs font-normal text-ink-black transition-colors hover:bg-stone-canvas"
         >
           <span>{actionLabel ?? "View"}</span>
-          <ArrowUpRight className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+          <ArrowUpRight className="size-3.5 text-warm-gray" strokeWidth={1.35} aria-hidden="true" />
         </Link>
       ) : onAction ? (
         <button
           type="button"
           onClick={onAction}
-          className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-mute transition-colors hover:bg-bg-alt hover:text-ink"
+          className="inline-flex shrink-0 items-center gap-1 rounded-full border border-stone-border px-3 py-1 text-xs font-normal text-ink-black transition-colors hover:bg-stone-canvas"
         >
           <span>{actionLabel ?? "View"}</span>
-          <ArrowUpRight className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+          <ArrowUpRight className="size-3.5 text-warm-gray" strokeWidth={1.35} aria-hidden="true" />
         </button>
       ) : null}
     </div>
@@ -277,18 +292,32 @@ export function CardHeader({
 
 export function PageHeader({
   title,
+  highlight,
   description,
   children,
 }: {
   title: string;
+  highlight?: string;
   description?: string;
   children?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <div className="mb-8 flex flex-col justify-between gap-4 border-b border-stone-border pb-6 sm:flex-row sm:items-end">
       <div className="min-w-0">
-        <h1 className="text-xl font-semibold tracking-tight text-ink sm:text-2xl">{title}</h1>
-        {description && <p className="mt-1 text-sm text-mute">{description}</p>}
+        <h1 className="font-display text-[28px] font-normal leading-[1.2] tracking-[-0.025em] text-ink-black sm:text-[32px]">
+          {title}
+          {highlight && (
+            <>
+              {" "}
+              <HighlightText>{highlight}</HighlightText>
+            </>
+          )}
+        </h1>
+        {description && (
+          <p className="mt-2 max-w-2xl text-[14px] font-normal leading-[1.64] tracking-[0.003em] text-warm-gray">
+            {description}
+          </p>
+        )}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2.5 shrink-0">{children}</div>}
     </div>
@@ -307,8 +336,12 @@ export function SectionHeader({
   return (
     <div className="mb-4 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
       <div>
-        <h2 className="text-base font-semibold text-ink">{title}</h2>
-        {description && <p className="mt-0.5 text-xs text-mute">{description}</p>}
+        <h2 className="font-display text-[20px] font-normal leading-[1.2] tracking-[-0.01em] text-ink-black">
+          {title}
+        </h2>
+        {description && (
+          <p className="mt-0.5 text-[13px] leading-[1.53] text-warm-gray">{description}</p>
+        )}
       </div>
       {children && <div className="flex items-center gap-2">{children}</div>}
     </div>
@@ -337,40 +370,40 @@ export function StatTile({
   actionLabel?: string;
 }) {
   return (
-    <div className="rounded-2xl border border-hairline bg-card p-5 shadow-card transition-colors duration-150 hover:border-hairline-strong">
+    <div className="rounded-[10px] border border-stone-border bg-pure-white p-6 shadow-seline-md transition-colors duration-150 hover:border-stone-muted">
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2.5">
           {icon && (
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-600 text-white shadow-card">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-[4px] border border-stone-border bg-stone-canvas text-ink-black">
               {icon}
             </div>
           )}
-          <span className="truncate text-xs font-medium text-mute">{label}</span>
+          <span className="truncate text-[13px] font-normal text-warm-gray">{label}</span>
         </div>
         {href && (
           <Link
             href={href}
-            className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-mute transition-colors hover:bg-bg-alt hover:text-ink"
+            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-stone-border px-2.5 py-0.5 text-xs font-normal text-ink-black transition-colors hover:bg-stone-canvas"
           >
             <span>{actionLabel}</span>
-            <ArrowUpRight className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+            <ArrowUpRight className="size-3 text-warm-gray" strokeWidth={1.35} aria-hidden="true" />
           </Link>
         )}
       </div>
 
-      <div className="mt-3 text-[28px] font-semibold leading-tight tracking-tight text-ink tabular-nums sm:text-[32px]">
+      <div className="mt-3 font-display text-[30px] font-normal leading-[1.15] tracking-[-0.025em] text-ink-black tabular-nums sm:text-[32px]">
         <FormatCurrency value={value} />
       </div>
 
       {(subtext || delta) && (
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-          {subtext ? <span className="text-mute">{subtext}</span> : <span />}
+          {subtext ? <span className="text-warm-gray">{subtext}</span> : <span />}
           {delta && <DeltaChip value={delta.value} positive={delta.positive ?? true} />}
         </div>
       )}
 
       {tooltip && (
-        <p className="mt-2.5 border-t border-hairline pt-2 text-xs text-faint" title={tooltip}>
+        <p className="mt-2.5 border-t border-stone-border pt-2.5 text-xs text-ash-gray" title={tooltip}>
           {tooltip}
         </p>
       )}
@@ -471,7 +504,7 @@ export function Field({
 }
 
 export const controlClass =
-  "h-10 w-full rounded-lg border border-hairline-strong bg-card px-3 text-sm text-ink outline-none transition placeholder:text-faint hover:border-primary-300 focus-visible:border-primary-600 focus-visible:ring-2 focus-visible:ring-primary-500/20 disabled:cursor-not-allowed disabled:opacity-50";
+  "h-9 w-full rounded-[6px] border border-stone-muted bg-pure-white px-3 py-1 text-sm text-ink-black outline-none transition placeholder:text-warm-gray hover:border-ash-gray focus-visible:border-blue-edge focus-visible:ring-2 focus-visible:ring-blue-signal/30 disabled:cursor-not-allowed disabled:opacity-50";
 
 export const Input = forwardRef<
   HTMLInputElement,
@@ -537,7 +570,7 @@ export const Textarea = forwardRef<
     <textarea
       ref={ref}
       aria-invalid={error || undefined}
-      className={`w-full rounded-lg border border-hairline-strong bg-card p-3 text-sm text-ink outline-none transition placeholder:text-faint hover:border-primary-300 focus-visible:border-primary-600 focus-visible:ring-2 focus-visible:ring-primary-500/20 disabled:cursor-not-allowed disabled:opacity-50 ${
+      className={`w-full rounded-[6px] border border-stone-muted bg-pure-white p-3 text-sm text-ink-black outline-none transition placeholder:text-warm-gray hover:border-ash-gray focus-visible:border-blue-edge focus-visible:ring-2 focus-visible:ring-blue-signal/30 disabled:cursor-not-allowed disabled:opacity-50 ${
         error ? "border-down focus-visible:border-down focus-visible:ring-down/20" : ""
       } ${className}`}
       {...props}
@@ -646,15 +679,15 @@ export function Select({
         disabled={disabled}
         onClick={() => setOpen(!open)}
         onKeyDown={handleKeyDown}
-        className="flex h-10 w-full items-center justify-between rounded-lg border border-hairline-strong bg-card px-3 text-sm text-ink transition hover:border-primary-300 focus-visible:border-primary-600 focus-visible:ring-2 focus-visible:ring-primary-500/20 disabled:opacity-50"
+        className="flex h-9 w-full items-center justify-between rounded-[6px] border border-stone-muted bg-pure-white px-3 text-sm text-ink-black transition hover:border-ash-gray focus-visible:border-blue-edge focus-visible:ring-2 focus-visible:ring-blue-signal/30 disabled:opacity-50"
       >
         <span className="flex items-center gap-2 truncate">
           {selected?.icon}
-          <span className={selected ? "text-ink" : "text-faint"}>{selected ? selected.label : placeholder}</span>
+          <span className={selected ? "text-ink-black" : "text-warm-gray"}>{selected ? selected.label : placeholder}</span>
         </span>
         <ChevronDown
-          className={`size-4 shrink-0 text-mute transition-transform duration-150 ${open ? "rotate-180" : ""}`}
-          strokeWidth={1.5}
+          className={`size-4 shrink-0 text-warm-gray transition-transform duration-150 ${open ? "rotate-180" : ""}`}
+          strokeWidth={1.35}
           aria-hidden="true"
         />
       </button>
@@ -663,7 +696,7 @@ export function Select({
         <div
           id={listboxId}
           role="listbox"
-          className="absolute z-50 mt-1.5 max-h-60 w-full overflow-auto rounded-xl border border-hairline bg-card p-1 shadow-popover animate-[f-fadein_.15s_ease-out]"
+          className="absolute z-50 mt-1.5 max-h-60 w-full overflow-auto rounded-[10px] border border-stone-border bg-pure-white p-1 shadow-seline-xl animate-[f-fadein_.15s_ease-out]"
         >
           {options.map((opt, i) => {
             const isSel = opt.value === value;
@@ -677,19 +710,19 @@ export function Select({
                   onChange(opt.value);
                   setOpen(false);
                 }}
-                className={`flex cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-sm transition ${
+                className={`flex cursor-pointer items-center justify-between rounded-[6px] px-3 py-2 text-sm transition ${
                   isSel
-                    ? "bg-primary-100 font-semibold text-primary-800"
+                    ? "bg-blue-wash/55 font-medium text-ink-black"
                     : isFocused
-                    ? "bg-surface-hover text-ink"
-                    : "text-ink hover:bg-surface-hover"
+                    ? "bg-stone-canvas text-ink-black"
+                    : "text-ink-black hover:bg-stone-canvas"
                 }`}
               >
                 <div className="flex items-center gap-2 truncate">
                   {opt.icon}
                   <span className="truncate">{opt.label}</span>
                 </div>
-                {isSel && <Check className="size-4 shrink-0 text-primary-700" strokeWidth={2} aria-hidden="true" />}
+                {isSel && <Check className="size-4 shrink-0 text-blue-edge" strokeWidth={1.75} aria-hidden="true" />}
               </div>
             );
           })}
@@ -711,8 +744,8 @@ export function DatePickerTrigger({
   return (
     <div className={`relative inline-flex items-center ${className}`}>
       <Calendar
-        className="pointer-events-none absolute left-3 size-4 text-mute"
-        strokeWidth={1.5}
+        className="pointer-events-none absolute left-3 size-4 text-warm-gray"
+        strokeWidth={1.35}
         aria-hidden="true"
       />
       <input
@@ -720,7 +753,7 @@ export function DatePickerTrigger({
         value={value}
         onChange={onChange}
         aria-label={label}
-        className="h-10 rounded-lg border border-hairline-strong bg-card pl-9 pr-3 text-xs font-medium text-ink outline-none transition hover:border-primary-300 focus-visible:border-primary-600 focus-visible:ring-2 focus-visible:ring-primary-500/20 disabled:opacity-50"
+        className="h-9 rounded-[6px] border border-stone-muted bg-pure-white pl-9 pr-3 text-xs font-normal text-ink-black outline-none transition hover:border-ash-gray focus-visible:border-blue-edge focus-visible:ring-2 focus-visible:ring-blue-signal/30 disabled:opacity-50"
         {...props}
       />
     </div>
@@ -867,12 +900,12 @@ export function Switch({
         aria-label={ariaLabel ?? label}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${
-          checked ? "bg-primary-600" : "bg-hairline-strong"
+        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-signal focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${
+          checked ? "border-blue-edge bg-blue-signal" : "border-stone-muted bg-stone-border"
         }`}
       >
         <span
-          className={`inline-block size-4 transform rounded-full bg-white shadow-xs transition-transform duration-150 ${
+          className={`inline-block size-4 transform rounded-full bg-pure-white shadow-seline-subtle transition-transform duration-150 ${
             checked ? "translate-x-6" : "translate-x-1"
           }`}
         />
@@ -897,7 +930,7 @@ export function Tabs<T extends string>({
   return (
     <div
       role="tablist"
-      className={`flex flex-wrap items-center gap-1 border-b border-hairline ${className}`}
+      className={`flex flex-wrap items-center gap-2 border-b border-stone-border pb-3.5 ${className}`}
     >
       {items.map((item) => {
         const active = item.value === value;
@@ -908,10 +941,10 @@ export function Tabs<T extends string>({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(item.value)}
-            className={`relative inline-flex items-center gap-2 px-3.5 py-2.5 text-sm font-medium transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm transition-colors cursor-pointer ${
               active
-                ? "text-primary-700 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary-600"
-                : "text-mute hover:text-ink"
+                ? "bg-soot font-medium text-pure-white"
+                : "border border-stone-border bg-pure-white font-normal text-ink-black hover:bg-stone-canvas"
             }`}
           >
             <span>{item.label}</span>
@@ -937,7 +970,7 @@ export function SegmentedControl<T extends string>({
   return (
     <div
       role="tablist"
-      className={`inline-flex items-center gap-1 rounded-full border border-hairline bg-bg-alt p-1 ${className}`}
+      className={`inline-flex flex-wrap items-center gap-1.5 ${className}`}
     >
       {items.map((item) => {
         const active = item.value === value;
@@ -948,10 +981,10 @@ export function SegmentedControl<T extends string>({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(item.value)}
-            className={`rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
+            className={`rounded-full px-3.5 py-1 text-xs transition-colors cursor-pointer ${
               active
-                ? "bg-primary-600 text-white shadow-card font-semibold"
-                : "text-mute hover:text-ink"
+                ? "bg-soot font-medium text-pure-white"
+                : "border border-stone-border bg-pure-white font-normal text-ink-black hover:bg-stone-canvas"
             }`}
           >
             {item.label}
@@ -989,14 +1022,14 @@ export function Avatar({
       <img
         src={src}
         alt={name}
-        className={`${sizes[size]} shrink-0 rounded-full border border-hairline bg-card object-contain p-0.5 ${className}`}
+        className={`${sizes[size]} shrink-0 rounded-full border border-stone-border bg-pure-white object-contain p-0.5 ${className}`}
       />
     );
   }
   return (
     <span
       aria-hidden="true"
-      className={`${sizes[size]} inline-flex shrink-0 items-center justify-center rounded-full border border-primary-300 bg-primary-100 font-semibold text-primary-800 ${className}`}
+      className={`${sizes[size]} inline-flex shrink-0 items-center justify-center rounded-full border border-stone-border bg-stone-canvas font-medium text-ink-black ${className}`}
     >
       {initials}
     </span>
@@ -1015,7 +1048,7 @@ export function Tooltip({
       {children}
       <span
         role="tooltip"
-        className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-1.5 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-ink px-2.5 py-1 text-xs font-medium text-card shadow-popover group-hover:block group-focus-within:block"
+        className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-1.5 hidden -translate-x-1/2 whitespace-nowrap rounded-[6px] bg-soot px-2.5 py-1 text-xs font-normal text-pure-white shadow-seline-md group-hover:block group-focus-within:block"
       >
         {content}
       </span>
@@ -1056,7 +1089,7 @@ export function Dropdown({
       {open && (
         <div
           onClick={() => setOpen(false)}
-          className={`absolute top-full z-50 mt-1.5 min-w-48 rounded-xl border border-hairline bg-card p-1.5 shadow-popover animate-[f-fadein_.15s_ease-out] ${
+          className={`absolute top-full z-50 mt-1.5 min-w-48 rounded-[10px] border border-stone-border bg-pure-white p-1.5 shadow-seline-xl animate-[f-fadein_.15s_ease-out] ${
             align === "right" ? "right-0" : "left-0"
           }`}
         >
@@ -1141,7 +1174,7 @@ export function Pagination({
               aria-label="Rows per page"
               value={pageSize}
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
-              className="h-8 rounded-lg border border-hairline-strong bg-card px-2 text-xs text-ink outline-none focus-visible:border-primary-600"
+              className="h-8 rounded-[6px] border border-stone-muted bg-pure-white px-2 text-xs text-ink-black outline-none focus-visible:border-blue-edge"
             >
               {[10, 20, 25, 50, 100].map((n) => (
                 <option key={n} value={n}>
@@ -1200,10 +1233,10 @@ export function Progress({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-label={label}
-      className={`h-2 w-full overflow-hidden rounded-full bg-bg-alt ${className}`}
+      className={`h-2 w-full overflow-hidden rounded-full bg-stone-border ${className}`}
     >
       <div
-        className="h-full rounded-full bg-primary-600 transition-[width] duration-300 ease-out"
+        className="h-full rounded-full bg-blue-signal transition-[width] duration-300 ease-out"
         style={{ width: `${pct}%` }}
       />
     </div>
@@ -1219,15 +1252,15 @@ export function MultiSegmentProgress({
 }) {
   const total = segments.reduce((s, seg) => s + seg.value, 0) || 1;
   const tones = {
-    primary: "bg-primary-600",
-    "primary-light": "bg-primary-300",
-    up: "bg-up",
-    warn: "bg-warn",
+    primary: "bg-blue-signal",
+    "primary-light": "bg-blue-wash",
+    up: "bg-soot",
+    warn: "bg-warm-gray",
     down: "bg-down",
-    mute: "bg-hairline-strong",
+    mute: "bg-stone-muted",
   };
   return (
-    <div className={`flex h-2.5 w-full overflow-hidden rounded-full bg-bg-alt ${className}`}>
+    <div className={`flex h-2 w-full overflow-hidden rounded-full bg-stone-border/70 ${className}`}>
       {segments.map((seg) => {
         const pct = (seg.value / total) * 100;
         if (pct <= 0) return null;
@@ -1265,9 +1298,9 @@ export function UnsavedBar({
   const handleDiscard = onDiscard ?? onReset;
   if (!isVisible) return null;
   return (
-    <div className="fixed bottom-5 left-1/2 z-40 -translate-x-1/2 rounded-2xl border border-hairline-strong bg-card px-5 py-3 shadow-popover animate-[f-modalin_.2s_ease-out]">
+    <div className="fixed bottom-5 left-1/2 z-40 -translate-x-1/2 rounded-full border border-stone-border bg-pure-white px-5 py-2.5 shadow-seline-xl animate-[f-modalin_.2s_ease-out]">
       <div className="flex items-center gap-4">
-        <span className="text-sm font-medium text-ink">You have unsaved changes</span>
+        <span className="text-sm font-normal text-ink-black">You have unsaved changes</span>
         <div className="flex items-center gap-2">
           {handleDiscard && (
             <Button variant="ghost" size="sm" disabled={saving} onClick={handleDiscard}>
@@ -1319,24 +1352,24 @@ export function Modal({
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-lg rounded-2xl border border-hairline bg-card p-6 text-ink shadow-popover animate-[f-modalin_.2s_ease-out]"
+        className="w-full max-w-lg rounded-[16px] border border-stone-border bg-pure-white p-6 text-ink-black shadow-seline-xl animate-[f-modalin_.2s_ease-out]"
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold text-ink">{title}</h2>
-            {description && <p className="mt-1 text-xs text-mute">{description}</p>}
+            <h2 className="font-display text-[20px] font-normal tracking-[-0.01em] text-ink-black">{title}</h2>
+            {description && <p className="mt-1 text-xs text-warm-gray">{description}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-mute transition hover:bg-bg-alt hover:text-ink"
+            className="rounded-full p-1.5 text-warm-gray transition hover:bg-stone-canvas hover:text-ink-black"
           >
-            <X className="size-4" strokeWidth={1.75} aria-hidden="true" />
+            <X className="size-4" strokeWidth={1.35} aria-hidden="true" />
           </button>
         </div>
         <div className="mt-4">{children}</div>
-        {footer && <div className="mt-6 flex items-center justify-end gap-2.5 border-t border-hairline pt-4">{footer}</div>}
+        {footer && <div className="mt-6 flex items-center justify-end gap-2.5 border-t border-stone-border pt-4">{footer}</div>}
       </div>
     </div>
   );
@@ -1364,14 +1397,14 @@ export function EmptyState({
       className={
         bare
           ? "flex flex-col items-center justify-center px-6 py-10 text-center"
-          : "flex flex-col items-center justify-center rounded-2xl border border-dashed border-hairline-strong bg-card px-6 py-12 text-center"
+          : "flex flex-col items-center justify-center rounded-[10px] border border-dashed border-stone-muted bg-pure-white px-6 py-12 text-center"
       }
     >
-      <div className="mb-3.5 flex size-11 items-center justify-center rounded-xl bg-primary-600 text-white shadow-card">
-        {icon ?? <FolderOpen className="size-5" strokeWidth={1.75} aria-hidden="true" />}
+      <div className="mb-3.5 flex size-10 items-center justify-center rounded-[4px] border border-stone-border bg-stone-canvas text-blue-signal">
+        {icon ?? <FolderOpen className="size-5" strokeWidth={1.25} aria-hidden="true" />}
       </div>
-      <h3 className="text-base font-semibold text-ink">{title}</h3>
-      {description && <p className="mt-1 max-w-sm text-sm text-mute">{description}</p>}
+      <h3 className="font-display text-[20px] font-normal tracking-[-0.01em] text-ink-black">{title}</h3>
+      {description && <p className="mt-1 max-w-sm text-[14px] leading-[1.64] text-warm-gray">{description}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
   );
@@ -1394,21 +1427,21 @@ export function ErrorState({
       className={
         bare
           ? "flex flex-col items-center justify-center px-6 py-10 text-center"
-          : "flex flex-col items-center justify-center rounded-2xl border border-down-border bg-down-bg/50 px-6 py-10 text-center"
+          : "flex flex-col items-center justify-center rounded-[10px] border border-down-border bg-down-bg px-6 py-10 text-center"
       }
     >
-      <div className="mb-3 flex size-11 items-center justify-center rounded-xl bg-down-bg text-down">
-        <AlertCircle className="size-5" strokeWidth={1.5} aria-hidden="true" />
+      <div className="mb-3 flex size-10 items-center justify-center rounded-[4px] border border-down-border bg-pure-white text-down">
+        <AlertCircle className="size-5" strokeWidth={1.25} aria-hidden="true" />
       </div>
-      <h3 className="text-base font-semibold text-ink">{title}</h3>
-      <p className="mt-1 max-w-md text-sm text-mute">{message}</p>
+      <h3 className="font-display text-[20px] font-normal tracking-[-0.01em] text-ink-black">{title}</h3>
+      <p className="mt-1 max-w-md text-[14px] leading-[1.64] text-warm-gray">{message}</p>
       {onRetry && (
         <div className="mt-4">
           <Button
             variant="secondary"
             size="sm"
             onClick={onRetry}
-            icon={<RefreshCw className="size-3.5" strokeWidth={1.75} aria-hidden="true" />}
+            icon={<RefreshCw className="size-3.5" strokeWidth={1.35} aria-hidden="true" />}
           >
             Try again
           </Button>
@@ -1419,5 +1452,5 @@ export function ErrorState({
 }
 
 export function Skeleton({ className = "" }: { className?: string }) {
-  return <div className={`portal-skeleton rounded-lg ${className}`} aria-hidden="true" />;
+  return <div className={`portal-skeleton rounded-[10px] ${className}`} aria-hidden="true" />;
 }

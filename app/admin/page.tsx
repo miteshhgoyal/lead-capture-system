@@ -82,8 +82,8 @@ export default function AdminOverviewPage() {
 
   const capitalItems = data?.capitalBreakdown ?? [];
   const capitalTotal = capitalItems.reduce((sum, c) => sum + c.count, 0) || 1;
-  const capitalTones = ["primary", "primary-light", "up", "warn", "mute"] as const;
-  const capitalDots = ["bg-primary-600", "bg-primary-300", "bg-up", "bg-warn", "bg-hairline-strong"] as const;
+  const capitalTones = ["primary", "up", "primary-light", "warn", "mute"] as const;
+  const capitalDots = ["bg-blue-signal", "bg-soot", "bg-blue-wash", "bg-warm-gray", "bg-stone-muted"] as const;
 
   const total30 = data?.metrics.last30DaysLeads ?? 0;
   const weeklyPace = data?.metrics.last7DaysLeads ?? 0;
@@ -92,9 +92,10 @@ export default function AdminOverviewPage() {
   const deltaPct = weeklyPace > 0 ? Math.round(((todayCount - dailyAvg7) / Math.max(1, dailyAvg7)) * 100) : null;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
-        title="Dashboard Overview"
+        title="Dashboard"
+        highlight="Overview"
         description="Live lead acquisition performance, partner activity, and audience breakdown."
       >
         <SegmentedControl
@@ -104,7 +105,7 @@ export default function AdminOverviewPage() {
         />
         <Link
           href="/admin/leads"
-          className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary-600 px-4 text-xs font-semibold text-white shadow-card transition hover:bg-primary-700"
+          className="inline-flex h-9 items-center gap-2 rounded-full border border-blue-edge bg-blue-signal px-4 text-xs font-medium text-pure-white shadow-seline-subtle transition hover:bg-blue-edge"
         >
           View All Leads
         </Link>
@@ -217,29 +218,29 @@ export default function AdminOverviewPage() {
                 />
               </div>
             ) : (
-              <div className="mt-4 divide-y divide-hairline">
+              <div className="mt-4 divide-y divide-stone-border">
                 {data.partnerBreakdown.map((p, i) => (
                   <div key={p.slug} className="flex items-center justify-between gap-3 py-3">
                     <div className="flex min-w-0 items-center gap-3">
                       <span
-                        className={`flex size-7 shrink-0 items-center justify-center rounded-lg text-xs font-semibold tabular-nums ${
+                        className={`flex size-7 shrink-0 items-center justify-center rounded-[4px] text-xs font-medium tabular-nums ${
                           i === 0
-                            ? "bg-primary-600 text-white shadow-card"
-                            : "bg-primary-100 text-primary-800"
+                            ? "bg-soot text-pure-white"
+                            : "border border-stone-border bg-stone-canvas text-ink-black"
                         }`}
                       >
                         {i + 1}
                       </span>
                       <div className="min-w-0">
-                        <div className="truncate text-sm font-semibold text-ink">{p.name}</div>
-                        <div className="truncate font-mono text-xs text-mute">/{p.slug}</div>
+                        <div className="truncate text-sm font-medium text-ink-black">{p.name}</div>
+                        <div className="truncate font-mono text-xs text-warm-gray">/{p.slug}</div>
                       </div>
                     </div>
                     <div className="shrink-0 text-right">
-                      <div className="text-sm font-semibold text-ink tabular-nums">
+                      <div className="text-sm font-medium text-ink-black tabular-nums">
                         {p.count.toLocaleString()} leads
                       </div>
-                      <div className="text-xs text-mute tabular-nums">{p.sharePct}% of total</div>
+                      <div className="text-xs text-warm-gray tabular-nums">{p.sharePct}% of total</div>
                     </div>
                   </div>
                 ))}
@@ -253,17 +254,17 @@ export default function AdminOverviewPage() {
             <div>
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-600 text-white shadow-card">
-                    <Wallet className="size-4" strokeWidth={1.5} aria-hidden="true" />
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-[4px] border border-stone-border bg-stone-canvas text-blue-signal">
+                    <Wallet className="size-4" strokeWidth={1.35} aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
-                    <h3 className="text-base font-semibold tracking-tight text-ink">Trading Capital</h3>
-                    <p className="text-xs text-mute">Declared investment range ({range.toUpperCase()})</p>
+                    <h3 className="font-display text-[18px] font-normal tracking-[-0.017em] text-ink-black">Trading Capital</h3>
+                    <p className="text-xs text-warm-gray">Declared investment range ({range.toUpperCase()})</p>
                   </div>
                 </div>
                 <Link
                   href="/admin/leads"
-                  className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-mute transition-colors hover:bg-bg-alt hover:text-ink"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full border border-stone-border px-3 py-1 text-xs font-normal text-ink-black transition-colors hover:bg-stone-canvas"
                 >
                   <span>Leads</span>
                 </Link>
@@ -372,12 +373,12 @@ function BreakdownCard({
   return (
     <Card className="flex flex-col">
       <div className="flex items-center gap-2.5">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-600 text-white shadow-card">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-[4px] border border-stone-border bg-stone-canvas text-ink-black">
           {icon}
         </span>
         <div className="min-w-0">
-          <h4 className="truncate text-sm font-semibold text-ink">{title}</h4>
-          <p className="text-xs text-mute">{subtitle}</p>
+          <h4 className="truncate font-display text-[18px] font-normal tracking-[-0.017em] text-ink-black">{title}</h4>
+          <p className="text-xs text-warm-gray">{subtitle}</p>
         </div>
       </div>
 
@@ -388,21 +389,21 @@ function BreakdownCard({
           <Skeleton className="h-6 w-full" />
         </div>
       ) : items.length === 0 ? (
-        <p className="mt-6 text-center text-xs text-mute">No data yet.</p>
+        <p className="mt-6 text-center text-xs text-warm-gray">No data yet.</p>
       ) : (
         <div className="mt-4 space-y-3">
           {items.map((item) => (
             <div key={item.label} className="space-y-1">
               <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="truncate text-ink-body" title={item.label}>
+                <span className="truncate text-ink-black" title={item.label}>
                   {item.label}
                 </span>
-                <span className="shrink-0 font-semibold text-ink tabular-nums">{item.count.toLocaleString()}</span>
+                <span className="shrink-0 font-medium text-ink-black tabular-nums">{item.count.toLocaleString()}</span>
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-bg-alt">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-stone-border/70">
                 <div
                   style={{ width: `${Math.max(8, Math.round((item.count / max) * 100))}%` }}
-                  className="h-full rounded-full bg-primary-400"
+                  className="h-full rounded-full bg-soot"
                 />
               </div>
             </div>

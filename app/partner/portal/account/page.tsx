@@ -17,7 +17,7 @@ export default async function AccountPage() {
   const policy = await verificationPolicy();
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <PageHeader title="Settings" description="Your contact details, Bynix referral and sign-in." />
+      <PageHeader title="Account" highlight="Settings" description="Your contact details, Bynix referral and sign-in." />
 
       <SettingsSection
         title="Contact details"
@@ -40,7 +40,7 @@ export default async function AccountPage() {
       <SettingsForm initial={{ bynixReferralLink: p.bynixReferralLink ?? "" }} />
 
       <SettingsSection title="Login ID" description="Identifier used to sign in to the Partner Portal.">
-        <div className="rounded-xl border border-hairline bg-bg/60 px-4 py-3 font-mono text-sm font-medium text-ink">
+        <div className="rounded-[6px] border border-stone-border bg-stone-canvas px-4 py-3 font-mono text-sm font-normal text-ink-black">
           {p.loginId || "Not set. Ask the admin."}
         </div>
       </SettingsSection>

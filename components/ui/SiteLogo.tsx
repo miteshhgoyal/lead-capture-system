@@ -2,7 +2,18 @@
 export const SITE_LOGO_LIGHT = "/logo-light.png";
 export const SITE_LOGO_DARK = "/logo-dark.png";
 
-export function SiteLogo({ className = "h-9", alt = "Free Course Link" }: { className?: string; alt?: string }) {
+export function SiteLogo({
+  className = "h-9",
+  alt = "Free Course Link",
+  forceLight = false,
+}: {
+  className?: string;
+  alt?: string;
+  forceLight?: boolean;
+}) {
+  if (forceLight) {
+    return <img src={SITE_LOGO_LIGHT} alt={alt} className={`${className} w-auto object-contain`} />;
+  }
   return (
     <>
       <img src={SITE_LOGO_LIGHT} alt={alt} className={`${className} w-auto object-contain dark:hidden`} />
@@ -15,7 +26,7 @@ export function SiteLogo({ className = "h-9", alt = "Free Course Link" }: { clas
 export function SiteLogoMark({ className = "size-8" }: { className?: string }) {
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-lg bg-primary-600 text-xs font-bold tracking-tight text-white ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-[4px] border border-hairline bg-soot text-[11px] font-medium tracking-tight text-pure-white ${className}`}
       aria-hidden="true"
     >
       FCL

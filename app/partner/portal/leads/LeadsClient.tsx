@@ -2,17 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Download, RotateCcw } from "lucide-react";
+import { Download } from "lucide-react";
 import {
   Badge,
   Button,
-  Card,
-  DatePickerTrigger,
-  NativeSelect,
-  SearchInput,
   type BadgeVariant,
 } from "@/components/admin/AdminPrimitives";
 import { DataTable, type Column } from "@/components/admin/DataTable";
+import { UnifiedFilterBar, type UnifiedFilterDef } from "@/components/ui/UnifiedFilterBar";
 import { formatINR } from "@/lib/format";
 
 interface Row {
@@ -168,97 +165,54 @@ export function LeadsClient() {
     },
   ];
 
+  const leadFilters: UnifiedFilterDef[] = [
+    {
+      kind: "select",
+      key: "status",
+      label: "Status",
+      emptyValue: "all",
+      emptyLabel: "All statuses",
+      value: status,
+      onChange: (v) => {
+        setStatus(v);
+        setPage(1);
+      },
+      options: Object.entries(STATUS).map(([v, s]) => ({ value: v, label: s.label })),
+    },
+    {
+      kind: "select",
+      key: "paid",
+      label: "Payment",
+      emptyValue: "all",
+      emptyLabel: "All leads",
+      value: paid,
+      onChange: (v) => {
+        setPaid(v);
+        setPage(1);
+      },
+      disabled: !revenueAvailable,
+      disabledHint: "Revenue tracking is not active yet",
+      options: [
+        { value: "yes", label: "Paid" },
+        { value: "no", label: "Not paid" },
+      ],
+    },
+    {
+      kind: "daterange",
+      key: "created",
+      label: "Captured",
+      from: startDate,
+      to: endDate,
+      onChange: (f, t) => {
+        setStartDate(f);
+        setEndDate(t);
+        setPage(1);
+      },
+    },
+  ];
+
   return (
     <div className="space-y-4">
-      <Card className="space-y-4 p-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4">
-          <div className="md:col-span-2">
-            <label className="mb-1.5 block text-xs font-medium text-mute">Search</label>
-            <SearchInput
-              placeholder="Search by name…"
-              value={search}
-              onClear={() => setSearch("")}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-mute">Status</label>
-            <NativeSelect
-              aria-label="Status filter"
-              value={status}
-              onChange={(e) => {
-                setStatus(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="all">All statuses</option>
-              {Object.entries(STATUS).map(([v, s]) => (
-                <option key={v} value={v}>
-                  {s.label}
-                </option>
-              ))}
-            </NativeSelect>
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-mute">Payment</label>
-            <NativeSelect
-              aria-label="Payment filter"
-              value={paid}
-              onChange={(e) => {
-                setPaid(e.target.value);
-                setPage(1);
-              }}
-              disabled={!revenueAvailable}
-            >
-              <option value="all">All leads</option>
-              <option value="yes">Paid</option>
-              <option value="no">Not paid</option>
-            </NativeSelect>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-3 border-t border-hairline pt-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-mute">Date:</span>
-            <DatePickerTrigger
-              label="Start date"
-              value={startDate}
-              onChange={(e) => {
-                setStartDate(e.target.value);
-                setPage(1);
-              }}
-            />
-            <span className="text-xs text-mute">to</span>
-            <DatePickerTrigger
-              label="End date"
-              value={endDate}
-              onChange={(e) => {
-                setEndDate(e.target.value);
-                setPage(1);
-              }}
-            />
-          </div>
-          <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-            {hasFilters && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={clear}
-                icon={<RotateCcw className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}
-                className="text-down hover:bg-down-bg hover:text-down"
-              >
-                Clear filters
-              </Button>
-            )}
-            <a href={`/api/partner/leads/export?${filterQuery.toString()}`} download className="ml-auto sm:ml-0">
-              <Button variant="soft" size="sm" icon={<Download className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}>
-                Export Data
-              </Button>
-            </a>
-          </div>
-        </div>
-      </Card>
-
       <DataTable<Row>
         columns={columns}
         data={rows}
@@ -277,6 +231,17 @@ export function LeadsClient() {
           setPage(1);
         }}
         onSortChange={onSort}
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search by name…"
+        tools={
+          <a href={`/api/partner/leads/export?${filterQuery.toString()}`} download>
+            <Button variant="soft" size="sm" icon={<Download className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}>
+              Export Data
+            </Button>
+          </a>
+        }
+        toolbar={<UnifiedFilterBar filters={leadFilters} onClearAll={clear} />}
         emptyMessage={hasFilters ? "No leads match these filters." : "No leads yet. Share your link to get started."}
       />
     </div>

@@ -14,7 +14,7 @@ export default async function MyPage() {
   if (!p) redirect("/partner/login");
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <PageHeader title="My Page" description="Your public landing page: name, logo, colour and links." />
+      <PageHeader title="My" highlight="Page" description="Your public landing page: name, logo, colour and links." />
       <ShareLinkCard slug={p.slug} />
       <MyPageForm
         initial={{

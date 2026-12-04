@@ -66,6 +66,7 @@ export default async function TelegramPage() {
     <div className="space-y-6">
       <PageHeader
         title="Telegram"
+        highlight="Channels"
         description="Connect your Telegram channels. Company messages are rewritten in your style, use your name, and are posted there automatically."
       />
       <TelegramClient

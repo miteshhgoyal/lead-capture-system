@@ -16,6 +16,7 @@ import {
   type BadgeVariant,
 } from "@/components/admin/AdminPrimitives";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
+import { DataTable, type Column } from "@/components/admin/DataTable";
 import { useToast } from "@/components/admin/Toast";
 import { STYLE_MAX, STYLE_PRESETS, isPresetStyle } from "@/lib/telegram/styles";
 import { ChannelConnect } from "@/components/partner/ChannelConnect";
@@ -127,7 +128,7 @@ export function TelegramClient({
       </div>
 
       <section className="space-y-3">
-        <h2 className="text-base font-semibold text-ink">Waiting for approval</h2>
+        <h2 className="font-display text-[20px] font-normal tracking-[-0.01em] text-ink-black">Waiting for approval</h2>
         {pending.length === 0 ? (
           <EmptyState
             icon={<Send className="size-5" strokeWidth={1.5} aria-hidden="true" />}
@@ -219,9 +220,9 @@ function GroupsCard({ groups, landingLink, expectedUsername }: { groups: GroupVi
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h3 className="text-sm font-semibold text-ink">Landing page channel</h3>
-            <p className="break-all text-xs text-mute">
+            <p className="break-all text-xs text-warm-gray">
               Must be the channel your page links to:{" "}
-              <a href={landingLink} target="_blank" rel="noreferrer" className="font-semibold text-primary-700 hover:underline">
+              <a href={landingLink} target="_blank" rel="noreferrer" className="font-medium text-blue-edge hover:underline">
                 {expectedUsername ? `@${expectedUsername}` : landingLink}
               </a>
             </p>
@@ -229,30 +230,30 @@ function GroupsCard({ groups, landingLink, expectedUsername }: { groups: GroupVi
           {!primary && <ChannelConnect kind="primary" watchKey={watchKey} />}
         </div>
         {primary ? (
-          <ul className="divide-y divide-hairline rounded-xl border border-hairline bg-bg/40">{row(primary)}</ul>
+          <ul className="divide-y divide-stone-border rounded-[10px] border border-stone-border bg-stone-canvas">{row(primary)}</ul>
         ) : (
-          <p className="rounded-xl bg-bg/70 px-4 py-3 text-sm text-mute">
+          <p className="rounded-[6px] border border-stone-border bg-stone-canvas px-4 py-3 text-sm text-warm-gray">
             Not connected yet. Connect it first: this is the channel your leads join.
           </p>
         )}
         {primary && primary.linkMatched === false && <ChannelConnect kind="primary" watchKey={watchKey} label="Connect the right channel" />}
       </section>
 
-      <section className="space-y-3 border-t border-hairline pt-4">
+      <section className="space-y-3 border-t border-stone-border pt-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h3 className="text-sm font-semibold text-ink">Other channels</h3>
-            <p className="text-xs text-mute">Optional. More channels of yours that should get the same messages.</p>
+            <h3 className="text-sm font-medium text-ink-black">Other channels</h3>
+            <p className="text-xs text-warm-gray">Optional. More channels of yours that should get the same messages.</p>
           </div>
           <ChannelConnect kind="extra" watchKey={watchKey} variant="secondary" label="Add another channel" />
         </div>
-        {others.length > 0 && <ul className="divide-y divide-hairline rounded-xl border border-hairline bg-bg/40">{others.map(row)}</ul>}
+        {others.length > 0 && <ul className="divide-y divide-stone-border rounded-[10px] border border-stone-border bg-stone-canvas">{others.map(row)}</ul>}
       </section>
 
       {inactive.length > 0 && (
-        <details className="border-t border-hairline pt-3 text-sm">
-          <summary className="cursor-pointer select-none text-xs font-semibold text-mute">Disconnected ({inactive.length})</summary>
-          <ul className="mt-2 divide-y divide-hairline rounded-xl border border-hairline bg-bg/40">{inactive.map(row)}</ul>
+        <details className="border-t border-stone-border pt-3 text-sm">
+          <summary className="cursor-pointer select-none text-xs font-medium text-warm-gray">Disconnected ({inactive.length})</summary>
+          <ul className="mt-2 divide-y divide-stone-border rounded-[10px] border border-stone-border bg-stone-canvas">{inactive.map(row)}</ul>
         </details>
       )}
 
@@ -349,7 +350,7 @@ function StyleCard({ initial, autoApprove }: { initial: string; autoApprove: boo
 
       <SelfPreviewCard style={value} />
 
-      <div className="rounded-xl border border-hairline bg-bg/50 p-4">
+      <div className="rounded-[10px] border border-stone-border bg-stone-canvas p-4">
         <Switch
           label="Auto-approve future previews"
           description={
@@ -399,10 +400,10 @@ function SelfPreviewCard({ style }: { style: string }) {
   };
 
   return (
-    <div className="space-y-3 rounded-xl border border-hairline bg-bg/50 p-4">
+    <div className="space-y-3 rounded-[10px] border border-stone-border bg-stone-canvas p-4">
       <div>
-        <h3 className="text-sm font-semibold text-ink">Preview your style</h3>
-        <p className="text-xs text-mute">Test a sample message to see how it reads in the selected style. Never saved or sent.</p>
+        <h3 className="text-sm font-medium text-ink-black">Preview your style</h3>
+        <p className="text-xs text-warm-gray">Test a sample message to see how it reads in the selected style. Never saved or sent.</p>
       </div>
       <Field label="Your sample message" hint={`${text.length}/4000`}>
         <Textarea
@@ -419,17 +420,17 @@ function SelfPreviewCard({ style }: { style: string }) {
         onClick={createPreview}
         loading={loading}
         disabled={!text.trim() || !style}
-        icon={<Sparkles className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}
+        icon={<Sparkles className="size-3.5" strokeWidth={1.35} aria-hidden="true" />}
       >
         Generate preview
       </Button>
       {visiblePreview && (
         <div className="space-y-2" aria-live="polite">
-          <p className="text-xs font-semibold text-ink">Preview · {visiblePreview.style}</p>
-          <div className="whitespace-pre-wrap break-words rounded-xl border border-hairline bg-card p-3.5 text-sm text-ink">
+          <p className="text-xs font-medium text-ink-black">Preview · {visiblePreview.style}</p>
+          <div className="whitespace-pre-wrap break-words rounded-[6px] border border-stone-border bg-pure-white p-3.5 text-sm text-ink-black">
             {visiblePreview.text}
           </div>
-          {visiblePreview.unchanged && <p className="text-xs text-mute">Your message already matches this style.</p>}
+          {visiblePreview.unchanged && <p className="text-xs text-warm-gray">Your message already matches this style.</p>}
         </div>
       )}
     </div>
@@ -485,7 +486,7 @@ function PendingCard({ d, autoApprove }: { d: DeliveryView; autoApprove: boolean
 
       {d.status === "generating" && !d.preview ? (
         <p className="flex items-center gap-2 text-sm text-mute">
-          <Loader2 className="size-4 animate-spin text-primary-700" aria-hidden="true" /> Writing a version in your style…
+          <Loader2 className="size-4 animate-spin text-blue-edge" aria-hidden="true" /> Writing a version in your style…
         </p>
       ) : (
         <div className="whitespace-pre-wrap break-words rounded-xl border border-hairline bg-bg/60 p-4 text-sm text-ink">{d.preview}</div>
@@ -573,41 +574,72 @@ function PendingCard({ d, autoApprove }: { d: DeliveryView; autoApprove: boolean
 }
 
 function HistoryCard({ items }: { items: DeliveryView[] }) {
+  const [search, setSearch] = useState("");
   if (items.length === 0) return null;
+  const q = search.trim().toLowerCase();
+  const filtered = q
+    ? items.filter(
+        (d) =>
+          d.group.toLowerCase().includes(q) ||
+          (d.preview ?? d.original).toLowerCase().includes(q)
+      )
+    : items;
+
+  const cols: Column<DeliveryView>[] = [
+    {
+      key: "group",
+      header: "Channel",
+      render: (d) => <span className="font-medium text-ink-black">{d.group}</span>,
+    },
+    {
+      key: "preview",
+      header: "Message",
+      render: (d) => (
+        <div className="max-w-md text-ink-black">
+          <p className="line-clamp-2 whitespace-pre-wrap break-words">{d.preview ?? d.original}</p>
+          {d.autoApproved && <p className="mt-1 text-xs font-medium text-blue-edge">Auto-approved</p>}
+          {d.status === "failed" && d.error && <p className="mt-1 text-xs font-medium text-down">{d.error}</p>}
+        </div>
+      ),
+    },
+    {
+      key: "status",
+      header: "Status",
+      render: (d) => (
+        <Badge variant={STATUS[d.status].variant} dot>
+          {STATUS[d.status].label}
+        </Badge>
+      ),
+    },
+    {
+      key: "sentAt",
+      header: "Date",
+      render: (d) => (
+        <span className="whitespace-nowrap text-xs text-warm-gray tabular-nums">
+          {fmt(d.sentAt ?? d.createdAt)}
+        </span>
+      ),
+    },
+  ];
+
   return (
-    <Card className="overflow-hidden p-0">
-      <div className="border-b border-hairline px-5 py-4">
-        <CardHeader title="History" description="Recent broadcasts processed for your channels" />
+    <div className="space-y-3">
+      <div>
+        <h2 className="font-display text-[20px] font-normal tracking-[-0.01em] text-ink-black">History</h2>
+        <p className="text-[13px] text-warm-gray">Recent broadcasts processed for your channels</p>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[640px] border-collapse text-left text-sm">
-          <thead className="border-b border-hairline bg-bg-alt/70 text-[11px] font-semibold uppercase tracking-wider text-mute">
-            <tr>
-              {["Channel", "Message", "Status", "Date"].map((h) => (
-                <th key={h} scope="col" className="px-4 py-3">
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-hairline">
-            {items.map((d) => (
-              <tr key={d._id} className="align-top transition-colors hover:bg-surface-hover">
-                <td className="px-4 py-3.5 font-medium text-ink">{d.group}</td>
-                <td className="max-w-md px-4 py-3.5 text-ink-body">
-                  <p className="line-clamp-2 whitespace-pre-wrap break-words">{d.preview ?? d.original}</p>
-                  {d.autoApproved && <p className="mt-1 text-xs font-medium text-primary-700">Auto-approved</p>}
-                  {d.status === "failed" && d.error && <p className="mt-1 text-xs font-medium text-down">{d.error}</p>}
-                </td>
-                <td className="px-4 py-3.5">
-                  <Badge variant={STATUS[d.status].variant} dot>{STATUS[d.status].label}</Badge>
-                </td>
-                <td className="whitespace-nowrap px-4 py-3.5 text-xs text-mute tabular-nums">{fmt(d.sentAt ?? d.createdAt)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </Card>
+      <DataTable<DeliveryView>
+        columns={cols}
+        data={filtered}
+        total={filtered.length}
+        page={1}
+        pageSize={Math.max(filtered.length, 25)}
+        getRowId={(d) => d._id}
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Filter history…"
+        emptyMessage="No matching broadcasts."
+      />
+    </div>
   );
 }

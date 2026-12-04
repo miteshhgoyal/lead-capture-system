@@ -106,18 +106,18 @@ export function AutomationsList() {
           }
         />
       ) : (
-        <div className="portal-canvas-dots rounded-2xl border border-hairline bg-bg/50 p-4 sm:p-5">
+        <div className="portal-canvas-dots rounded-[10px] border border-stone-border bg-stone-canvas p-4 sm:p-5">
           <div className="space-y-3.5">
             {items.map((a) => (
               <Card key={a.id} className="space-y-4">
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="font-semibold text-ink">{a.name}</span>
+                  <span className="font-medium text-ink-black">{a.name}</span>
                   <Badge variant={VARIANT[a.status] ?? "mute"} dot>
                     {a.status}
                   </Badge>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-primary-200 bg-primary-50 px-2.5 py-0.5 text-xs font-medium text-primary-700">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-edge/30 bg-blue-wash/60 px-2.5 py-0.5 text-xs font-normal text-ink-black">
                     {TRIGGER_LABEL[a.triggerType]}
-                    <ArrowRight className="size-3" strokeWidth={1.75} aria-hidden="true" />
+                    <ArrowRight className="size-3 text-blue-edge" strokeWidth={1.5} aria-hidden="true" />
                     DM Reply
                   </span>
                   {a.account && <span className="text-xs text-mute">@{a.account.username}</span>}

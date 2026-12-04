@@ -47,20 +47,20 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={t.id}
             role="status"
-            className="pointer-events-auto flex items-center justify-between gap-3 rounded-xl border border-hairline bg-card px-4 py-3 text-sm font-medium text-ink shadow-popover transition-all animate-[f-modalin_.2s_ease-out]"
+            className="pointer-events-auto flex items-center justify-between gap-3 rounded-[10px] border border-stone-border bg-pure-white px-4 py-3 text-sm font-normal text-ink-black shadow-seline-xl transition-all animate-[f-modalin_.2s_ease-out]"
           >
             <div className="flex min-w-0 items-center gap-2.5">
               {t.type === "error" ? (
                 <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-down-bg text-down">
-                  <AlertCircle className="size-3.5" strokeWidth={2} aria-hidden="true" />
+                  <AlertCircle className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
                 </span>
               ) : t.type === "info" ? (
-                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-600 text-white">
-                  <Info className="size-3.5" strokeWidth={2} aria-hidden="true" />
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-blue-wash text-blue-edge">
+                  <Info className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
                 </span>
               ) : (
-                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-up-bg text-up">
-                  <Check className="size-3.5" strokeWidth={2} aria-hidden="true" />
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-stone-canvas border border-stone-border text-ink-black">
+                  <Check className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
                 </span>
               )}
               <span className="min-w-0 break-words">{t.message}</span>
@@ -68,10 +68,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={() => removeToast(t.id)}
-              className="shrink-0 rounded-lg p-1 text-mute transition hover:bg-bg-alt hover:text-ink"
+              className="shrink-0 rounded-full p-1 text-warm-gray transition hover:bg-stone-canvas hover:text-ink-black"
               aria-label="Dismiss notification"
             >
-              <X className="size-4" strokeWidth={1.75} aria-hidden="true" />
+              <X className="size-4" strokeWidth={1.35} aria-hidden="true" />
             </button>
           </div>
         ))}

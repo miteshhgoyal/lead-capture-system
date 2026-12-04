@@ -52,6 +52,25 @@
 /* Theme variables mapped into Tailwind */
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-roobert: "Roobert", var(--font-roobert), var(--font-inter), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-roobert);
+
+  /* Warm Stone Neutrals + Pure Brand Blue Accent (#004fec) */
+  --color-stone-canvas: #fafaf9;
+  --color-pure-white: #ffffff;
+  --color-stone-border: #e8e6e5;
+  --color-stone-muted: #d6d3d1;
+  --color-ash-gray: #a8a29e;
+  --color-warm-gray: #78716c;
+  --color-ink-black: #0c0a09;
+  --color-soot: #1c1917;
+  --color-blue-wash: #e4edff;
+  --color-blue-signal: #004fec;
+  --color-blue-edge: #003ec2;
+
+  --shadow-seline-md: rgba(0, 0, 0, 0.05) 0px 4px 16px 0px;
+  --shadow-seline-subtle: rgba(0, 0, 0, 0.05) 0px 1px 2px 0px;
+  --shadow-seline-xl: rgba(17, 12, 46, 0.12) 0px 12px 45px 0px;
 
   --color-bg: var(--bg);
   --color-alt: var(--bg-alt);
@@ -777,10 +796,13 @@ noscript .fg-draw {
   .rt-tilt { transform: none !important; }
 }
 
-/* ── Portals (Admin + Partner + AutoDM): Single Brand Blue (#004fec from logo) + Cool Slate Neutrals ──────
+/* ── Portals (Admin + Partner + AutoDM): Warm Stone + Brand Blue (#004fec) ──────
+ * Strictly light-mode warm-stone canvas (#fafaf9) + pure white cards (#ffffff) + single pure brand blue (#004fec).
  * Scoped strictly to .portal-theme so public landing pages keep their own palette and animations. */
-.portal-theme {
-  /* Brand Primary Blue tonal scale (anchored at primary-600 = #004fec from /logo-light.png) */
+.portal-theme,
+.dark .portal-theme,
+.portal-theme.dark {
+  /* Brand Primary Blue tonal scale (anchored at #004fec) */
   --primary-50: #e4edff;
   --primary-100: #ccdcff;
   --primary-200: #9ebefd;
@@ -792,157 +814,117 @@ noscript .fg-draw {
   --primary-800: #003199;
   --primary-900: #002470;
 
-  --accent: var(--primary-600);
-  --accent-2: var(--primary-700);
+  --accent: #004fec;
+  --accent-2: #003ec2;
   --accent-ink: #ffffff;
-  --accent-text: var(--primary-600);
+  --accent-text: #004fec;
 
-  /* Cool Slate Neutrals */
-  --bg: #f6f8fb;
-  --bg-alt: #eef2f7;
+  /* Warm Stone Neutrals */
+  --bg: #fafaf9;
+  --bg-alt: #f5f4f2;
   --card: #ffffff;
-  --surface-hover: #f8fafc;
-  --ink: #0f172a;
-  --ink-body: #334155;
-  --ink-grid: rgba(15, 23, 42, 0.08);
-  --mute: #525e70;
-  --faint: #64748b;
-  --hairline: #e6eaf0;
-  --hairline-strong: #cbd5e1;
+  --surface-hover: #fafaf9;
+  --ink: #0c0a09;
+  --ink-body: #0c0a09;
+  --ink-grid: rgba(12, 10, 9, 0.06);
+  --mute: #78716c;
+  --faint: #a8a29e;
+  --hairline: #e8e6e5;
+  --hairline-strong: #d6d3d1;
 
-  /* Semantic Status (status, deltas & alerts only) */
+  /* Restrained Semantic Status (status, deltas & alerts only) */
   --up: #15803d;
-  --up-bg: #f0fdf4;
-  --up-border: #bbf7d0;
-  --warn: #b45309;
-  --warn-bg: #fffbeb;
-  --warn-border: #fde68a;
-  --down: #dc2626;
-  --down-bg: #fef2f2;
-  --down-border: #fecaca;
-  --info: var(--primary-700);
-  --info-bg: var(--primary-50);
-  --info-border: var(--primary-200);
+  --up-bg: #f6fbf7;
+  --up-border: #d1e7d6;
+  --warn: #a16207;
+  --warn-bg: #fefcf6;
+  --warn-border: #ede0be;
+  --down: #b91c1c;
+  --down-bg: #fef7f7;
+  --down-border: #f5d0d0;
+  --info: #003ec2;
+  --info-bg: #e4edff;
+  --info-border: #9ebefd;
 
-  /* Legacy aliases mapped into neutral/status tokens */
+  /* Legacy aliases mapped into Seline stone/status tokens */
   --gold: var(--warn);
   --silver: var(--mute);
   --bronze: var(--ink-body);
 
-  /* Elevation */
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-popover: 0 10px 25px -5px rgba(15, 23, 42, 0.10), 0 4px 10px -4px rgba(15, 23, 42, 0.05);
-  --backdrop: rgba(15, 23, 42, 0.48);
+  /* Elevation (Seline flat content cards + floating preview xl) */
+  --shadow-card: rgba(0, 0, 0, 0.05) 0px 4px 16px 0px;
+  --shadow-popover: rgba(17, 12, 46, 0.12) 0px 12px 45px 0px;
+  --backdrop: rgba(12, 10, 9, 0.36);
   --shadow: var(--shadow-card);
   --shadow-lg: var(--shadow-popover);
   --inset: none;
 
-  /* Typography & Motion */
-  --text-title: 22px;
+  /* Typography & Rhythm */
+  --text-title: 32px;
   --text-title--line-height: 1.25;
-  --text-title--letter-spacing: -0.02em;
-  --text-title--font-weight: 600;
-  --text-ctitle: 16px;
+  --text-title--letter-spacing: -0.025em;
+  --text-title--font-weight: 400;
+  --text-ctitle: 18px;
   --text-ctitle--line-height: 1.35;
-  --text-ctitle--letter-spacing: -0.01em;
-  --text-ctitle--font-weight: 600;
+  --text-ctitle--letter-spacing: -0.017em;
+  --text-ctitle--font-weight: 400;
   --text-body: 14px;
-  --text-body--line-height: 1.5;
+  --text-body--line-height: 1.64;
   --text-cell: 14px;
-  --text-cell--line-height: 1.45;
+  --text-cell--line-height: 1.64;
   --text-meta: 12px;
-  --text-meta--line-height: 1.4;
-  --text-label: 11px;
-  --text-label--line-height: 1.35;
-  --text-label--letter-spacing: 0.08em;
-  --text-label--font-weight: 600;
-  --text-stat: 30px;
+  --text-meta--line-height: 1.53;
+  --text-label: 10px;
+  --text-label--line-height: 1.6;
+  --text-label--letter-spacing: 0.06em;
+  --text-label--font-weight: 500;
+  --text-stat: 32px;
   --text-stat--line-height: 1.15;
   --text-stat--letter-spacing: -0.025em;
-  --text-stat--font-weight: 600;
+  --text-stat--font-weight: 400;
 
   background-color: var(--bg);
   color: var(--ink);
+  font-family: var(--font-sans);
   font-feature-settings: "cv11", "ss01", "tnum";
   -webkit-font-smoothing: antialiased;
   color-scheme: light;
 }
 
-.dark .portal-theme,
-.portal-theme.dark {
-  --primary-50: rgba(37, 99, 235, 0.16);
-  --primary-100: rgba(37, 99, 235, 0.28);
-  --primary-200: rgba(96, 165, 250, 0.35);
-  --primary-300: #93c5fd;
-  --primary-400: #60a5fa;
-  --primary-500: #3b82f6;
-  --primary-600: #1a62f0;
-  --primary-700: #004fec;
-  --primary-800: #93c5fd;
-  --primary-900: #dbeafe;
-
-  --accent: #1a62f0;
-  --accent-2: #004fec;
-  --accent-ink: #ffffff;
-  --accent-text: #60a5fa;
-
-  --bg: #0b1120;
-  --bg-alt: #162033;
-  --card: #111827;
-  --surface-hover: #1e293b;
-  --ink: #f8fafc;
-  --ink-body: #cbd5e1;
-  --ink-grid: rgba(148, 163, 184, 0.12);
-  --mute: #94a3b8;
-  --faint: #94a3b8;
-  --hairline: #1e293b;
-  --hairline-strong: #334155;
-
-  --up: #4ade80;
-  --up-bg: rgba(34, 197, 94, 0.14);
-  --up-border: rgba(74, 222, 128, 0.28);
-  --warn: #fbbf24;
-  --warn-bg: rgba(245, 158, 11, 0.14);
-  --warn-border: rgba(251, 191, 36, 0.28);
-  --down: #f87171;
-  --down-bg: rgba(239, 68, 68, 0.14);
-  --down-border: rgba(248, 113, 113, 0.28);
-  --info: #60a5fa;
-  --info-bg: rgba(59, 130, 246, 0.16);
-  --info-border: rgba(96, 165, 250, 0.30);
-
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25);
-  --shadow-popover: 0 12px 28px -6px rgba(0, 0, 0, 0.55), 0 4px 12px -4px rgba(0, 0, 0, 0.4);
-  --shadow: var(--shadow-card);
-  --shadow-lg: var(--shadow-popover);
-
-  color-scheme: dark;
-}
-
 .portal-theme :focus-visible {
-  outline: 2px solid var(--primary-500);
+  outline: 2px solid #004fec;
   outline-offset: 2px;
 }
 
 .portal-theme ::selection {
-  background: var(--primary-100);
-  color: var(--primary-800);
+  background: #ccdcff;
+  color: #0c0a09;
 }
 
 .portal-canvas-dots {
-  background-image: radial-gradient(var(--hairline-strong) 1px, transparent 1px);
+  background-image: radial-gradient(#d6d3d1 1px, transparent 1px);
   background-size: 16px 16px;
 }
 
 .portal-skeleton {
   background: linear-gradient(
     90deg,
-    var(--bg-alt) 25%,
-    color-mix(in oklab, var(--hairline-strong) 45%, var(--bg-alt)) 50%,
-    var(--bg-alt) 75%
+    #f5f4f2 25%,
+    #e8e6e5 50%,
+    #f5f4f2 75%
   );
   background-size: 200% 100%;
   animation: f-shimmer 1.5s ease-in-out infinite;
+}
+
+.seline-highlight {
+  display: inline-block;
+  border-radius: 4px;
+  background-color: #e4edff;
+  color: #004fec;
+  padding: 2px 8px;
+  font-weight: 400;
+  line-height: 1.18;
 }
 
 @media (prefers-reduced-motion: reduce) {

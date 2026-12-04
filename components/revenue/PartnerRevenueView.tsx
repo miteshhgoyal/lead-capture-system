@@ -62,13 +62,16 @@ export async function PartnerRevenueView({ partnerId: id, mask, admin }: { partn
   const leads = [...byLead.values()].sort((a, b) => b.total - a.total);
   for (const l of leads) l.txns.sort((a, b) => (b.paidAt ?? "").localeCompare(a.paidAt ?? ""));
 
-  const th = "px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-mute";
-  const td = "px-4 py-3 text-sm text-ink";
+  const th =
+    "sticky top-0 z-[2] h-10 whitespace-nowrap border-b border-stone-border bg-stone-canvas px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wider text-warm-gray first:sticky first:left-0 first:z-[3]";
+  const td =
+    "border-b border-stone-border bg-pure-white px-3 py-2.5 text-sm text-ink-black group-hover:bg-stone-canvas first:sticky first:left-0 first:z-[1]";
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
-        title={admin ? `${partner.name} – Revenue` : "My Revenue"}
+        title={admin ? `${partner.name} –` : "My"}
+        highlight="Revenue"
         description={
           admin
             ? `/${partner.slug} · Share ${sharePercent}% · ${describeRules(rules)}`
@@ -79,14 +82,14 @@ export async function PartnerRevenueView({ partnerId: id, mask, admin }: { partn
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/admin/partners"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-hairline-strong bg-card px-3 text-xs font-medium text-ink shadow-card transition hover:bg-surface-hover"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-stone-border bg-transparent px-3.5 text-xs font-normal text-ink-black transition hover:bg-stone-canvas"
             >
-              <ArrowLeft className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+              <ArrowLeft className="size-3.5" strokeWidth={1.35} aria-hidden="true" />
               Partners
             </Link>
             <Link
               href="/admin/payments"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-primary-200/80 bg-primary-50 px-3 text-xs font-medium text-primary-700 transition hover:bg-primary-100"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-blue-edge/35 bg-blue-wash/60 px-3.5 text-xs font-medium text-ink-black transition hover:bg-blue-wash"
             >
               Revenue rules &amp; all payments →
             </Link>
@@ -148,9 +151,9 @@ export async function PartnerRevenueView({ partnerId: id, mask, admin }: { partn
             />
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse">
-              <thead className="border-b border-hairline bg-bg-alt/60">
+          <div className="max-h-[60vh] overflow-auto">
+            <table className="w-full border-separate border-spacing-0 tabular-nums">
+              <thead>
                 <tr>
                   <th className={th}>Product</th>
                   <th className={th}>Payments</th>
@@ -159,16 +162,16 @@ export async function PartnerRevenueView({ partnerId: id, mask, admin }: { partn
                   <th className={`${th} text-right`}>{admin ? "Partner share" : "Your share"}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-hairline">
+              <tbody>
                 {products.map(([name, p]) => (
-                  <tr key={name} className="h-12 transition-colors hover:bg-surface-hover">
+                  <tr key={name} className="group">
                     <td className={`${td} font-medium`}>{name}</td>
                     <td className={`${td} tabular-nums`}>{p.count}</td>
                     <td className={`${td} tabular-nums`}>{p.people.size}</td>
-                    <td className={`${td} text-right font-semibold tabular-nums`}>
+                    <td className={`${td} text-right font-mono font-medium tabular-nums`}>
                       <FormatCurrency value={formatINR(p.revenue)} />
                     </td>
-                    <td className={`${td} text-right font-medium tabular-nums text-primary-700`}>
+                    <td className={`${td} text-right font-mono font-medium tabular-nums text-blue-edge`}>
                       <FormatCurrency value={formatINR(p.share)} />
                     </td>
                   </tr>
@@ -216,9 +219,9 @@ export async function PartnerRevenueView({ partnerId: id, mask, admin }: { partn
                   <p className="py-2 text-xs text-mute">
                     {admin ? "Came via partner" : "Joined through your link"} on {fmt(l.joined)}
                   </p>
-                  <div className="overflow-x-auto rounded-xl border border-hairline bg-card">
-                    <table className="w-full border-collapse">
-                      <thead className="border-b border-hairline bg-bg-alt/60">
+                  <div className="overflow-x-auto rounded-[10px] border border-stone-border bg-pure-white">
+                    <table className="w-full border-separate border-spacing-0 tabular-nums">
+                      <thead>
                         <tr>
                           <th className={th}>Paid on</th>
                           <th className={th}>Product</th>
@@ -226,13 +229,13 @@ export async function PartnerRevenueView({ partnerId: id, mask, admin }: { partn
                           <th className={`${th} text-right`}>Share</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-hairline">
+                      <tbody>
                         {l.txns.map((t) => (
-                          <tr key={t.id} className="h-11">
-                            <td className={`${td} text-mute`}>{fmt(t.paidAt)}</td>
+                          <tr key={t.id} className="group">
+                            <td className={`${td} text-warm-gray`}>{fmt(t.paidAt)}</td>
                             <td className={td}>{t.product}</td>
-                            <td className={`${td} text-right font-medium tabular-nums`}>{formatINR(t.amount)}</td>
-                            <td className={`${td} text-right font-medium tabular-nums text-primary-700`}>{formatINR(t.share)}</td>
+                            <td className={`${td} text-right font-mono font-medium tabular-nums`}>{formatINR(t.amount)}</td>
+                            <td className={`${td} text-right font-mono font-medium tabular-nums text-blue-edge`}>{formatINR(t.share)}</td>
                           </tr>
                         ))}
                       </tbody>

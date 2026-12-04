@@ -279,29 +279,29 @@ function Toggles({ mode, toast }: { mode: "toggles" | "limits"; toast: Toast }) 
               <EmptyState title="No changes yet" description="Changes to AutoDM toggles and limits are logged here." bare />
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead className="border-b border-hairline bg-bg-alt/70 text-[11px] font-semibold uppercase tracking-wider text-mute">
+            <div className="max-h-[60vh] overflow-auto">
+              <table className="w-full border-separate border-spacing-0 text-left text-xs tabular-nums">
+                <thead>
                   <tr>
-                    <th scope="col" className="px-4 py-3">When</th>
-                    <th scope="col" className="px-4 py-3">Who</th>
-                    <th scope="col" className="px-4 py-3">Action</th>
-                    <th scope="col" className="px-4 py-3">Key</th>
-                    <th scope="col" className="px-4 py-3">Change</th>
-                    <th scope="col" className="px-4 py-3">IP</th>
+                    <th scope="col" className="sticky left-0 top-0 z-[3] h-10 whitespace-nowrap border-b border-stone-border bg-stone-canvas px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-warm-gray">When</th>
+                    <th scope="col" className="sticky top-0 z-[2] h-10 whitespace-nowrap border-b border-stone-border bg-stone-canvas px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-warm-gray">Who</th>
+                    <th scope="col" className="sticky top-0 z-[2] h-10 whitespace-nowrap border-b border-stone-border bg-stone-canvas px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-warm-gray">Action</th>
+                    <th scope="col" className="sticky top-0 z-[2] h-10 whitespace-nowrap border-b border-stone-border bg-stone-canvas px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-warm-gray">Key</th>
+                    <th scope="col" className="sticky top-0 z-[2] h-10 whitespace-nowrap border-b border-stone-border bg-stone-canvas px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-warm-gray">Change</th>
+                    <th scope="col" className="sticky top-0 z-[2] h-10 whitespace-nowrap border-b border-stone-border bg-stone-canvas px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-warm-gray">IP</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-hairline">
+                <tbody>
                   {audit.map((a) => (
-                    <tr key={a.id} className="h-11">
-                      <td className="whitespace-nowrap px-4 py-2 text-mute tabular-nums">{fmt(a.createdAt)}</td>
-                      <td className="px-4 py-2 font-medium text-ink">{a.actor}</td>
-                      <td className="px-4 py-2">{a.action}</td>
-                      <td className="px-4 py-2 font-mono">{a.key}</td>
-                      <td className="px-4 py-2 font-mono text-mute">
+                    <tr key={a.id} className="group">
+                      <td className="sticky left-0 z-[1] whitespace-nowrap border-b border-stone-border bg-pure-white px-3 py-2 text-warm-gray tabular-nums group-hover:bg-stone-canvas">{fmt(a.createdAt)}</td>
+                      <td className="border-b border-stone-border bg-pure-white px-3 py-2 font-medium text-ink-black group-hover:bg-stone-canvas">{a.actor}</td>
+                      <td className="border-b border-stone-border bg-pure-white px-3 py-2 group-hover:bg-stone-canvas">{a.action}</td>
+                      <td className="border-b border-stone-border bg-pure-white px-3 py-2 font-mono group-hover:bg-stone-canvas">{a.key}</td>
+                      <td className="border-b border-stone-border bg-pure-white px-3 py-2 font-mono text-warm-gray group-hover:bg-stone-canvas">
                         {JSON.stringify(a.oldValue)} → {JSON.stringify(a.newValue)}
                       </td>
-                      <td className="px-4 py-2 font-mono text-mute">{a.ip}</td>
+                      <td className="border-b border-stone-border bg-pure-white px-3 py-2 font-mono text-warm-gray group-hover:bg-stone-canvas">{a.ip}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -410,31 +410,31 @@ function AccountsTab({ toast }: { toast: Toast }) {
           <EmptyState title="No accounts connected" description="Connected Instagram and Facebook partner accounts appear here." bare />
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-sm">
-            <thead className="border-b border-hairline bg-bg-alt/70 text-[11px] font-semibold uppercase tracking-wider text-mute">
+        <div className="max-h-[60vh] overflow-auto">
+          <table className="w-full border-separate border-spacing-0 text-left text-sm tabular-nums">
+            <thead>
               <tr>
-                <th scope="col" className="px-4 py-3">Account</th>
-                <th scope="col" className="px-4 py-3">Owner</th>
-                <th scope="col" className="px-4 py-3">Platform</th>
-                <th scope="col" className="px-4 py-3">Status</th>
-                <th scope="col" className="px-4 py-3">Token expires</th>
-                <th scope="col" className="px-4 py-3 text-right">Actions</th>
+                <th scope="col" className="sticky left-0 top-0 z-[3] h-10 whitespace-nowrap border-b border-stone-border bg-stone-canvas px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-warm-gray">Account</th>
+                <th scope="col" className="sticky top-0 z-[2] h-10 whitespace-nowrap border-b border-stone-border bg-stone-canvas px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-warm-gray">Owner</th>
+                <th scope="col" className="sticky top-0 z-[2] h-10 whitespace-nowrap border-b border-stone-border bg-stone-canvas px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-warm-gray">Platform</th>
+                <th scope="col" className="sticky top-0 z-[2] h-10 whitespace-nowrap border-b border-stone-border bg-stone-canvas px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-warm-gray">Status</th>
+                <th scope="col" className="sticky top-0 z-[2] h-10 whitespace-nowrap border-b border-stone-border bg-stone-canvas px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-warm-gray">Token expires</th>
+                <th scope="col" className="sticky top-0 z-[2] h-10 whitespace-nowrap border-b border-stone-border bg-stone-canvas px-3 py-2 text-right text-[11px] font-semibold uppercase tracking-wider text-warm-gray">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-hairline">
+            <tbody>
               {rows.map((a) => (
-                <tr key={a.id} className="h-12 transition-colors hover:bg-surface-hover">
-                  <td className="px-4 py-2.5 font-medium text-ink">@{a.username}</td>
-                  <td className="px-4 py-2.5 text-ink-body">{a.owner}</td>
-                  <td className="px-4 py-2.5 capitalize text-mute">{a.platform}</td>
-                  <td className="px-4 py-2.5">
+                <tr key={a.id} className="group">
+                  <td className="sticky left-0 z-[1] border-b border-stone-border bg-pure-white px-3 py-2.5 font-medium text-ink-black group-hover:bg-stone-canvas">@{a.username}</td>
+                  <td className="border-b border-stone-border bg-pure-white px-3 py-2.5 text-ink-black group-hover:bg-stone-canvas">{a.owner}</td>
+                  <td className="border-b border-stone-border bg-pure-white px-3 py-2.5 capitalize text-warm-gray group-hover:bg-stone-canvas">{a.platform}</td>
+                  <td className="border-b border-stone-border bg-pure-white px-3 py-2.5 group-hover:bg-stone-canvas">
                     <Badge variant={a.status === "active" ? "up" : "down"} dot>
                       {a.status}
                     </Badge>
                   </td>
-                  <td className="px-4 py-2.5 text-xs text-mute tabular-nums">{fmt(a.tokenExpiresAt)}</td>
-                  <td className="space-x-2 px-4 py-2.5 text-right whitespace-nowrap">
+                  <td className="border-b border-stone-border bg-pure-white px-3 py-2.5 text-xs text-warm-gray tabular-nums group-hover:bg-stone-canvas">{fmt(a.tokenExpiresAt)}</td>
+                  <td className="space-x-2 whitespace-nowrap border-b border-stone-border bg-pure-white px-3 py-2.5 text-right group-hover:bg-stone-canvas">
                     {a.status === "disabled_by_admin" ? (
                       <Button size="sm" variant="secondary" onClick={() => act(a, "enable")}>
                         Enable
@@ -610,8 +610,8 @@ function LogsTab({ toast }: { toast: Toast }) {
               )}
               {Boolean(r.payload || r.response) && (
                 <details>
-                  <summary className="cursor-pointer font-medium text-primary-700">Payload (redacted)</summary>
-                  <pre className="mt-1.5 max-h-60 overflow-auto rounded-lg border border-hairline bg-bg p-3 font-mono text-[11px] text-ink">
+                  <summary className="cursor-pointer font-medium text-blue-edge">Payload (redacted)</summary>
+                  <pre className="mt-1.5 max-h-60 overflow-auto rounded-[6px] border border-stone-border bg-stone-canvas p-3 font-mono text-[11px] text-ink-black">
                     {JSON.stringify(r.payload ?? r.response, null, 2)}
                   </pre>
                 </details>

@@ -192,9 +192,10 @@ Responses:
   const totals = hooks.reduce((a, h) => ({ total: a.total + h.total, last7: a.last7 + h.last7 }), { total: 0, last7: 0 });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
-        title="Lead Webhooks"
+        title="Lead"
+        highlight="Webhooks"
         description="Give a partner a URL + secret to send leads from their own form. Every lead is tagged with the name you set."
       />
 
@@ -257,7 +258,7 @@ Responses:
                   </p>
                 </div>
 
-                <div className="grid grid-cols-4 gap-3 rounded-xl border border-hairline bg-bg/60 px-4 py-2.5 text-center">
+                <div className="grid grid-cols-4 gap-3 rounded-[6px] border border-stone-border bg-stone-canvas px-4 py-2.5 text-center">
                   {[
                     ["Total", h.total],
                     ["7 days", h.last7],

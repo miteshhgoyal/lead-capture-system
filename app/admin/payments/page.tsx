@@ -8,7 +8,8 @@ export default function AdminPaymentsPage() {
   return (
     <div>
       <PageHeader
-        title="Partner Payments"
+        title="Partner"
+        highlight="Payments"
         description="Every payment from the Sales CRM that came from a partner's lead: who paid, how much, when, and through which partner."
       />
       <PaymentsClient />

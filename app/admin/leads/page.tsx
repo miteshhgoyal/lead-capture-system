@@ -6,7 +6,6 @@ import {
   Download,
   Eye,
   MessageCircle,
-  RotateCcw,
   Trash2,
   Users,
 } from "lucide-react";
@@ -14,7 +13,6 @@ import {
   Badge,
   Button,
   Card,
-  DatePickerTrigger,
   EmptyState,
   ErrorState,
   NativeSelect,
@@ -26,8 +24,10 @@ import {
   type BadgeVariant,
 } from "@/components/admin/AdminPrimitives";
 import { Drawer } from "@/components/admin/Drawer";
+import { DataTable, type Column } from "@/components/admin/DataTable";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { useToast } from "@/components/admin/Toast";
+import { UnifiedFilterBar, type UnifiedFilterDef } from "@/components/ui/UnifiedFilterBar";
 import { CAPITAL_OPTIONS, type LeadStatus } from "@/lib/validation/lead";
 
 interface LeadItem {
@@ -62,7 +62,7 @@ interface LeadItem {
 
 function statusSelectClass(status: LeadStatus) {
   return status === "new"
-    ? "border-primary-200 bg-primary-50 text-primary-700"
+    ? "border-blue-edge/35 bg-blue-wash/60 text-primary-800"
     : status === "contacted"
     ? "border-warn-border bg-warn-bg text-warn"
     : status === "joined"
@@ -83,7 +83,7 @@ export default function LeadsPage() {
   const [leads, setLeads] = useState<LeadItem[]>([]);
   const [totalLeads, setTotalLeads] = useState(0);
   const [page, setPage] = useState(1);
-  const [limit] = useState(20);
+  const [limit, setLimit] = useState(20);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -310,137 +310,245 @@ export default function LeadsPage() {
     setPage(1);
   };
 
+  const leadFilters: UnifiedFilterDef[] = [
+    {
+      kind: "select",
+      key: "partner",
+      label: "Partner",
+      emptyValue: "all",
+      emptyLabel: "All Partners",
+      value: partnerFilter,
+      onChange: (v) => {
+        setPartnerFilter(v);
+        setPage(1);
+      },
+      searchable: true,
+      options: [
+        { value: "direct", label: "Direct (No Partner)" },
+        ...partnersList.map((p) => ({ value: p.slug, label: p.name, sublabel: `/${p.slug}` })),
+      ],
+    },
+    {
+      kind: "select",
+      key: "status",
+      label: "Status",
+      emptyValue: "all",
+      emptyLabel: "All Statuses",
+      value: statusFilter,
+      onChange: (v) => {
+        setStatusFilter(v);
+        setPage(1);
+      },
+      options: [
+        { value: "new", label: "New" },
+        { value: "contacted", label: "Contacted" },
+        { value: "joined", label: "Joined" },
+        { value: "not-interested", label: "Not Interested" },
+      ],
+    },
+    {
+      kind: "select",
+      key: "capital",
+      label: "Capital",
+      emptyValue: "all",
+      emptyLabel: "All Capital Ranges",
+      value: capitalFilter,
+      onChange: (v) => {
+        setCapitalFilter(v);
+        setPage(1);
+      },
+      options: CAPITAL_OPTIONS.map((c) => ({ value: c, label: c })),
+    },
+    {
+      kind: "daterange",
+      key: "created",
+      label: "Created",
+      from: startDate,
+      to: endDate,
+      onChange: (f, t) => {
+        setStartDate(f);
+        setEndDate(t);
+        setPage(1);
+      },
+    },
+  ];
+
+  const leadColumns: Column<LeadItem>[] = [
+    {
+      key: "createdAt",
+      header: "Date",
+      render: (lead) => (
+        <div className="whitespace-nowrap text-xs text-warm-gray tabular-nums">
+          <div>{new Date(lead.createdAt).toLocaleDateString()}</div>
+          <div className="text-[11px] text-ash-gray">
+            {new Date(lead.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: "name",
+      header: "Name",
+      render: (lead) => (
+        <div className="flex items-center gap-1.5 font-medium text-ink-black">
+          <span>{lead.name}</span>
+          {lead.isDuplicate && <Badge variant="warn">DUP</Badge>}
+        </div>
+      ),
+    },
+    {
+      key: "phone",
+      header: "Phone / WhatsApp",
+      sortable: false,
+      render: (lead) => {
+        const whatsappClean = lead.phone.replace(/[^\d]/g, "");
+        return (
+          <div className="flex items-center gap-1.5 whitespace-nowrap font-mono text-xs text-ink-black" onClick={(e) => e.stopPropagation()}>
+            <span>{lead.phone}</span>
+            <a
+              href={`https://wa.me/${whatsappClean}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-up transition-transform hover:scale-110"
+              title="Chat on WhatsApp"
+              aria-label={`Chat with ${lead.name} on WhatsApp`}
+            >
+              <MessageCircle className="size-4" strokeWidth={1.75} aria-hidden="true" />
+            </a>
+          </div>
+        );
+      },
+    },
+    {
+      key: "email",
+      header: "Email",
+      render: (lead) => <span className="block max-w-[170px] truncate text-xs text-warm-gray">{lead.email}</span>,
+    },
+    {
+      key: "age",
+      header: "Age / Profession",
+      render: (lead) => (
+        <div className="text-xs">
+          <div className="font-medium text-ink-black">{lead.age} yrs</div>
+          <div className="text-warm-gray">{lead.profession}</div>
+        </div>
+      ),
+    },
+    {
+      key: "capital",
+      header: "Capital",
+      render: (lead) => <span className="whitespace-nowrap text-xs font-medium text-ink-black">{lead.capital}</span>,
+    },
+    {
+      key: "partnerName",
+      header: "Partner",
+      render: (lead) => (
+        <Badge variant={lead.source === "partner-page" ? "accent" : "mute"}>
+          {lead.partnerName}
+        </Badge>
+      ),
+    },
+    {
+      key: "status",
+      header: "Status",
+      render: (lead) => (
+        <div onClick={(e) => e.stopPropagation()}>
+          <select
+            aria-label={`Status for ${lead.name}`}
+            value={lead.status}
+            onChange={(e) => handleStatusChange(lead._id, e.target.value as LeadStatus)}
+            className={`h-8 rounded-[6px] border px-2.5 text-xs font-medium outline-none ${statusSelectClass(lead.status)}`}
+          >
+            <option value="new">New</option>
+            <option value="contacted">Contacted</option>
+            <option value="joined">Joined</option>
+            <option value="not-interested">Not Interested</option>
+          </select>
+        </div>
+      ),
+    },
+    {
+      key: "utm_source",
+      header: "UTM",
+      render: (lead) =>
+        lead.utm_source ? (
+          <span className="rounded border border-stone-border bg-stone-canvas px-1.5 py-0.5 font-mono text-[11px] text-warm-gray">
+            {lead.utm_source}
+          </span>
+        ) : (
+          <span className="text-ash-gray">—</span>
+        ),
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      align: "right",
+      sortable: false,
+      render: (lead) => (
+        <div className="inline-flex items-center gap-1 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+          <button
+            type="button"
+            onClick={() => openDetailDrawer(lead)}
+            className="inline-flex size-8 items-center justify-center rounded-full text-warm-gray transition hover:bg-stone-canvas hover:text-ink-black"
+            title="View lead details"
+            aria-label="View lead details"
+          >
+            <Eye className="size-4" strokeWidth={1.35} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setDeleteTarget(lead)}
+            className="inline-flex size-8 items-center justify-center rounded-full text-warm-gray transition hover:bg-down-bg hover:text-down"
+            title="Delete lead"
+            aria-label="Delete lead"
+          >
+            <Trash2 className="size-4" strokeWidth={1.35} aria-hidden="true" />
+          </button>
+        </div>
+      ),
+    },
+  ];
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
-        title="Leads"
+        title="Captured"
+        highlight="Leads"
         description={`${totalLeads.toLocaleString()} total captured webinar registrations across all sources.`}
       >
         <a href={getExportUrl()} download>
-          <Button variant="soft" size="md" icon={<Download className="size-4" strokeWidth={1.5} aria-hidden="true" />}>
+          <Button variant="soft" size="md" icon={<Download className="size-4" strokeWidth={1.35} aria-hidden="true" />}>
             Export Data
           </Button>
         </a>
       </PageHeader>
 
-      {/* Filters Bar */}
-      <Card className="space-y-4 p-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <div className="lg:col-span-2">
-            <label className="mb-1.5 block text-xs font-medium text-mute">Search</label>
-            <SearchInput
-              placeholder="Search by name, phone, email…"
-              value={search}
-              onClear={() => {
-                setSearch("");
-                setPage(1);
-              }}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-            />
-          </div>
-
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-mute">Partner</label>
-            <NativeSelect
-              aria-label="Partner filter"
-              value={partnerFilter}
-              onChange={(e) => {
-                setPartnerFilter(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="all">All Partners</option>
-              <option value="direct">Direct (No Partner)</option>
-              {partnersList.map((p) => (
-                <option key={p.slug} value={p.slug}>
-                  {p.name} (/{p.slug})
-                </option>
-              ))}
-            </NativeSelect>
-          </div>
-
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-mute">Status</label>
-            <NativeSelect
-              aria-label="Status filter"
-              value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="all">All Statuses</option>
-              <option value="new">New</option>
-              <option value="contacted">Contacted</option>
-              <option value="joined">Joined</option>
-              <option value="not-interested">Not Interested</option>
-            </NativeSelect>
-          </div>
-
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-mute">Capital</label>
-            <NativeSelect
-              aria-label="Capital filter"
-              value={capitalFilter}
-              onChange={(e) => {
-                setCapitalFilter(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="all">All Capital Ranges</option>
-              {CAPITAL_OPTIONS.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </NativeSelect>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-mute">Date range:</span>
-            <DatePickerTrigger
-              label="Start date"
-              value={startDate}
-              onChange={(e) => {
-                setStartDate(e.target.value);
-                setPage(1);
-              }}
-            />
-            <span className="text-xs text-mute">to</span>
-            <DatePickerTrigger
-              label="End date"
-              value={endDate}
-              onChange={(e) => {
-                setEndDate(e.target.value);
-                setPage(1);
-              }}
-            />
-          </div>
-
-          {hasFilters && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={resetFilters}
-              icon={<RotateCcw className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}
-              className="text-down hover:bg-down-bg hover:text-down"
-            >
-              Reset Filters
-            </Button>
-          )}
-        </div>
+      {/* Mobile Search & Filters */}
+      <Card className="space-y-3 p-4 md:hidden">
+        <SearchInput
+          placeholder="Search by name, phone, email…"
+          value={search}
+          onClear={() => {
+            setSearch("");
+            setPage(1);
+          }}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
+        />
+        <UnifiedFilterBar
+          filters={leadFilters}
+          onClearAll={resetFilters}
+          className="border-t-0 pt-0"
+        />
       </Card>
 
       {/* Bulk Actions Bar */}
       {selectedIds.size > 0 && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-primary-200 bg-primary-50 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2.5 text-sm font-semibold text-primary-800">
-            <span className="flex size-6 items-center justify-center rounded-full bg-primary-600 text-xs font-bold text-white tabular-nums">
+        <div className="flex flex-col gap-3 rounded-[10px] border border-blue-edge/35 bg-blue-wash/35 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-2.5 text-sm font-medium text-ink-black">
+            <span className="flex size-6 items-center justify-center rounded-full bg-soot text-xs font-medium text-pure-white tabular-nums">
               {selectedIds.size}
             </span>
             <span>Selected</span>
@@ -500,8 +608,8 @@ export default function LeadsPage() {
               return (
                 <div
                   key={lead._id}
-                  className={`rounded-2xl border bg-card p-4 shadow-card ${
-                    isSelected ? "border-primary-300 bg-primary-50/40" : "border-hairline"
+                  className={`rounded-[10px] border bg-pure-white p-4 shadow-seline-md ${
+                    isSelected ? "border-blue-edge bg-blue-wash/25" : "border-stone-border"
                   }`}
                 >
                   <div className="flex items-start gap-3">
@@ -598,195 +706,35 @@ export default function LeadsPage() {
       </div>
 
       {/* Desktop Table */}
-      <Card className="hidden overflow-hidden p-0 md:block">
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-sm">
-            <thead className="sticky top-0 z-10 border-b border-hairline bg-bg-alt/70 text-[11px] font-semibold uppercase tracking-wider text-mute">
-              <tr>
-                <th scope="col" className="w-12 px-4 py-3 text-center">
-                  <input
-                    type="checkbox"
-                    checked={allSelected}
-                    onChange={toggleSelectAll}
-                    aria-label="Select all leads"
-                    className="size-4 rounded accent-primary-600"
-                  />
-                </th>
-                <th scope="col" className="px-4 py-3">Date</th>
-                <th scope="col" className="px-4 py-3">Name</th>
-                <th scope="col" className="px-4 py-3">Phone / WhatsApp</th>
-                <th scope="col" className="px-4 py-3">Email</th>
-                <th scope="col" className="px-4 py-3">Age / Profession</th>
-                <th scope="col" className="px-4 py-3">Capital</th>
-                <th scope="col" className="px-4 py-3">Partner</th>
-                <th scope="col" className="px-4 py-3">Status</th>
-                <th scope="col" className="px-4 py-3">UTM</th>
-                <th scope="col" className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-hairline">
-              {loading ? (
-                Array.from({ length: 6 }).map((_, idx) => (
-                  <tr key={idx} className="h-12">
-                    <td colSpan={11} className="px-4 py-2.5">
-                      <Skeleton className="h-5 w-full" />
-                    </td>
-                  </tr>
-                ))
-              ) : error ? (
-                <tr>
-                  <td colSpan={11} className="px-4 py-2">
-                    <ErrorState message={error} onRetry={() => void fetchLeads()} bare />
-                  </td>
-                </tr>
-              ) : leads.length === 0 ? (
-                <tr>
-                  <td colSpan={11} className="px-4 py-2">
-                    <EmptyState
-                      title="No leads found"
-                      description="No leads match your current filters."
-                      icon={<Users className="size-5" strokeWidth={1.5} aria-hidden="true" />}
-                      action={hasFilters ? <Button variant="secondary" size="sm" onClick={resetFilters}>Reset filters</Button> : undefined}
-                      bare
-                    />
-                  </td>
-                </tr>
-              ) : (
-                leads.map((lead) => {
-                  const whatsappClean = lead.phone.replace(/[^\d]/g, "");
-                  const isSelected = selectedIds.has(lead._id);
-
-                  return (
-                    <tr
-                      key={lead._id}
-                      className={`h-12 transition-colors duration-150 ${
-                        isSelected ? "bg-primary-50/70" : "hover:bg-surface-hover"
-                      }`}
-                    >
-                      <td className="px-4 py-2.5 text-center">
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => toggleSelectOne(lead._id)}
-                          aria-label={`Select ${lead.name}`}
-                          className="size-4 rounded accent-primary-600"
-                        />
-                      </td>
-
-                      <td className="whitespace-nowrap px-4 py-2.5 text-xs text-mute tabular-nums">
-                        <div>{new Date(lead.createdAt).toLocaleDateString()}</div>
-                        <div className="text-[11px] text-faint">
-                          {new Date(lead.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                        </div>
-                      </td>
-
-                      <td className="px-4 py-2.5 font-medium text-ink">
-                        <div className="flex items-center gap-1.5">
-                          <span>{lead.name}</span>
-                          {lead.isDuplicate && <Badge variant="warn">DUP</Badge>}
-                        </div>
-                      </td>
-
-                      <td className="whitespace-nowrap px-4 py-2.5">
-                        <div className="flex items-center gap-1.5 font-mono text-xs text-ink">
-                          <span>{lead.phone}</span>
-                          <a
-                            href={`https://wa.me/${whatsappClean}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-up transition-transform hover:scale-110"
-                            title="Chat on WhatsApp"
-                            aria-label={`Chat with ${lead.name} on WhatsApp`}
-                          >
-                            <MessageCircle className="size-4" strokeWidth={1.75} aria-hidden="true" />
-                          </a>
-                        </div>
-                      </td>
-
-                      <td className="max-w-[170px] truncate px-4 py-2.5 text-xs text-mute">
-                        {lead.email}
-                      </td>
-
-                      <td className="px-4 py-2.5 text-xs">
-                        <div className="font-medium text-ink">{lead.age} yrs</div>
-                        <div className="text-mute">{lead.profession}</div>
-                      </td>
-
-                      <td className="whitespace-nowrap px-4 py-2.5 text-xs font-medium text-ink">
-                        {lead.capital}
-                      </td>
-
-                      <td className="whitespace-nowrap px-4 py-2.5">
-                        <Badge variant={lead.source === "partner-page" ? "accent" : "mute"}>
-                          {lead.partnerName}
-                        </Badge>
-                      </td>
-
-                      <td className="whitespace-nowrap px-4 py-2.5">
-                        <select
-                          aria-label={`Status for ${lead.name}`}
-                          value={lead.status}
-                          onChange={(e) => handleStatusChange(lead._id, e.target.value as LeadStatus)}
-                          className={`h-8 rounded-lg border px-2.5 text-xs font-semibold outline-none ${statusSelectClass(lead.status)}`}
-                        >
-                          <option value="new">New</option>
-                          <option value="contacted">Contacted</option>
-                          <option value="joined">Joined</option>
-                          <option value="not-interested">Not Interested</option>
-                        </select>
-                      </td>
-
-                      <td className="px-4 py-2.5 text-xs text-mute">
-                        {lead.utm_source ? (
-                          <span className="rounded border border-hairline bg-bg px-1.5 py-0.5 font-mono text-[11px]">
-                            {lead.utm_source}
-                          </span>
-                        ) : (
-                          <span className="text-faint">—</span>
-                        )}
-                      </td>
-
-                      <td className="whitespace-nowrap px-4 py-2.5 text-right">
-                        <div className="inline-flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => openDetailDrawer(lead)}
-                            className="inline-flex size-8 items-center justify-center rounded-lg text-mute transition hover:bg-bg-alt hover:text-ink"
-                            title="View lead details"
-                            aria-label="View lead details"
-                          >
-                            <Eye className="size-4" strokeWidth={1.5} aria-hidden="true" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setDeleteTarget(lead)}
-                            className="inline-flex size-8 items-center justify-center rounded-lg text-mute transition hover:bg-down-bg hover:text-down"
-                            title="Delete lead"
-                            aria-label="Delete lead"
-                          >
-                            <Trash2 className="size-4" strokeWidth={1.5} aria-hidden="true" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="border-t border-hairline px-5 py-3">
-          <Pagination
-            page={page}
-            totalPages={totalPages}
-            total={totalLeads}
-            pageSize={limit}
-            onPageChange={setPage}
-            itemLabel="leads"
-          />
-        </div>
-      </Card>
+      <div className="hidden md:block">
+        <DataTable<LeadItem>
+          columns={leadColumns}
+          data={leads}
+          total={totalLeads}
+          page={page}
+          pageSize={limit}
+          loading={loading}
+          error={error}
+          onRetry={() => void fetchLeads()}
+          getRowId={(l) => l._id}
+          selectedIds={Array.from(selectedIds)}
+          onSelectionChange={(ids) => setSelectedIds(new Set(ids))}
+          onRowClick={(lead) => openDetailDrawer(lead)}
+          onPageChange={setPage}
+          onPageSizeChange={(n) => {
+            setLimit(n);
+            setPage(1);
+          }}
+          search={search}
+          onSearchChange={(val) => {
+            setSearch(val);
+            setPage(1);
+          }}
+          searchPlaceholder="Search by name, phone, email…"
+          toolbar={<UnifiedFilterBar filters={leadFilters} onClearAll={resetFilters} />}
+          emptyMessage="No leads match your current filters."
+        />
+      </div>
 
       {/* Lead Detail Drawer */}
       <Drawer
@@ -846,8 +794,8 @@ export default function LeadsPage() {
               </h4>
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <div className="min-w-0">
-                  <span className="block text-mute">Attributed Partner</span>
-                  <span className="break-words font-semibold text-primary-700">{activeLead.partnerName}</span>
+                  <span className="block text-warm-gray">Attributed Partner</span>
+                  <span className="break-words font-medium text-blue-edge">{activeLead.partnerName}</span>
                 </div>
                 <div className="min-w-0">
                   <span className="block text-mute">Partner Slug</span>

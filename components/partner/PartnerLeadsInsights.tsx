@@ -93,13 +93,13 @@ function statusDetailText(
 }
 
 const STATUS_META = [
-  { key: "new" as const, label: "New", tone: "primary" as const, dotClass: "bg-primary-600" },
-  { key: "contacted" as const, label: "Contacted", tone: "warn" as const, dotClass: "bg-warn" },
-  { key: "joined" as const, label: "Joined", tone: "up" as const, dotClass: "bg-up" },
+  { key: "new" as const, label: "New", tone: "primary" as const, dotClass: "bg-blue-signal" },
+  { key: "contacted" as const, label: "Contacted", tone: "warn" as const, dotClass: "bg-warm-gray" },
+  { key: "joined" as const, label: "Joined", tone: "up" as const, dotClass: "bg-soot" },
   { key: "notInterested" as const, label: "Not interested", tone: "down" as const, dotClass: "bg-down" },
 ];
 
-const CAPITAL_DOTS = ["bg-primary-600", "bg-primary-300", "bg-up", "bg-warn", "bg-hairline-strong"] as const;
+const CAPITAL_DOTS = ["bg-blue-signal", "bg-soot", "bg-blue-wash", "bg-warm-gray", "bg-stone-muted"] as const;
 
 export function PartnerLeadsInsights({
   points,
@@ -249,9 +249,9 @@ export function PartnerLeadsInsights({
       label: b.label,
       fullLabel: b.fullLabel,
       segments: [
-        { key: "new", label: "New", value: b.new, color: "bg-primary-600" },
-        { key: "contacted", label: "Contacted", value: b.contacted, color: "bg-warn" },
-        { key: "joined", label: "Joined", value: b.joined, color: "bg-up" },
+        { key: "new", label: "New", value: b.new, color: "bg-blue-signal" },
+        { key: "contacted", label: "Contacted", value: b.contacted, color: "bg-warm-gray" },
+        { key: "joined", label: "Joined", value: b.joined, color: "bg-soot" },
         { key: "notInterested", label: "Not interested", value: b.notInterested, color: "bg-down" },
       ],
     }));
@@ -274,8 +274,8 @@ export function PartnerLeadsInsights({
           <div>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0">
-                <h3 className="text-base font-semibold tracking-tight text-ink">Leads over time</h3>
-                <p className="mt-0.5 text-xs text-mute">
+                <h3 className="font-display text-[18px] font-normal tracking-[-0.017em] text-ink-black">Leads over time</h3>
+                <p className="mt-1 text-[13px] text-warm-gray">
                   {periodStatus.total > 0
                     ? `${periodStatus.total.toLocaleString()} leads in selected window · hover bars to inspect each date`
                     : "Daily registrations attributed to your page"}
@@ -404,21 +404,21 @@ export function PartnerLeadsInsights({
                       ]}
                     />
                     <div className="grid grid-cols-2 gap-3 text-xs">
-                      <div className="flex items-center justify-between rounded-xl border border-hairline bg-bg/60 px-3 py-2">
-                        <span className="inline-flex items-center gap-1.5 font-medium text-ink">
-                          <span className="size-2 rounded-full bg-up" aria-hidden="true" />
+                      <div className="flex items-center justify-between rounded-[6px] border border-stone-border bg-stone-canvas px-3 py-2">
+                        <span className="inline-flex items-center gap-1.5 font-medium text-ink-black">
+                          <span className="size-2 rounded-full bg-soot" aria-hidden="true" />
                           Paid
                         </span>
-                        <span className="font-semibold text-ink tabular-nums">
+                        <span className="font-medium text-ink-black tabular-nums">
                           {paid.toLocaleString()} ({Math.round((paid / convTotal) * 100)}%)
                         </span>
                       </div>
-                      <div className="flex items-center justify-between rounded-xl border border-hairline bg-bg/60 px-3 py-2">
-                        <span className="inline-flex items-center gap-1.5 font-medium text-ink">
-                          <span className="size-2 rounded-full bg-primary-600" aria-hidden="true" />
+                      <div className="flex items-center justify-between rounded-[6px] border border-stone-border bg-stone-canvas px-3 py-2">
+                        <span className="inline-flex items-center gap-1.5 font-medium text-ink-black">
+                          <span className="size-2 rounded-full bg-blue-signal" aria-hidden="true" />
                           Free
                         </span>
-                        <span className="font-semibold text-ink tabular-nums">
+                        <span className="font-medium text-ink-black tabular-nums">
                           {unpaid.toLocaleString()} ({Math.round((unpaid / convTotal) * 100)}%)
                         </span>
                       </div>

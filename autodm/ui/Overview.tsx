@@ -123,20 +123,20 @@ export function Overview() {
       )}
 
       {unread.length > 0 && (
-        <Card className="space-y-2.5 border-primary-200 bg-primary-50/40">
+        <Card className="space-y-2.5 border-blue-edge/35 bg-blue-wash/35">
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-2 text-sm font-semibold text-ink">
-              <Bell className="size-4 text-primary-700" strokeWidth={1.5} aria-hidden="true" />
+            <span className="inline-flex items-center gap-2 text-sm font-medium text-ink-black">
+              <Bell className="size-4 text-blue-signal" strokeWidth={1.35} aria-hidden="true" />
               Notices
             </span>
-            <button type="button" onClick={markRead} className="text-xs font-semibold text-primary-700 hover:underline">
+            <button type="button" onClick={markRead} className="text-xs font-medium text-blue-edge hover:underline">
               Mark as read
             </button>
           </div>
           <div className="space-y-1.5">
             {unread.map((n) => (
-              <div key={n.id} className="text-sm text-ink-body">
-                {n.message} <span className="text-xs text-mute">{fmt(n.createdAt)}</span>
+              <div key={n.id} className="text-sm text-ink-black">
+                {n.message} <span className="text-xs text-warm-gray">{fmt(n.createdAt)}</span>
               </div>
             ))}
           </div>
@@ -156,8 +156,8 @@ export function Overview() {
             "Replies only to people who interact first: a comment, a story reply/mention, or a message. No cold or bulk DMs.",
             "A comment can get one private reply within 7 days. Normal DM replies are allowed within 24 hours of their last message.",
           ].map((rule, idx) => (
-            <li key={idx} className="flex items-start gap-2.5 rounded-xl border border-hairline bg-bg/60 p-3.5 text-xs leading-relaxed text-ink-body">
-              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary-700" strokeWidth={1.75} aria-hidden="true" />
+            <li key={idx} className="flex items-start gap-2.5 rounded-[10px] border border-stone-border bg-stone-canvas p-3.5 text-xs leading-relaxed text-ink-black">
+              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-blue-signal" strokeWidth={1.35} aria-hidden="true" />
               <span>{rule}</span>
             </li>
           ))}
@@ -175,9 +175,9 @@ export function Overview() {
             <Button variant="secondary">Connect Facebook Page</Button>
           </Link>
         )}
-        {features && !features.oauth && <span className="text-sm text-mute">New connections are currently disabled.</span>}
-        <Link href="/autodm/automations" className="ml-auto inline-flex items-center gap-1 text-sm font-semibold text-primary-700 hover:underline">
-          Automations <ArrowRight className="size-4" strokeWidth={1.75} aria-hidden="true" />
+        {features && !features.oauth && <span className="text-sm text-warm-gray">New connections are currently disabled.</span>}
+        <Link href="/autodm/automations" className="ml-auto inline-flex items-center gap-1 text-sm font-medium text-blue-edge hover:underline">
+          Automations <ArrowRight className="size-4" strokeWidth={1.35} aria-hidden="true" />
         </Link>
       </div>
 

@@ -71,38 +71,38 @@ export function RevenueRulesCard({ onSaved }: { onSaved?: () => void }) {
       />
 
       <div className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-xl border border-hairline bg-bg/50 p-4">
+        <div className="rounded-[10px] border border-stone-border bg-stone-canvas p-4">
           <Switch
             label="Only count payments paid between dates"
             checked={r.useDateWindow}
             onChange={(v: boolean) => set({ useDateWindow: v })}
           />
           <div className={`mt-3 flex flex-wrap items-center gap-2 ${r.useDateWindow ? "" : "pointer-events-none opacity-40"}`}>
-            <span className="text-xs text-mute">Start</span>
+            <span className="text-xs text-warm-gray">Start</span>
             <DatePickerTrigger
               label="Start date"
               value={r.startDate ?? ""}
               onChange={(e) => set({ startDate: e.target.value || null })}
             />
-            <span className="text-xs text-mute">End</span>
+            <span className="text-xs text-warm-gray">End</span>
             <DatePickerTrigger
               label="End date"
               value={r.endDate ?? ""}
               onChange={(e) => set({ endDate: e.target.value || null })}
             />
           </div>
-          <p className="mt-2.5 text-xs text-faint">
+          <p className="mt-2.5 text-xs text-ash-gray">
             Leave a date empty for no limit (e.g. start set + end empty = from start date onwards forever). Dates are IST, by payment date.
           </p>
         </div>
 
-        <div className="rounded-xl border border-hairline bg-bg/50 p-4">
+        <div className="rounded-[10px] border border-stone-border bg-stone-canvas p-4">
           <Switch
             label="Auto: only payments after the lead came from the partner"
             checked={r.afterLeadOnly}
             onChange={(v: boolean) => set({ afterLeadOnly: v })}
           />
-          <p className="mt-2.5 text-xs text-faint">
+          <p className="mt-2.5 text-xs text-ash-gray">
             A payment counts only if it was made on/after the date the person first came into our pool through that partner. Payments made before that are ignored.
           </p>
         </div>

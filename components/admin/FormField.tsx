@@ -73,17 +73,17 @@ export function SettingsSection({
   return (
     <section
       id={id}
-      className="scroll-mt-24 rounded-2xl border border-hairline bg-card shadow-card"
+      className="scroll-mt-24 rounded-[10px] border border-stone-border bg-pure-white shadow-seline-md"
     >
-      <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-12">
+      <div className="grid gap-6 p-6 lg:grid-cols-12">
         <div className="lg:col-span-4">
-          <h2 className="text-base font-semibold text-ink">{title}</h2>
-          {description && <p className="mt-1 text-xs leading-relaxed text-mute">{description}</p>}
+          <h2 className="font-display text-[20px] font-normal tracking-[-0.01em] text-ink-black">{title}</h2>
+          {description && <p className="mt-1.5 text-[13px] leading-[1.6] text-warm-gray">{description}</p>}
         </div>
         <div className="space-y-4 lg:col-span-8">{children}</div>
       </div>
       {footer && (
-        <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-hairline bg-bg-alt/40 px-5 py-3.5 sm:px-6 rounded-b-2xl">
+        <div className="flex flex-wrap items-center justify-end gap-2.5 rounded-b-[10px] border-t border-stone-border bg-stone-canvas px-6 py-4">
           {footer}
         </div>
       )}

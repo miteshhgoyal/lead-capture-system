@@ -84,33 +84,33 @@ export function ConfirmDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
-        className="w-full max-w-md rounded-2xl border border-hairline bg-card p-6 text-ink shadow-popover animate-[f-modalin_.2s_ease-out]"
+        className="w-full max-w-md rounded-[16px] border border-stone-border bg-pure-white p-6 text-ink-black shadow-seline-xl animate-[f-modalin_.2s_ease-out]"
       >
         <div className="flex items-start gap-3.5">
           <div
-            className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${
-              isDanger ? "bg-down-bg text-down" : "bg-primary-600 text-white shadow-card"
+            className={`flex size-10 shrink-0 items-center justify-center rounded-[4px] border ${
+              isDanger ? "border-down-border bg-down-bg text-down" : "border-stone-border bg-stone-canvas text-blue-signal"
             }`}
           >
             {isDanger ? (
-              <AlertTriangle className="size-5" strokeWidth={1.5} aria-hidden="true" />
+              <AlertTriangle className="size-5" strokeWidth={1.35} aria-hidden="true" />
             ) : (
-              <HelpCircle className="size-5" strokeWidth={1.5} aria-hidden="true" />
+              <HelpCircle className="size-5" strokeWidth={1.35} aria-hidden="true" />
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <h3 id="confirm-dialog-title" className="text-base font-semibold text-ink">
+            <h3 id="confirm-dialog-title" className="font-display text-[20px] font-normal tracking-[-0.01em] text-ink-black">
               {title}
             </h3>
-            {displayMessage && <p className="mt-1.5 text-sm text-mute">{displayMessage}</p>}
+            {displayMessage && <p className="mt-1.5 text-[14px] leading-[1.64] text-warm-gray">{displayMessage}</p>}
           </div>
           <button
             type="button"
             onClick={handleCancel}
             aria-label="Close dialog"
-            className="rounded-lg p-1.5 text-mute transition hover:bg-bg-alt hover:text-ink"
+            className="rounded-full p-1.5 text-warm-gray transition hover:bg-stone-canvas hover:text-ink-black"
           >
-            <X className="size-4" strokeWidth={1.75} aria-hidden="true" />
+            <X className="size-4" strokeWidth={1.35} aria-hidden="true" />
           </button>
         </div>
 

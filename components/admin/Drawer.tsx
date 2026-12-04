@@ -36,29 +36,29 @@ export function Drawer({ isOpen, title, description, onClose, children, footer }
           role="dialog"
           aria-modal="true"
           aria-labelledby="drawer-title"
-          className="flex w-screen max-w-lg flex-col justify-between overflow-y-auto border-l border-hairline bg-card p-6 text-ink shadow-popover animate-[f-modalin_.2s_ease-out]"
+          className="flex w-screen max-w-lg flex-col justify-between overflow-y-auto border-l border-stone-border bg-pure-white p-6 text-ink-black shadow-seline-xl animate-[f-modalin_.2s_ease-out]"
         >
           <div>
-            <div className="flex items-start justify-between gap-3 border-b border-hairline pb-4">
+            <div className="flex items-start justify-between gap-3 border-b border-stone-border pb-4">
               <div className="min-w-0">
-                <h2 id="drawer-title" className="text-base font-semibold text-ink">
+                <h2 id="drawer-title" className="font-display text-[20px] font-normal tracking-[-0.01em] text-ink-black">
                   {title}
                 </h2>
-                {description && <p className="mt-0.5 text-xs text-mute">{description}</p>}
+                {description && <p className="mt-0.5 text-xs text-warm-gray">{description}</p>}
               </div>
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg p-1.5 text-mute transition hover:bg-bg-alt hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                className="rounded-full p-1.5 text-warm-gray transition hover:bg-stone-canvas hover:text-ink-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-signal"
                 aria-label="Close panel"
               >
-                <X className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                <X className="size-4" strokeWidth={1.35} aria-hidden="true" />
               </button>
             </div>
             <div className="mt-5">{children}</div>
           </div>
           {footer && (
-            <div className="mt-6 flex items-center justify-end gap-2.5 border-t border-hairline pt-4">
+            <div className="mt-6 flex items-center justify-end gap-2.5 border-t border-stone-border pt-4">
               {footer}
             </div>
           )}

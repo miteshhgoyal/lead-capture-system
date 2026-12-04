@@ -9,6 +9,7 @@ export default function AdminAutoDmPage() {
     <div>
       <PageHeader
         title="AutoDM"
+        highlight="Console"
         description="Instagram / Facebook comment and DM automation: feature switches, readiness, accounts, logs and limits."
       />
       <AdminConsole />

@@ -152,20 +152,20 @@ function ContactField({ kind, c }: { kind: "phone" | "email"; c: ContactState })
   };
 
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-xl border border-hairline bg-card p-4 shadow-card">
+    <form onSubmit={submit} className="space-y-3 rounded-[10px] border border-stone-border bg-pure-white p-4 shadow-seline-md">
       <div className="flex items-center justify-between gap-2">
-        <label className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-mute">
+        <label className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-warm-gray">
           {isPhone ? (
-            <Phone className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
+            <Phone className="size-3.5" strokeWidth={1.35} aria-hidden="true" />
           ) : (
-            <Mail className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
+            <Mail className="size-3.5" strokeWidth={1.35} aria-hidden="true" />
           )}
           {isPhone ? "Official phone" : "Official email"}
         </label>
         {!empty && !dirty && required && (
           verified ? (
             <Badge variant="up">
-              <BadgeCheck className="size-3" strokeWidth={2} aria-hidden="true" /> Verified
+              <BadgeCheck className="size-3" strokeWidth={1.75} aria-hidden="true" /> Verified
             </Badge>
           ) : (
             <Badge variant="warn">Not verified</Badge>
@@ -180,11 +180,11 @@ function ContactField({ kind, c }: { kind: "phone" | "email"; c: ContactState })
       )}
 
       {sent ? (
-        <div className="space-y-2.5 border-t border-hairline pt-3">
-          <p className="flex items-center gap-1.5 text-xs text-mute">
-            <ShieldCheck className="size-3.5 shrink-0 text-primary-700" strokeWidth={1.75} aria-hidden="true" />
+        <div className="space-y-2.5 border-t border-stone-border pt-3">
+          <p className="flex items-center gap-1.5 text-xs text-warm-gray">
+            <ShieldCheck className="size-3.5 shrink-0 text-blue-edge" strokeWidth={1.5} aria-hidden="true" />
             <span>
-              Enter the code sent to <span className="font-semibold text-ink">{sent.masked}</span>
+              Enter the code sent to <span className="font-medium text-ink-black">{sent.masked}</span>
             </span>
           </p>
           <div className="flex flex-wrap items-center gap-2">
@@ -201,7 +201,7 @@ function ContactField({ kind, c }: { kind: "phone" | "email"; c: ContactState })
               }}
               placeholder="••••••"
               aria-label="Verification code"
-              className="h-10 w-36 rounded-lg border border-hairline-strong bg-bg px-3 text-center font-mono text-base tracking-[0.35em] text-ink outline-none focus-visible:border-primary-600 focus-visible:ring-2 focus-visible:ring-primary-500/20"
+              className="h-9 w-36 rounded-[6px] border border-stone-muted bg-stone-canvas px-3 text-center font-mono text-base tracking-[0.35em] text-ink-black outline-none focus-visible:border-blue-edge focus-visible:ring-2 focus-visible:ring-blue-signal/30"
             />
             <Button type="submit" size="sm" loading={busy === "verify"} disabled={!!busy || otp.length < 4}>
               Verify
@@ -210,7 +210,7 @@ function ContactField({ kind, c }: { kind: "phone" | "email"; c: ContactState })
               type="button"
               onClick={resend}
               disabled={!!busy || resendIn > 0}
-              className="text-xs font-semibold text-accent-text hover:underline disabled:text-faint"
+              className="text-xs font-medium text-blue-edge hover:underline disabled:text-ash-gray"
             >
               {resendIn > 0 ? `Resend in ${resendIn}s` : "Resend code"}
             </button>

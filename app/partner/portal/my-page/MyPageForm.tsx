@@ -103,7 +103,7 @@ export function MyPageForm({ initial }: { initial: Initial }) {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Logo" hint="PNG, JPG, WebP or SVG, max 2 MB">
-            <label className="flex h-24 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-hairline-strong bg-bg text-sm text-mute transition hover:border-primary-500">
+            <label className="flex h-24 cursor-pointer items-center justify-center gap-2 rounded-[6px] border border-dashed border-stone-muted bg-stone-canvas text-sm text-warm-gray transition hover:border-blue-edge">
               {f.logoUrl ? (
                 <img src={f.logoUrl} alt="Logo" className="max-h-16 max-w-[80%] object-contain" />
               ) : uploading ? (

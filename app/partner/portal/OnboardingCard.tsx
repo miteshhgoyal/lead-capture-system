@@ -88,16 +88,16 @@ export function OnboardingCard({ data, slug }: { data: OnboardingData; slug: str
 
   if (collapsed) {
     return (
-      <section className="flex flex-col gap-3 rounded-2xl border border-hairline bg-card p-5 shadow-card sm:flex-row sm:items-center sm:justify-between">
+      <section className="flex flex-col gap-3 rounded-[10px] border border-stone-border bg-pure-white p-6 shadow-seline-md sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-600 text-white shadow-card">
-            <Sparkles className="size-4" strokeWidth={1.75} aria-hidden="true" />
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-[4px] border border-stone-border bg-stone-canvas text-blue-signal">
+            <Sparkles className="size-4" strokeWidth={1.35} aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <p className="font-semibold text-ink">
+            <p className="font-medium text-ink-black">
               {data.complete ? "Setup complete" : `${data.doneCount} of ${data.total} steps done`}
             </p>
-            <p className="text-xs text-mute">
+            <p className="text-xs text-warm-gray">
               {data.complete ? "Your channel, accounts and page are ready." : "Finish the rest to go live everywhere."}
             </p>
           </div>
@@ -110,13 +110,13 @@ export function OnboardingCard({ data, slug }: { data: OnboardingData; slug: str
   }
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-hairline bg-card shadow-card">
+    <section className="overflow-hidden rounded-[10px] border border-stone-border bg-pure-white shadow-seline-md">
       {/* Header */}
-      <header className="space-y-3 border-b border-hairline p-5 sm:px-6">
+      <header className="space-y-3 border-b border-stone-border p-6">
         <div className="flex items-center justify-between gap-3">
           <Badge variant="accent">Getting started</Badge>
           <div className="flex items-center gap-2">
-            <span className="font-mono text-xs font-semibold text-ink tabular-nums">{pct}%</span>
+            <span className="font-mono text-xs font-medium text-ink-black tabular-nums">{pct}%</span>
             {data.complete && (
               <Button variant="ghost" size="sm" onClick={() => setCollapsed(true)}>
                 Hide
@@ -128,13 +128,15 @@ export function OnboardingCard({ data, slug }: { data: OnboardingData; slug: str
         <Progress value={pct} label="Setup progress" />
 
         <div>
-          <p className="text-xs text-mute">{data.complete ? "All steps finished" : `Step ${idx + 1} of ${ORDER.length}`}</p>
-          <h2 className="text-lg font-semibold text-ink">{data.complete ? "You're all set" : META[active].title}</h2>
+          <p className="text-xs text-warm-gray">{data.complete ? "All steps finished" : `Step ${idx + 1} of ${ORDER.length}`}</p>
+          <h2 className="font-display text-[22px] font-normal tracking-[-0.015em] text-ink-black">
+            {data.complete ? "You're all set" : META[active].title}
+          </h2>
         </div>
       </header>
 
-      {/* Step switcher with blue connector lines */}
-      <nav aria-label="Setup steps" className="border-b border-hairline bg-bg/50 px-5 py-3.5 sm:px-6">
+      {/* Step switcher with clean stone & cyan connector lines */}
+      <nav aria-label="Setup steps" className="border-b border-stone-border bg-stone-canvas px-6 py-4">
         <ol className="flex items-start">
           {ORDER.map((k, i) => {
             const state = data.steps[k];
@@ -150,24 +152,24 @@ export function OnboardingCard({ data, slug }: { data: OnboardingData; slug: str
                   className="group flex flex-col items-center gap-1.5 outline-none cursor-pointer"
                 >
                   <span
-                    className={`flex size-9 items-center justify-center rounded-full border-2 text-xs font-semibold transition-all ${
+                    className={`flex size-9 items-center justify-center rounded-full border text-xs font-medium transition-all ${
                       done
-                        ? "border-primary-600 bg-primary-600 text-white"
+                        ? "border-soot bg-soot text-pure-white"
                         : on
-                        ? "border-primary-600 bg-primary-50 text-primary-700 ring-4 ring-primary-100"
-                        : "border-hairline-strong bg-card text-mute group-hover:border-primary-300"
+                        ? "border-blue-edge bg-blue-wash/60 text-ink-black ring-4 ring-blue-wash/40"
+                        : "border-stone-muted bg-pure-white text-warm-gray group-hover:border-ash-gray"
                     }`}
                   >
-                    {done ? <Check className="size-4" strokeWidth={2} aria-hidden="true" /> : i + 1}
+                    {done ? <Check className="size-4" strokeWidth={1.75} aria-hidden="true" /> : i + 1}
                   </span>
-                  <span className={`hidden text-xs font-medium sm:block ${on ? "font-semibold text-primary-700" : "text-mute"}`}>
+                  <span className={`hidden text-xs sm:block ${on ? "font-medium text-ink-black" : "font-normal text-warm-gray"}`}>
                     {META[k].label}
                   </span>
                 </button>
                 {i < ORDER.length - 1 && (
                   <span
-                    className={`mx-1.5 mt-[17px] h-0.5 min-w-2 flex-1 rounded-full sm:mx-3 ${
-                      done ? "bg-primary-600" : "bg-hairline-strong"
+                    className={`mx-1.5 mt-[17px] h-px min-w-2 flex-1 sm:mx-3 ${
+                      done ? "bg-blue-signal" : "bg-stone-border"
                     }`}
                     aria-hidden="true"
                   />
@@ -176,7 +178,7 @@ export function OnboardingCard({ data, slug }: { data: OnboardingData; slug: str
             );
           })}
         </ol>
-        <p className="mt-2 text-center text-xs font-semibold text-ink sm:hidden">{META[active].label}</p>
+        <p className="mt-2 text-center text-xs font-medium text-ink-black sm:hidden">{META[active].label}</p>
       </nav>
 
       {/* Step body */}
@@ -239,12 +241,12 @@ function StepStatus({ state }: { state: StepState }) {
 
 function Panel({ children, tone = "plain", className = "" }: { children: ReactNode; tone?: "plain" | "alt" | "accent" | "warn"; className?: string }) {
   const tones = {
-    plain: "border-hairline bg-card",
-    alt: "border-hairline bg-bg/70",
-    accent: "border-primary-200 bg-primary-50/70",
+    plain: "border-stone-border bg-pure-white",
+    alt: "border-stone-border bg-stone-canvas",
+    accent: "border-blue-edge/30 bg-blue-wash/35",
     warn: "border-warn-border bg-warn-bg",
   } as const;
-  return <div className={`rounded-xl border p-4 ${tones[tone]} ${className}`}>{children}</div>;
+  return <div className={`rounded-[10px] border p-4 ${tones[tone]} ${className}`}>{children}</div>;
 }
 
 function ContactStep({ data }: { data: OnboardingData }) {
@@ -267,40 +269,40 @@ function TelegramStep({ t }: { t: OnboardingData["telegram"] }) {
     <div className="space-y-5 text-sm">
       <div className="grid gap-3 sm:grid-cols-2">
         <Panel tone="accent">
-          <p className="font-semibold text-primary-700">Our team handles</p>
-          <ul className="mt-2.5 space-y-2 text-ink-body">
+          <p className="font-medium text-ink-black">Our team handles</p>
+          <ul className="mt-2.5 space-y-2 text-ink-black">
             <li className="flex gap-2">
-              <Check className="mt-0.5 size-4 shrink-0 text-primary-700" strokeWidth={2} aria-hidden="true" />
+              <Check className="mt-0.5 size-4 shrink-0 text-blue-edge" strokeWidth={1.75} aria-hidden="true" />
               Daily posts, market updates and webinar reminders
             </li>
             <li className="flex gap-2">
-              <Check className="mt-0.5 size-4 shrink-0 text-primary-700" strokeWidth={2} aria-hidden="true" />
+              <Check className="mt-0.5 size-4 shrink-0 text-blue-edge" strokeWidth={1.75} aria-hidden="true" />
               All engagement in your channel, in your name
             </li>
             <li className="flex gap-2">
-              <Check className="mt-0.5 size-4 shrink-0 text-primary-700" strokeWidth={2} aria-hidden="true" />
+              <Check className="mt-0.5 size-4 shrink-0 text-blue-edge" strokeWidth={1.75} aria-hidden="true" />
               Turning channel members into students
             </li>
           </ul>
         </Panel>
         <Panel tone="alt">
-          <p className="font-semibold text-ink">You focus on</p>
-          <ul className="mt-2.5 space-y-2 text-ink-body">
+          <p className="font-medium text-ink-black">You focus on</p>
+          <ul className="mt-2.5 space-y-2 text-warm-gray">
             <li className="flex gap-2">
-              <Megaphone className="mt-0.5 size-4 shrink-0 text-mute" strokeWidth={1.5} aria-hidden="true" />
+              <Megaphone className="mt-0.5 size-4 shrink-0 text-ash-gray" strokeWidth={1.35} aria-hidden="true" />
               Creating reels, videos and posts
             </li>
             <li className="flex gap-2">
-              <Megaphone className="mt-0.5 size-4 shrink-0 text-mute" strokeWidth={1.5} aria-hidden="true" />
+              <Megaphone className="mt-0.5 size-4 shrink-0 text-ash-gray" strokeWidth={1.35} aria-hidden="true" />
               Sharing your FreeCourseLink page everywhere
             </li>
           </ul>
         </Panel>
       </div>
 
-      <p className="text-ink-body">
+      <p className="text-ink-black">
         Add our bot as an admin of the channel your page links to:{" "}
-        <a href={t.landingLink} target="_blank" rel="noreferrer" className="break-all font-semibold text-accent-text underline underline-offset-2">
+        <a href={t.landingLink} target="_blank" rel="noreferrer" className="break-all font-medium text-blue-edge underline underline-offset-2">
           {t.expectedUsername ? `@${t.expectedUsername}` : t.landingLink}
         </a>
         . That&apos;s all. Nothing to post, nothing to manage.
@@ -320,7 +322,7 @@ function TelegramStep({ t }: { t: OnboardingData["telegram"] }) {
       )}
       {t.primary && !t.mismatch ? (
         <Panel tone="accent" className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-ink">
-          <BadgeCheck className="size-4 shrink-0 text-primary-700" strokeWidth={2} aria-hidden="true" />
+          <BadgeCheck className="size-4 shrink-0 text-blue-edge" strokeWidth={1.75} aria-hidden="true" />
           <span>{t.primary.title} is connected</span>
           <span className="text-xs font-normal text-mute">{fmt(t.primary.connectedAt)}</span>
           {t.extraChannels > 0 && <Badge variant="mute">+{t.extraChannels} more</Badge>}
@@ -372,11 +374,11 @@ function BynixStep({ bynix }: { bynix: OnboardingData["bynix"] }) {
   const opened = bynix.status === "opened";
   const dot = (on: boolean, n: number) => (
     <span
-      className={`z-[1] flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-        on ? "bg-primary-600 text-white" : "border-2 border-hairline-strong bg-card text-mute"
+      className={`z-[1] flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-medium ${
+        on ? "bg-soot text-pure-white" : "border border-stone-muted bg-pure-white text-warm-gray"
       }`}
     >
-      {on ? <Check className="size-4" strokeWidth={2} aria-hidden="true" /> : n}
+      {on ? <Check className="size-4" strokeWidth={1.75} aria-hidden="true" /> : n}
     </span>
   );
 
@@ -466,7 +468,7 @@ function ClubStep({ club, contactDone, onEditContact }: { club: OnboardingData["
       <div className="space-y-4 text-sm">
         <Panel tone="accent">
           <p className="flex items-center gap-2 font-semibold text-ink">
-            <BadgeCheck className="size-4 shrink-0 text-primary-700" strokeWidth={2} aria-hidden="true" /> Lifetime access is active
+            <BadgeCheck className="size-4 shrink-0 text-blue-edge" strokeWidth={1.75} aria-hidden="true" /> Lifetime access is active
           </p>
           {club.accountId && <p className="mt-1 font-mono text-xs text-mute">ID {club.accountId}</p>}
           <p className="mt-2 text-ink-body">
@@ -482,10 +484,10 @@ function ClubStep({ club, contactDone, onEditContact }: { club: OnboardingData["
                 href={l.href}
                 target="_blank"
                 rel="noreferrer"
-                className={`inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-xs font-semibold transition ${
+                className={`inline-flex h-9 items-center justify-center gap-2 rounded-full px-4 text-xs transition ${
                   i === 0
-                    ? "bg-primary-600 text-white hover:bg-primary-700"
-                    : "border border-hairline-strong bg-card text-ink hover:bg-surface-hover"
+                    ? "border border-blue-edge bg-blue-signal font-medium text-pure-white hover:bg-blue-edge"
+                    : "border border-stone-border bg-transparent font-normal text-ink-black hover:bg-stone-canvas"
                 }`}
               >
                 {l.icon} {l.label}
@@ -504,19 +506,19 @@ function ClubStep({ club, contactDone, onEditContact }: { club: OnboardingData["
       {!contactDone && (
         <Panel tone="warn" className="text-xs font-medium text-warn">
           Finish your contact details first.{" "}
-          <button type="button" onClick={onEditContact} className="font-semibold text-primary-700 underline underline-offset-2">
+          <button type="button" onClick={onEditContact} className="font-medium text-blue-edge underline underline-offset-2">
             Go to contact details
           </button>
         </Panel>
       )}
-      {!club.configured && <p className="text-xs text-mute">Club account opening isn&apos;t switched on yet. Please check back soon.</p>}
+      {!club.configured && <p className="text-xs text-warm-gray">Club account opening isn&apos;t switched on yet. Please check back soon.</p>}
       {shownError && (
         <Panel tone="warn" className="space-y-1.5">
-          <p className="flex items-start gap-2 text-xs font-semibold text-warn">
-            <AlertTriangle className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" /> {shownError}
+          <p className="flex items-start gap-2 text-xs font-medium text-warn">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} aria-hidden="true" /> {shownError}
           </p>
           {/phone|mobile|email|number/i.test(shownError) && (
-            <button type="button" onClick={onEditContact} className="text-xs font-semibold text-primary-700 underline underline-offset-2">
+            <button type="button" onClick={onEditContact} className="text-xs font-medium text-blue-edge underline underline-offset-2">
               Fix my phone or email
             </button>
           )}
@@ -545,13 +547,13 @@ function LeadsStep({ total }: { slug: string; total: number }) {
       {total > 0 && <Badge variant="accent">{total.toLocaleString()} leads so far. Keep going.</Badge>}
       <ul className="grid gap-3 sm:grid-cols-3">
         {ideas.map(([t, d], i) => (
-          <li key={t} className="flex gap-3 rounded-xl border border-hairline bg-bg/60 p-4 sm:flex-col">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-600 text-xs font-bold text-white shadow-card">
+          <li key={t} className="flex gap-3 rounded-[10px] border border-stone-border bg-stone-canvas p-4 sm:flex-col">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-[4px] border border-stone-border bg-pure-white text-xs font-medium text-ink-black">
               {i + 1}
             </span>
             <div>
-              <p className="font-semibold text-ink">{t}</p>
-              <p className="mt-1 text-xs text-mute">{d}</p>
+              <p className="font-medium text-ink-black">{t}</p>
+              <p className="mt-1 text-xs leading-relaxed text-warm-gray">{d}</p>
             </div>
           </li>
         ))}

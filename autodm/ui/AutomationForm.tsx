@@ -60,7 +60,7 @@ const EMPTY: Form = {
 
 const STEPS = ["Account", "Trigger", "Post", "Keywords", "Message", "Review"];
 const controlDateCls =
-  "h-10 w-full rounded-lg border border-hairline-strong bg-card px-3 text-sm text-ink outline-none focus-visible:border-primary-600 focus-visible:ring-2 focus-visible:ring-primary-500/20";
+  "h-9 w-full rounded-[6px] border border-stone-muted bg-pure-white px-3 text-sm text-ink-black outline-none focus-visible:border-blue-edge focus-visible:ring-2 focus-visible:ring-blue-signal/30";
 
 const localInput = (iso?: string | null) =>
   iso ? new Date(new Date(iso).getTime() - new Date(iso).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "";
@@ -206,15 +206,15 @@ export function AutomationForm({ automationId }: { automationId?: string }) {
           return (
             <li
               key={s}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-medium ${
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-normal ${
                 isCurrent
-                  ? "border-primary-200 bg-primary-50 font-semibold text-primary-700"
+                  ? "border-soot bg-soot font-medium text-pure-white"
                   : isDone
-                  ? "border-primary-600 bg-primary-600 text-white"
-                  : "border-hairline bg-card text-mute"
+                  ? "border-blue-edge/35 bg-blue-wash/60 text-ink-black"
+                  : "border-stone-border bg-pure-white text-warm-gray"
               }`}
             >
-              {isDone && <Check className="size-3" strokeWidth={2.25} aria-hidden="true" />}
+              {isDone && <Check className="size-3 text-blue-edge" strokeWidth={2} aria-hidden="true" />}
               <span>{n + 1}. {s}</span>
             </li>
           );
@@ -246,14 +246,14 @@ export function AutomationForm({ automationId }: { automationId?: string }) {
             {Object.entries(TRIGGER_LABEL).map(([k, label]) => (
               <label
                 key={k}
-                className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 text-sm transition ${
-                  form.triggerType === k ? "border-primary-300 bg-primary-50/60" : "border-hairline bg-card hover:bg-surface-hover"
+                className={`flex cursor-pointer items-start gap-3 rounded-[10px] border p-3.5 text-sm transition ${
+                  form.triggerType === k ? "border-blue-edge bg-blue-wash/35" : "border-stone-border bg-pure-white hover:bg-stone-canvas"
                 } ${flagOn(k) ? "" : "opacity-50"}`}
               >
                 <input
                   type="radio"
                   name="trigger"
-                  className="mt-1 accent-primary-600"
+                  className="mt-1 accent-blue-signal"
                   checked={form.triggerType === k}
                   disabled={!flagOn(k)}
                   onChange={() => {
@@ -306,8 +306,8 @@ export function AutomationForm({ automationId }: { automationId?: string }) {
                     set("mediaPermalink", m.permalink ?? "");
                     set("mediaThumbnail", m.thumbnailUrl ?? "");
                   }}
-                  className={`overflow-hidden rounded-xl border text-left text-xs transition ${
-                    form.mediaId === m.id ? "border-primary-600 ring-2 ring-primary-200" : "border-hairline hover:border-hairline-strong"
+                  className={`overflow-hidden rounded-[10px] border text-left text-xs transition ${
+                    form.mediaId === m.id ? "border-blue-edge ring-2 ring-blue-wash" : "border-stone-border hover:border-stone-muted"
                   }`}
                 >
                   {m.thumbnailUrl ? (
@@ -458,9 +458,9 @@ export function AutomationForm({ automationId }: { automationId?: string }) {
             </div>
 
             {/* Canvas Preview */}
-            <div className="portal-canvas-dots rounded-2xl border border-hairline bg-bg/60 p-4">
-              <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-mute">DM Preview</div>
-              <div className="max-w-xs whitespace-pre-wrap rounded-2xl rounded-bl-sm border border-hairline bg-card p-3.5 text-sm text-ink shadow-card">
+            <div className="portal-canvas-dots rounded-[10px] border border-stone-border bg-stone-canvas p-4">
+              <div className="mb-2 text-[10px] font-medium uppercase tracking-[0.06em] text-warm-gray">DM Preview</div>
+              <div className="max-w-xs whitespace-pre-wrap rounded-[10px] rounded-bl-sm border border-stone-border bg-pure-white p-3.5 text-sm text-ink-black shadow-seline-md">
                 {preview || "Your message appears here"}
                 {form.captureEmail ? "\n\nReply to this message with your email address and we'll send it over." : ""}
               </div>
@@ -469,7 +469,7 @@ export function AutomationForm({ automationId }: { automationId?: string }) {
                 .map((b, i) => (
                   <div
                     key={i}
-                    className="mt-1.5 max-w-xs rounded-xl border border-primary-200 bg-primary-50 p-2 text-center text-sm font-semibold text-primary-700"
+                    className="mt-1.5 max-w-xs rounded-full border border-blue-edge/35 bg-blue-wash/60 p-2 text-center text-sm font-medium text-ink-black"
                   >
                     {b.label}
                   </div>

@@ -3,19 +3,15 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, CreditCard, Download, IndianRupee, Percent, RefreshCw, RotateCcw, Users } from "lucide-react";
+import { AlertTriangle, CreditCard, Download, IndianRupee, Percent, RefreshCw, Users } from "lucide-react";
 import { RevenueRulesCard } from "./RevenueRulesCard";
 import {
   Badge,
   Button,
-  Card,
-  DatePickerTrigger,
-  Input,
-  NativeSelect,
-  SearchInput,
   StatTile,
 } from "@/components/admin/AdminPrimitives";
 import { DataTable, type Column } from "@/components/admin/DataTable";
+import { UnifiedFilterBar, type UnifiedFilterDef } from "@/components/ui/UnifiedFilterBar";
 import { compactINR, formatINR } from "@/lib/format";
 import type { PaymentRow, PaymentsSummary } from "@/lib/partner-payments";
 
@@ -148,6 +144,74 @@ export function PaymentsClient() {
     setPage(1);
   };
 
+  const paymentFilters: UnifiedFilterDef[] = [
+    {
+      kind: "select",
+      key: "partner",
+      label: "Partner",
+      emptyValue: "",
+      emptyLabel: "All partners",
+      value: partner,
+      onChange: reset(setPartner),
+      searchable: true,
+      options: partners.map((p) => ({ value: p.id, label: p.name, sublabel: `/${p.slug}` })),
+    },
+    {
+      kind: "select",
+      key: "product",
+      label: "Product",
+      emptyValue: "",
+      emptyLabel: "All products",
+      value: product,
+      onChange: reset(setProduct),
+      searchable: true,
+      options: products.map((p) => ({ value: p, label: p })),
+    },
+    {
+      kind: "select",
+      key: "source",
+      label: "Source",
+      emptyValue: "",
+      emptyLabel: "Payments + webhook",
+      value: source,
+      onChange: reset(setSource),
+      options: [
+        { value: "payments", label: "Payments only" },
+        { value: "webhook", label: "Webhook only" },
+      ],
+    },
+    {
+      kind: "daterange",
+      key: "paid",
+      label: "Paid on",
+      from,
+      to,
+      onChange: (nextFrom, nextTo) => {
+        setFrom(nextFrom);
+        setTo(nextTo);
+        setPage(1);
+      },
+    },
+    {
+      kind: "numberrange",
+      key: "amount",
+      label: "Amount",
+      prefix: "₹",
+      min,
+      max,
+      onChange: (nextMin, nextMax) => {
+        setMin(nextMin);
+        setMax(nextMax);
+        setPage(1);
+      },
+      presets: [
+        { label: "≥ ₹1,000", min: "1000", max: "" },
+        { label: "₹1k – ₹5k", min: "1000", max: "5000" },
+        { label: "≥ ₹10,000", min: "10000", max: "" },
+      ],
+    },
+  ];
+
   const columns: Column<PaymentRow>[] = [
     { key: "paidAt", header: "Paid on", sortable: true, render: (r) => <span className="whitespace-nowrap text-xs text-mute tabular-nums">{fmtDate(r.paidAt)}</span> },
     {
@@ -160,9 +224,9 @@ export function PaymentsClient() {
             <span className="truncate">{r.partnerName}</span>
             {!r.partnerActive && <Badge variant="down">Inactive</Badge>}
           </div>
-          <div className="flex gap-2 font-mono text-xs text-mute">
+          <div className="flex gap-2 font-mono text-xs text-warm-gray">
             <span>/{r.partnerSlug}</span>
-            <Link href={`/admin/partners/${r.partnerId}/revenue`} className="font-sans font-medium text-primary-700 hover:underline">
+            <Link href={`/admin/partners/${r.partnerId}/revenue`} className="font-sans font-medium text-blue-edge hover:underline">
               revenue →
             </Link>
           </div>
@@ -256,109 +320,6 @@ export function PaymentsClient() {
         />
       </div>
 
-      <Card className="space-y-4 p-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <div className="lg:col-span-2">
-            <label className="mb-1.5 block text-xs font-medium text-mute">Search</label>
-            <SearchInput
-              placeholder="Lead name, phone, email, transaction id or partner…"
-              value={search}
-              onClear={() => setSearch("")}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-mute">Partner</label>
-            <NativeSelect aria-label="Partner filter" value={partner} onChange={(e) => reset(setPartner)(e.target.value)}>
-              <option value="">All partners</option>
-              {partners.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} (/{p.slug})
-                </option>
-              ))}
-            </NativeSelect>
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-mute">Product</label>
-            <NativeSelect aria-label="Product filter" value={product} onChange={(e) => reset(setProduct)(e.target.value)}>
-              <option value="">All products</option>
-              {products.map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
-              ))}
-            </NativeSelect>
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-mute">Source</label>
-            <NativeSelect aria-label="Source filter" value={source} onChange={(e) => reset(setSource)(e.target.value)}>
-              <option value="">Payments + webhook</option>
-              <option value="payments">Payments only</option>
-              <option value="webhook">Webhook only</option>
-            </NativeSelect>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-mute">Paid:</span>
-            <DatePickerTrigger label="Paid from" value={from} onChange={(e) => reset(setFrom)(e.target.value)} />
-            <span className="text-xs text-mute">to</span>
-            <DatePickerTrigger label="Paid to" value={to} onChange={(e) => reset(setTo)(e.target.value)} />
-            <span className="ml-2 text-xs font-medium text-mute">Amount ₹</span>
-            <Input
-              type="number"
-              min={0}
-              inputMode="numeric"
-              placeholder="min"
-              value={min}
-              onChange={(e) => reset(setMin)(e.target.value)}
-              className="w-24 text-xs"
-              aria-label="Minimum amount"
-            />
-            <span className="text-xs text-mute">–</span>
-            <Input
-              type="number"
-              min={0}
-              inputMode="numeric"
-              placeholder="max"
-              value={max}
-              onChange={(e) => reset(setMax)(e.target.value)}
-              className="w-24 text-xs"
-              aria-label="Maximum amount"
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {hasFilters && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={clear}
-                icon={<RotateCcw className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}
-                className="text-down hover:bg-down-bg hover:text-down"
-              >
-                Clear filters
-              </Button>
-            )}
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setRefreshKey((k) => k + 1)}
-              disabled={loading}
-              icon={<RefreshCw className={`size-3.5 ${loading ? "animate-spin" : ""}`} strokeWidth={1.5} aria-hidden="true" />}
-            >
-              Refresh
-            </Button>
-            <a href={`/api/admin/payments/export?${filterQuery.toString()}`} download>
-              <Button variant="soft" size="sm" icon={<Download className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}>
-                Export Data
-              </Button>
-            </a>
-          </div>
-        </div>
-      </Card>
-
       <DataTable<PaymentRow>
         columns={columns}
         data={rows}
@@ -377,6 +338,28 @@ export function PaymentsClient() {
           setPage(1);
         }}
         onSortChange={onSort}
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Lead name, phone, email, txn id or partner…"
+        tools={
+          <>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setRefreshKey((k) => k + 1)}
+              disabled={loading}
+              icon={<RefreshCw className={`size-3.5 ${loading ? "animate-spin" : ""}`} strokeWidth={1.5} aria-hidden="true" />}
+            >
+              Refresh
+            </Button>
+            <a href={`/api/admin/payments/export?${filterQuery.toString()}`} download>
+              <Button variant="soft" size="sm" icon={<Download className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}>
+                Export Data
+              </Button>
+            </a>
+          </>
+        }
+        toolbar={<UnifiedFilterBar filters={paymentFilters} onClearAll={clear} />}
         emptyMessage={hasFilters ? "No payments match these filters." : "No payments from partner leads yet."}
       />
     </div>

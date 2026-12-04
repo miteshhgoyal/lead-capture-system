@@ -8,7 +8,6 @@ import {
   Card,
   CardHeader,
   Checkbox,
-  DatePickerTrigger,
   EmptyState,
   ErrorState,
   Field,
@@ -23,8 +22,10 @@ import {
   type BadgeVariant,
 } from "@/components/admin/AdminPrimitives";
 import { Drawer } from "@/components/admin/Drawer";
+import { DataTable, type Column } from "@/components/admin/DataTable";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { useToast } from "@/components/admin/Toast";
+import { UnifiedFilterBar, type UnifiedFilterDef } from "@/components/ui/UnifiedFilterBar";
 
 type Status = "generating" | "pending_approval" | "sending" | "sent" | "rejected" | "failed" | "expired";
 type Tab = "broadcasts" | "channels" | "log";
@@ -125,9 +126,10 @@ export default function TelegramAdminPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
         title="Telegram"
+        highlight="Broadcasts"
         description="Write one message. The AI rewrites it in each partner's style, swaps your name for theirs, and posts it to their connected channels."
       />
       <Tabs<Tab>
@@ -239,18 +241,18 @@ function BroadcastsTab({ onOpenLog }: { onOpenLog: (f: { broadcastId: string }) 
         </p>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="rounded-xl border border-hairline bg-bg/50 p-4">
+          <div className="rounded-[10px] border border-stone-border bg-stone-canvas p-4">
             <Checkbox
               checked={autoSend}
               onChange={setAutoSend}
-              label={<span className="font-semibold text-ink">Send automatically</span>}
+              label={<span className="font-medium text-ink-black">Send automatically</span>}
             />
-            <p className="mt-1 pl-6 text-xs text-mute">
+            <p className="mt-1 pl-6 text-xs text-warm-gray">
               Post right after the AI rewrite. Off: partners approve each message (unless they turned on auto-approve).
             </p>
           </div>
-          <div className="rounded-xl border border-hairline bg-bg/50 p-4">
-            <label className="mb-1.5 block text-xs font-semibold text-ink">Send to</label>
+          <div className="rounded-[10px] border border-stone-border bg-stone-canvas p-4">
+            <label className="mb-1.5 block text-xs font-medium text-ink-black">Send to</label>
             <NativeSelect aria-label="Broadcast target channels" value={scope} onChange={(e) => setScope(e.target.value as "all" | "primary")}>
               <option value="all">All connected channels</option>
               <option value="primary">Only landing page channels</option>
@@ -518,6 +520,91 @@ function ChannelsTab({ onOpenLog }: { onOpenLog: (f: { groupId: string }) => voi
     return () => clearTimeout(t);
   }, [load]);
 
+  const channelColumns: Column<ChannelRow>[] = [
+    {
+      key: "title",
+      header: "Channel",
+      render: (c) => (
+        <div>
+          <p className="font-medium text-ink-black">{c.title}</p>
+          <p className="font-mono text-xs text-warm-gray">{c.username ? `@${c.username}` : c.chatId}</p>
+          <div className="mt-1.5 flex flex-wrap gap-1">
+            {c.isPrimary && <Badge variant="accent">Landing page</Badge>}
+            {c.chatType !== "channel" && <Badge variant="mute">Group (old)</Badge>}
+            {c.connectedVia === "site" && <Badge variant="silver">Detected by site</Badge>}
+            {c.isPrimary && c.linkMatched === false && (
+              <Badge variant="down">
+                <AlertTriangle className="size-3" strokeWidth={2} aria-hidden="true" /> Not the landing link
+              </Badge>
+            )}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: "partner",
+      header: "Partner",
+      render: (c) => (
+        <div>
+          <p className="font-medium text-ink-black">{c.partner}</p>
+          <p className="text-xs text-warm-gray">
+            /{c.partnerSlug}
+            {!c.partnerActive ? " · inactive" : ""}
+          </p>
+        </div>
+      ),
+    },
+    {
+      key: "active",
+      header: "Status",
+      render: (c) => (
+        <div>
+          <Badge variant={c.active ? "up" : "down"} dot>
+            {c.active ? "Connected" : "Disconnected"}
+          </Badge>
+          <p className="mt-1 text-xs text-warm-gray">
+            {c.active ? `since ${fmt(c.connectedAt)}` : c.disconnectedAt ? `${fmt(c.disconnectedAt)} · ${c.disconnectReason ?? ""}` : ""}
+          </p>
+        </div>
+      ),
+    },
+    {
+      key: "sentCount",
+      header: "Messages",
+      numeric: true,
+      render: (c) => (
+        <div className="text-xs text-warm-gray tabular-nums">
+          <p className="text-sm font-medium text-ink-black">{c.sentCount.toLocaleString()} sent</p>
+          <p>
+            {c.sent24h} in 24h{c.pending ? ` · ${c.pending} in progress` : ""}
+            {c.failed ? ` · ${c.failed} failed` : ""}
+          </p>
+        </div>
+      ),
+    },
+    {
+      key: "lastSentAt",
+      header: "Last sent",
+      render: (c) => (
+        <div className="max-w-xs text-xs text-warm-gray">
+          <p className="text-sm text-ink-black">{ago(c.lastSentAt)}</p>
+          {c.lastSentText && <p className="line-clamp-2 whitespace-pre-wrap break-words">{c.lastSentText}</p>}
+        </div>
+      ),
+    },
+    {
+      key: "actions",
+      header: "",
+      align: "right",
+      sortable: false,
+      render: (c) => (
+        <Button variant="ghost" size="sm" onClick={() => onOpenLog({ groupId: c._id })}>
+          Messages
+        </Button>
+      ),
+    },
+  ];
+
   return (
     <div className="space-y-6">
       {summary && (
@@ -529,94 +616,57 @@ function ChannelsTab({ onOpenLog }: { onOpenLog: (f: { groupId: string }) => voi
         </div>
       )}
 
-      <Card className="overflow-hidden p-0">
-        <div className="flex flex-wrap items-center gap-2.5 border-b border-hairline px-5 py-4">
-          <h2 className="mr-auto text-base font-semibold text-ink">Channels</h2>
-          <SearchInput value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ("")} placeholder="Channel, @username or partner" className="w-60" />
-          <NativeSelect value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status" className="w-36">
-            <option value="active">Connected</option>
-            <option value="inactive">Disconnected</option>
-            <option value="all">All</option>
-          </NativeSelect>
-          <NativeSelect value={type} onChange={(e) => setType(e.target.value)} aria-label="Type" className="w-40">
-            <option value="all">Channels &amp; groups</option>
-            <option value="channel">Channels</option>
-            <option value="group">Old groups</option>
-          </NativeSelect>
-        </div>
-
-        {loading && rows.length === 0 ? (
-          <div className="space-y-3 p-5">
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
-          </div>
-        ) : error ? (
-          <div className="px-4 py-2">
-            <ErrorState message={error} onRetry={() => void load()} bare />
-          </div>
-        ) : rows.length === 0 ? (
-          <div className="px-4 py-2">
-            <EmptyState title="No channels" description="Partners connect their channels from the partner portal." bare />
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[860px] border-collapse text-left text-sm">
-              <thead className="border-b border-hairline bg-bg-alt/70 text-[11px] font-semibold uppercase tracking-wider text-mute">
-                <tr>
-                  {["Channel", "Partner", "Status", "Messages", "Last sent", ""].map((h) => (
-                    <th key={h} scope="col" className="px-4 py-3">
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-hairline">
-                {rows.map((c) => (
-                  <tr key={c._id} className="align-top transition-colors hover:bg-surface-hover">
-                    <td className="px-4 py-3.5">
-                      <p className="font-medium text-ink">{c.title}</p>
-                      <p className="font-mono text-xs text-mute">{c.username ? `@${c.username}` : c.chatId}</p>
-                      <div className="mt-1.5 flex flex-wrap gap-1">
-                        {c.isPrimary && <Badge variant="accent">Landing page</Badge>}
-                        {c.chatType !== "channel" && <Badge variant="mute">Group (old)</Badge>}
-                        {c.connectedVia === "site" && <Badge variant="silver">Detected by site</Badge>}
-                        {c.isPrimary && c.linkMatched === false && (
-                          <Badge variant="down">
-                            <AlertTriangle className="size-3" strokeWidth={2} aria-hidden="true" /> Not the landing link
-                          </Badge>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <p className="font-medium text-ink">{c.partner}</p>
-                      <p className="text-xs text-mute">/{c.partnerSlug}{!c.partnerActive ? " · inactive" : ""}</p>
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <Badge variant={c.active ? "up" : "down"} dot>{c.active ? "Connected" : "Disconnected"}</Badge>
-                      <p className="mt-1 text-xs text-mute">
-                        {c.active ? `since ${fmt(c.connectedAt)}` : c.disconnectedAt ? `${fmt(c.disconnectedAt)} · ${c.disconnectReason ?? ""}` : ""}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3.5 text-xs text-mute tabular-nums">
-                      <p className="text-sm font-semibold text-ink">{c.sentCount.toLocaleString()} sent</p>
-                      <p>{c.sent24h} in 24h{c.pending ? ` · ${c.pending} in progress` : ""}{c.failed ? ` · ${c.failed} failed` : ""}</p>
-                    </td>
-                    <td className="max-w-xs px-4 py-3.5 text-xs text-mute">
-                      <p className="text-sm text-ink">{ago(c.lastSentAt)}</p>
-                      {c.lastSentText && <p className="line-clamp-2 whitespace-pre-wrap break-words">{c.lastSentText}</p>}
-                    </td>
-                    <td className="px-4 py-3.5 text-right">
-                      <Button variant="ghost" size="sm" onClick={() => onOpenLog({ groupId: c._id })}>
-                        Messages
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
+      <DataTable<ChannelRow>
+        columns={channelColumns}
+        data={rows}
+        total={rows.length}
+        page={1}
+        pageSize={Math.max(rows.length, 25)}
+        loading={loading}
+        error={error}
+        onRetry={() => void load()}
+        getRowId={(c) => c._id}
+        search={q}
+        onSearchChange={setQ}
+        searchPlaceholder="Channel, @username or partner"
+        toolbar={
+          <UnifiedFilterBar
+            filters={[
+              {
+                kind: "select",
+                key: "status",
+                label: "Status",
+                emptyValue: "all",
+                emptyLabel: "All",
+                value: status,
+                onChange: setStatus,
+                options: [
+                  { value: "active", label: "Connected" },
+                  { value: "inactive", label: "Disconnected" },
+                ],
+              },
+              {
+                kind: "select",
+                key: "type",
+                label: "Type",
+                emptyValue: "all",
+                emptyLabel: "Channels & groups",
+                value: type,
+                onChange: setType,
+                options: [
+                  { value: "channel", label: "Channels" },
+                  { value: "group", label: "Old groups" },
+                ],
+              },
+            ] satisfies UnifiedFilterDef[]}
+            onClearAll={() => {
+              setStatus("all");
+              setType("all");
+            }}
+          />
+        }
+        emptyMessage="Partners connect their channels from the partner portal."
+      />
     </div>
   );
 }
@@ -636,7 +686,6 @@ function LogTab({ initial }: { initial: { groupId?: string; partnerId?: string; 
   const [to, setTo] = useState("");
   const [scope, setScope] = useState(initial);
   const [page, setPage] = useState(1);
-  const [pages, setPages] = useState(1);
   const [open, setOpen] = useState<LogRow | null>(null);
 
   useEffect(() => {
@@ -658,7 +707,6 @@ function LogTab({ initial }: { initial: { groupId?: string; partnerId?: string; 
       if (!res.ok || !data.ok) throw new Error(data.error || "Failed to load message log");
       setRows(data.deliveries);
       setSummary(data.summary);
-      setPages(data.pages);
       setTotal(data.total);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load message log");
@@ -681,6 +729,52 @@ function LogTab({ initial }: { initial: { groupId?: string; partnerId?: string; 
   const scoped = Object.values(scope).some(Boolean);
   const scopeLabel = scope.groupId ? "one channel" : scope.partnerId ? "one partner" : scope.broadcastId ? "one broadcast" : "";
 
+  const logColumns: Column<LogRow>[] = [
+    {
+      key: "createdAt",
+      header: "Date",
+      render: (d) => (
+        <div className="whitespace-nowrap text-xs text-warm-gray tabular-nums">
+          {fmt(d.sentAt ?? d.createdAt)}
+          <p className="text-[11px] text-ash-gray">{d.sentAt ? "sent" : "created"}</p>
+        </div>
+      ),
+    },
+    {
+      key: "partner",
+      header: "Partner / channel",
+      render: (d) => (
+        <div>
+          <p className="font-medium text-ink-black">{d.partner}</p>
+          <p className="text-xs text-warm-gray">
+            {d.group}
+            {d.username ? ` · @${d.username}` : ""}
+          </p>
+        </div>
+      ),
+    },
+    {
+      key: "preview",
+      header: "Message",
+      render: (d) => (
+        <div className="max-w-md text-ink-black">
+          <p className="line-clamp-2 whitespace-pre-wrap break-words">{d.preview ?? d.sourceText ?? d.original}</p>
+          {d.error && <p className="mt-1 text-xs font-medium text-down">{d.error}</p>}
+        </div>
+      ),
+    },
+    {
+      key: "status",
+      header: "Status",
+      render: (d) => (
+        <div className="flex flex-wrap gap-1">
+          <Badge variant={STATUS[d.status].variant}>{STATUS[d.status].label}</Badge>
+          {d.autoApproved && <Badge variant="accent">Auto</Badge>}
+        </div>
+      ),
+    },
+  ];
+
   return (
     <div className="space-y-6">
       {summary && (
@@ -691,118 +785,80 @@ function LogTab({ initial }: { initial: { groupId?: string; partnerId?: string; 
         </div>
       )}
 
-      <Card className="overflow-hidden p-0">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            setPage(1);
-            setQuery(q.trim());
-          }}
-          className="flex flex-wrap items-center gap-2.5 border-b border-hairline px-5 py-4"
-        >
-          <h2 className="mr-auto text-base font-semibold text-ink">
-            Messages <span className="text-xs font-normal text-mute tabular-nums">({total.toLocaleString()})</span>
-          </h2>
-          <NativeSelect value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} aria-label="Status" className="w-40">
-            <option value="all">All statuses</option>
-            {ORDER.map((s) => (
-              <option key={s} value={s}>
-                {STATUS[s].label}
-              </option>
-            ))}
-          </NativeSelect>
-          <DatePickerTrigger label="From" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1); }} />
-          <DatePickerTrigger label="To" value={to} onChange={(e) => { setTo(e.target.value); setPage(1); }} />
-          <SearchInput
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            onClear={() => {
-              setQ("");
-              setQuery("");
+      {scoped && (
+        <div className="flex items-center justify-between gap-2 rounded-[10px] border border-blue-edge/35 bg-blue-wash/45 px-5 py-2.5 text-xs">
+          <span className="font-medium text-ink-black">Showing messages for {scopeLabel}.</span>
+          <button type="button" onClick={() => { setScope({}); setPage(1); }} className="font-medium text-blue-edge hover:underline">
+            Show all
+          </button>
+        </div>
+      )}
+
+      <DataTable<LogRow>
+        columns={logColumns}
+        data={rows}
+        total={total}
+        page={page}
+        pageSize={25}
+        loading={loading}
+        error={error}
+        onRetry={() => void load()}
+        getRowId={(d) => d._id}
+        onRowClick={(d) => setOpen(d)}
+        onPageChange={setPage}
+        search={q}
+        onSearchChange={(val) => {
+          setQ(val);
+          setQuery(val.trim());
+          setPage(1);
+        }}
+        searchPlaceholder="Search message text…"
+        toolbar={
+          <UnifiedFilterBar
+            filters={[
+              {
+                kind: "select",
+                key: "status",
+                label: "Status",
+                emptyValue: "all",
+                emptyLabel: "All statuses",
+                value: status,
+                onChange: (v) => {
+                  setStatus(v);
+                  setPage(1);
+                },
+                options: ORDER.map((s) => ({ value: s, label: STATUS[s].label })),
+              },
+              {
+                kind: "daterange",
+                key: "sent",
+                label: "Sent date",
+                from,
+                to,
+                onChange: (f, t) => {
+                  setFrom(f);
+                  setTo(t);
+                  setPage(1);
+                },
+              },
+            ] satisfies UnifiedFilterDef[]}
+            onClearAll={() => {
+              setStatus("all");
+              setFrom("");
+              setTo("");
               setPage(1);
             }}
-            placeholder="Search text"
-            className="w-48"
           />
-          <Button type="submit" variant="secondary" size="sm">
-            Search
-          </Button>
-        </form>
-
-        {scoped && (
-          <div className="flex items-center justify-between gap-2 border-b border-hairline bg-primary-50 px-5 py-2 text-xs">
-            <span className="font-medium text-primary-800">Showing messages for {scopeLabel}.</span>
-            <button type="button" onClick={() => { setScope({}); setPage(1); }} className="font-semibold text-primary-700 hover:underline">
-              Show all
-            </button>
-          </div>
-        )}
-
-        {loading && rows.length === 0 ? (
-          <div className="space-y-3 p-5">
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
-          </div>
-        ) : error ? (
-          <div className="px-4 py-2">
-            <ErrorState message={error} onRetry={() => void load()} bare />
-          </div>
-        ) : rows.length === 0 ? (
-          <div className="px-4 py-2">
-            <EmptyState title="No messages" description="Messages posted (or attempted) in partners' channels show up here." bare />
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px] border-collapse text-left text-sm">
-              <thead className="border-b border-hairline bg-bg-alt/70 text-[11px] font-semibold uppercase tracking-wider text-mute">
-                <tr>
-                  {["Date", "Partner / channel", "Message", "Status"].map((h) => (
-                    <th key={h} scope="col" className="px-4 py-3">
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-hairline">
-                {rows.map((d) => (
-                  <tr key={d._id} className="cursor-pointer align-top transition-colors hover:bg-surface-hover" onClick={() => setOpen(d)}>
-                    <td className="whitespace-nowrap px-4 py-3.5 text-xs text-mute tabular-nums">
-                      {fmt(d.sentAt ?? d.createdAt)}
-                      <p className="text-[11px] text-faint">{d.sentAt ? "sent" : "created"}</p>
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <p className="font-medium text-ink">{d.partner}</p>
-                      <p className="text-xs text-mute">{d.group}{d.username ? ` · @${d.username}` : ""}</p>
-                    </td>
-                    <td className="max-w-md px-4 py-3.5 text-ink-body">
-                      <p className="line-clamp-2 whitespace-pre-wrap break-words">{d.preview ?? d.sourceText ?? d.original}</p>
-                      {d.error && <p className="mt-1 text-xs font-medium text-down">{d.error}</p>}
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <div className="flex flex-wrap gap-1">
-                        <Badge variant={STATUS[d.status].variant}>{STATUS[d.status].label}</Badge>
-                        {d.autoApproved && <Badge variant="accent">Auto</Badge>}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        {pages > 1 && (
-          <div className="border-t border-hairline px-5 py-3">
-            <Pagination page={page} totalPages={pages} onPageChange={setPage} />
-          </div>
-        )}
-      </Card>
+        }
+        emptyMessage="Messages posted (or attempted) in partners' channels show up here."
+      />
 
       {open && (
         <Drawer isOpen onClose={() => setOpen(null)} title="Message">
           <div className="space-y-4">
             <DeliveryCard d={open} />
-            <div className="space-y-1.5 rounded-xl border border-hairline bg-bg/60 p-4 text-xs text-mute">
-              <p className="font-semibold text-ink">Original broadcast</p>
+            <div className="space-y-1.5 rounded-[10px] border border-stone-border bg-stone-canvas p-4 text-xs text-warm-gray">
+              <p className="font-medium text-ink-black">Original broadcast</p>
               <p className="whitespace-pre-wrap break-words">{open.original}</p>
               <p>by {open.createdBy}{open.telegramMessageId ? ` · Telegram message #${open.telegramMessageId}` : ""}</p>
             </div>

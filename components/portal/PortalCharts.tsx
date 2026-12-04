@@ -119,22 +119,22 @@ export function PortalBarChart({
                       <div
                         className={`pointer-events-none absolute ${
                           d.detail ? "-top-14" : "-top-10"
-                        } ${alignClass} z-30 whitespace-nowrap rounded-lg bg-ink px-2.5 py-1.5 text-xs font-medium text-card shadow-popover`}
+                        } ${alignClass} z-30 whitespace-nowrap rounded-[6px] bg-soot px-2.5 py-1.5 text-xs font-normal text-pure-white shadow-seline-xl`}
                       >
                         <div>
-                          <span className="text-card/75">{d.fullLabel ?? d.label}:</span>{" "}
-                          <span className="font-semibold tabular-nums">{d.value.toLocaleString()}</span>
+                          <span className="text-pure-white/75">{d.fullLabel ?? d.label}:</span>{" "}
+                          <span className="font-medium tabular-nums">{d.value.toLocaleString()}</span>
                         </div>
                         {d.detail && (
-                          <div className="mt-0.5 text-[11px] text-card/75">{d.detail}</div>
+                          <div className="mt-0.5 text-[11px] text-pure-white/75">{d.detail}</div>
                         )}
                       </div>
                     )}
                     <div className="flex h-full w-full items-end justify-center px-[1px]">
                       <div
                         style={{ height: `${pct}%` }}
-                        className={`w-full max-w-7 rounded-t-md transition-colors duration-150 ${
-                          isHover ? "bg-primary-700" : "bg-primary-600 hover:bg-primary-700"
+                        className={`w-full max-w-7 rounded-t-[4px] transition-colors duration-150 ${
+                          isHover ? "bg-blue-signal" : "bg-soot hover:bg-blue-signal"
                         }`}
                       />
                     </div>
@@ -157,9 +157,9 @@ export function PortalBarChart({
       </div>
 
       {/* Bottom Dot Legend */}
-      <div className="flex flex-wrap items-center gap-4 border-t border-hairline pt-3 text-xs text-mute">
+      <div className="flex flex-wrap items-center gap-4 border-t border-stone-border pt-3 text-xs text-warm-gray">
         <span className="inline-flex items-center gap-2">
-          <span className="size-2 rounded-full bg-primary-600" aria-hidden="true" />
+          <span className="size-2 rounded-full bg-soot" aria-hidden="true" />
           {seriesLabel}
         </span>
       </div>
@@ -253,8 +253,8 @@ export function PortalAreaChart({
           >
             <defs>
               <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--primary-500)" stopOpacity="0.22" />
-                <stop offset="100%" stopColor="var(--primary-500)" stopOpacity="0" />
+                <stop offset="0%" stopColor="#004fec" stopOpacity="0.20" />
+                <stop offset="100%" stopColor="#004fec" stopOpacity="0" />
               </linearGradient>
             </defs>
 
@@ -268,7 +268,7 @@ export function PortalAreaChart({
                   x2={w - padX}
                   y1={y}
                   y2={y}
-                  stroke="var(--hairline)"
+                  stroke="#e8e6e5"
                   strokeDasharray="4 4"
                   strokeWidth="1"
                   vectorEffect="non-scaling-stroke"
@@ -284,14 +284,14 @@ export function PortalAreaChart({
               <path
                 d={linePath}
                 fill="none"
-                stroke="var(--primary-600)"
+                stroke="#004fec"
                 strokeWidth="2.25"
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 vectorEffect="non-scaling-stroke"
               />
             ) : (
-              <circle cx={pts[0].x} cy={pts[0].y} r="4.5" fill="var(--primary-600)" stroke="var(--card)" strokeWidth="2" />
+              <circle cx={pts[0].x} cy={pts[0].y} r="4.5" fill="#004fec" stroke="#ffffff" strokeWidth="2" />
             )}
 
             {/* Secondary Line (e.g. partner share) */}
@@ -300,15 +300,15 @@ export function PortalAreaChart({
                 <path
                   d={secLinePath}
                   fill="none"
-                  stroke="var(--mute)"
-                  strokeWidth="2"
+                  stroke="#1c1917"
+                  strokeWidth="1.75"
                   strokeDasharray="5 3"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   vectorEffect="non-scaling-stroke"
                 />
               ) : (
-                <circle cx={pts[0].x} cy={pts[0].secY} r="4.5" fill="var(--mute)" stroke="var(--card)" strokeWidth="2" />
+                <circle cx={pts[0].x} cy={pts[0].secY} r="4.5" fill="#1c1917" stroke="#ffffff" strokeWidth="2" />
               ))}
 
             {/* Crosshair & active dots */}
@@ -319,14 +319,14 @@ export function PortalAreaChart({
                   x2={activePt.x}
                   y1={padY}
                   y2={padY + innerH}
-                  stroke="var(--primary-300)"
+                  stroke="#9ebefd"
                   strokeDasharray="3 3"
                   strokeWidth="1.25"
                   vectorEffect="non-scaling-stroke"
                 />
-                <circle cx={activePt.x} cy={activePt.y} r="4.5" fill="var(--primary-600)" stroke="var(--card)" strokeWidth="2" />
+                <circle cx={activePt.x} cy={activePt.y} r="4.5" fill="#004fec" stroke="#ffffff" strokeWidth="2" />
                 {hasSecondary && (
-                  <circle cx={activePt.x} cy={activePt.secY} r="4.5" fill="var(--mute)" stroke="var(--card)" strokeWidth="2" />
+                  <circle cx={activePt.x} cy={activePt.secY} r="4.5" fill="#1c1917" stroke="#ffffff" strokeWidth="2" />
                 )}
               </>
             )}
@@ -352,38 +352,38 @@ export function PortalAreaChart({
           {/* Floating Dark Tooltip */}
           {activePt && (
             <div
-              className="pointer-events-none absolute top-1 z-20 -translate-x-1/2 whitespace-nowrap rounded-lg bg-ink px-2.5 py-1.5 text-xs font-medium text-card shadow-popover"
+              className="pointer-events-none absolute top-1 z-20 -translate-x-1/2 whitespace-nowrap rounded-[6px] bg-soot px-2.5 py-1.5 text-xs font-normal text-pure-white shadow-seline-xl"
               style={{ left: `${tooltipLeftPct}%` }}
             >
               {hasSecondary ? (
                 <div className="space-y-1">
-                  <div className="text-[11px] font-medium text-card/70">{activePt.fullLabel ?? activePt.label}</div>
+                  <div className="text-[11px] font-normal text-pure-white/70">{activePt.fullLabel ?? activePt.label}</div>
                   <div className="flex items-center justify-between gap-3">
-                    <span className="inline-flex items-center gap-1.5 text-card/85">
+                    <span className="inline-flex items-center gap-1.5 text-pure-white/85">
                       <span className="size-1.5 rounded-full bg-primary-400" aria-hidden="true" />
                       {seriesLabel}
                     </span>
-                    <span className="font-semibold tabular-nums">{fmtVal(activePt.value)}</span>
+                    <span className="font-medium tabular-nums">{fmtVal(activePt.value)}</span>
                   </div>
                   <div className="flex items-center justify-between gap-3">
-                    <span className="inline-flex items-center gap-1.5 text-card/85">
-                      <span className="size-1.5 rounded-full bg-card/65" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1.5 text-pure-white/85">
+                      <span className="size-1.5 rounded-full bg-pure-white/70" aria-hidden="true" />
                       {secondaryLabel}
                     </span>
-                    <span className="font-semibold tabular-nums">{fmtVal(activePt.secVal)}</span>
+                    <span className="font-medium tabular-nums">{fmtVal(activePt.secVal)}</span>
                   </div>
                 </div>
               ) : (
                 <>
-                  <span className="text-card/75">{activePt.fullLabel ?? activePt.label}:</span>{" "}
-                  <span className="font-semibold tabular-nums">{fmtVal(activePt.value)}</span>
+                  <span className="text-pure-white/75">{activePt.fullLabel ?? activePt.label}:</span>{" "}
+                  <span className="font-medium tabular-nums">{fmtVal(activePt.value)}</span>
                 </>
               )}
             </div>
           )}
 
           {/* X-axis endpoints */}
-          <div className="mt-1 flex items-center justify-between text-[11px] text-mute tabular-nums">
+          <div className="mt-1 flex items-center justify-between text-[11px] text-warm-gray tabular-nums">
             <span>{data[0]?.label}</span>
             {data.length > 2 && <span>{data[Math.floor(data.length / 2)]?.label}</span>}
             {data.length > 1 && <span>{data[data.length - 1]?.label}</span>}
@@ -391,14 +391,14 @@ export function PortalAreaChart({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-5 border-t border-hairline pt-3 text-xs text-mute">
+      <div className="flex flex-wrap items-center gap-5 border-t border-stone-border pt-3 text-xs text-warm-gray">
         <span className="inline-flex items-center gap-2">
-          <span className="size-2 rounded-full bg-primary-600" aria-hidden="true" />
+          <span className="size-2 rounded-full bg-blue-signal" aria-hidden="true" />
           {seriesLabel}
         </span>
         {hasSecondary && (
           <span className="inline-flex items-center gap-2">
-            <span className="size-2 rounded-full bg-mute" aria-hidden="true" />
+            <span className="size-2 rounded-full bg-soot" aria-hidden="true" />
             {secondaryLabel}
           </span>
         )}
@@ -484,16 +484,16 @@ export function PortalStackedBarChart({
                   >
                     {isHover && (
                       <div
-                        className={`pointer-events-none absolute -top-11 ${alignClass} z-30 whitespace-nowrap rounded-lg bg-ink px-2.5 py-1 text-xs font-medium text-card shadow-popover`}
+                        className={`pointer-events-none absolute -top-11 ${alignClass} z-30 whitespace-nowrap rounded-[6px] bg-soot px-2.5 py-1 text-xs font-normal text-pure-white shadow-seline-xl`}
                       >
-                        <span className="font-semibold">{d.fullLabel ?? d.label}</span>
+                        <span className="font-medium">{d.fullLabel ?? d.label}</span>
                         {" · "}
                         {d.segments.map((s) => `${s.value} ${s.label.toLowerCase()}`).join(", ")}
                       </div>
                     )}
                     <div
                       style={{ height: `${pct}%` }}
-                      className="flex w-full max-w-6 flex-col-reverse overflow-hidden rounded-t-md"
+                      className="flex w-full max-w-6 flex-col-reverse overflow-hidden rounded-t-[4px]"
                     >
                       {d.segments.map((s) =>
                         s.value > 0 ? (

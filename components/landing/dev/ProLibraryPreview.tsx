@@ -16,6 +16,13 @@ import { AsciiMonogramAccent } from "../pro/visuals/AsciiMonogramAccent";
 import { TestimonialReactions } from "../pro/proof/TestimonialReactions";
 import { HelpfulToggle } from "../pro/proof/HelpfulToggle";
 import { DeliverablesStack } from "../pro/proof/DeliverablesStack";
+import { SyllabusCoverageMeter } from "../pro/widgets/SyllabusCoverageMeter";
+import { SkillMixChart } from "../pro/widgets/SkillMixChart";
+import { CourseCompareSwap } from "../pro/widgets/CourseCompareSwap";
+import { OutcomeChecklistDeck } from "../pro/widgets/OutcomeChecklistDeck";
+import { DisciplineCurveCard } from "../pro/widgets/DisciplineCurveCard";
+import { CurvedOutcomeMarquee } from "../pro/widgets/CurvedOutcomeMarquee";
+import { KeywordCascade } from "../pro/widgets/KeywordCascade";
 
 const TEST_COLORS = [
   { label: "Vivid Blue", value: "#004fec" },
@@ -298,6 +305,27 @@ export function ProLibraryPreview({ initialStyleId }: { initialStyleId: string }
               </div>
             </div>
             <DeliverablesStack />
+          </div>
+        </section>
+
+        {/* Group 4: Learning Widgets & Ambient */}
+        <section className="space-y-4">
+          <h2 className="text-base font-bold">Learning Widgets &amp; Ambient (Group 4)</h2>
+          <div
+            data-pro-theme="true"
+            data-surface={style.surface}
+            style={themeVars as CSSProperties}
+            className="grid grid-cols-1 gap-6 rounded-3xl border border-hairline bg-bg p-6 lg:grid-cols-2"
+          >
+            <SyllabusCoverageMeter />
+            <SkillMixChart />
+            <CourseCompareSwap />
+            <OutcomeChecklistDeck />
+            <DisciplineCurveCard />
+            <div className="space-y-4">
+              <KeywordCascade />
+              <CurvedOutcomeMarquee />
+            </div>
           </div>
         </section>
 

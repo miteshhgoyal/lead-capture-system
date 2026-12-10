@@ -11,6 +11,14 @@ import { AsciiMonogramAccent } from "../components/landing/pro/visuals/AsciiMono
 import { TestimonialReactions } from "../components/landing/pro/proof/TestimonialReactions";
 import { HelpfulToggle } from "../components/landing/pro/proof/HelpfulToggle";
 import { DeliverablesStack } from "../components/landing/pro/proof/DeliverablesStack";
+import { SyllabusCoverageMeter } from "../components/landing/pro/widgets/SyllabusCoverageMeter";
+import { SkillMixChart } from "../components/landing/pro/widgets/SkillMixChart";
+import { CourseCompareSwap } from "../components/landing/pro/widgets/CourseCompareSwap";
+import { OutcomeChecklistDeck } from "../components/landing/pro/widgets/OutcomeChecklistDeck";
+import { DisciplineCurveCard } from "../components/landing/pro/widgets/DisciplineCurveCard";
+import { CurvedOutcomeMarquee } from "../components/landing/pro/widgets/CurvedOutcomeMarquee";
+import { KeywordCascade } from "../components/landing/pro/widgets/KeywordCascade";
+import { ScrollRulerProgress } from "../components/landing/pro/widgets/ScrollRulerProgress";
 import { isValidIntroVideoUrl, parseIntroVideoUrl } from "../lib/page-builder/video";
 
 const HEADLINE_TREATMENTS = [
@@ -95,5 +103,25 @@ describe("Pro Group 3: proof and trust widgets SSR (zero fake counts)", () => {
     assert.ok(stack.includes("INCLUDED FREE"));
     assert.ok(stack.includes("Live Masterclass Seat"));
     assert.ok(!stack.includes("undefined"));
+  });
+});
+
+describe("Pro Group 4: learning widgets & ambient SSR", () => {
+  it("renders all 8 learning & ambient widgets cleanly without undefined", () => {
+    const components = [
+      createElement(SyllabusCoverageMeter),
+      createElement(SkillMixChart),
+      createElement(CourseCompareSwap),
+      createElement(OutcomeChecklistDeck),
+      createElement(DisciplineCurveCard),
+      createElement(CurvedOutcomeMarquee),
+      createElement(KeywordCascade),
+      createElement(ScrollRulerProgress),
+    ];
+    for (const el of components) {
+      const html = renderToString(el);
+      assert.ok(html.length > 40);
+      assert.ok(!html.includes("undefined"), `leaked undefined in ${html.slice(0, 100)}`);
+    }
   });
 });

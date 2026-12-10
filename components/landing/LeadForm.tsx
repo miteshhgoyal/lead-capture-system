@@ -4,8 +4,8 @@ import { useState, useEffect, useId, useTransition } from "react";
 import {
   CAPITAL_OPTIONS,
   PROFESSION_OPTIONS,
-  LeadFormSchema,
-} from "@/lib/validation/lead";
+  validateLeadClient,
+} from "@/lib/validation/lead-client";
 import { COUNTRIES, type CountryOption } from "./country-data";
 import { Confetti } from "./Confetti";
 import { ArrowRight, Lock, MessageCircle, Send, Zap } from "lucide-react";
@@ -95,14 +95,9 @@ export function LeadForm({
       ...tracking,
     };
 
-    const parsed = LeadFormSchema.safeParse(formDataToValidate);
-    if (!parsed.success) {
-      const errors: Record<string, string> = {};
-      for (const issue of parsed.error.issues) {
-        const field = issue.path[0] as string;
-        if (!errors[field]) errors[field] = issue.message;
-      }
-      setFieldErrors(errors);
+    const parsed = validateLeadClient(formDataToValidate);
+    if (!parsed.ok) {
+      setFieldErrors(parsed.fieldErrors);
       setFormError("Please fill in all required fields accurately.");
       return;
     }

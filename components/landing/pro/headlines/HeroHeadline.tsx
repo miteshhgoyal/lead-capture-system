@@ -5,6 +5,7 @@ import { EditorialSerifHeadline } from "./EditorialSerifHeadline";
 import { ProximityWeightHeadline } from "./ProximityWeightHeadline";
 import { RotatingClassSeal } from "./RotatingClassSeal";
 import { RotatingOutcomeWord } from "./RotatingOutcomeWord";
+import { WarpHeadline } from "./WarpHeadline";
 
 /** Dispatches the selected hero-headline treatment cleanly while always rendering a semantic <h1>. */
 export function HeroHeadline({
@@ -40,6 +41,8 @@ export function HeroHeadline({
       );
     case "headline_editorial":
       return <EditorialSerifHeadline text={headline} eyebrow={eyebrow} />;
+    case "headline_warp":
+      return <WarpHeadline text={headline} eyebrow={eyebrow} />;
     default:
       return (
         <h1 className="rt-h text-3xl font-extrabold tracking-tight text-ink sm:text-5xl lg:text-[54px] lg:leading-[1.08]">

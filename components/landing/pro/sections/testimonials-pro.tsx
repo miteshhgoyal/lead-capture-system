@@ -5,6 +5,7 @@ import type { SectionProps } from "../../sections/types";
 import { Container, Section, SectionHeader, initials } from "../../sections/ui";
 import { HelpfulToggle } from "../proof/HelpfulToggle";
 import { TestimonialReactions } from "../proof/TestimonialReactions";
+import { OrbitCardRing, type OrbitCardItem } from "../visuals/OrbitCardRing";
 
 type TestimonialsProps = SectionProps<"testimonials">;
 
@@ -72,6 +73,27 @@ export function TestimonialsPro2({ content, ctx }: TestimonialsProps) {
               </figure>
             ))}
           </div>
+        </div>
+      </Container>
+    </Section>
+  );
+}
+
+/** Orbiting carousel of partner testimonials + helpful confirmation. */
+export function TestimonialsPro3({ content, ctx }: TestimonialsProps) {
+  const orbitCards: OrbitCardItem[] = ctx.testimonials.map((t, i) => ({
+    id: `to-${i}`,
+    label: t.role ? `${t.name} · ${t.role}` : t.name,
+    title: t.name,
+    detail: t.quote,
+  }));
+
+  return (
+    <Section id="reviews" className="rt-tint py-16 lg:py-24">
+      <Container>
+        <SectionHeader eyebrow={content.eyebrow} title={content.title} subtitle={content.subtitle} />
+        <div className="mt-10">
+          <OrbitCardRing items={orbitCards} />
         </div>
       </Container>
     </Section>

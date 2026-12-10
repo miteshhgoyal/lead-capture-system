@@ -6,9 +6,12 @@ import { Reveal } from "../../motion/Reveal";
 import type { SectionProps } from "../../sections/types";
 import { CtaButton, HeroForm } from "../../sections/ui";
 import { HeroHeadline } from "../headlines/HeroHeadline";
+import { MentorStickerBoard } from "../proof/MentorStickerBoard";
 import { ModuleCardDeck } from "../visuals/ModuleCardDeck";
+import { OrbitCardRing, type OrbitCardItem } from "../visuals/OrbitCardRing";
 import { ScrollExpandFrame } from "../visuals/ScrollExpandFrame";
 import { WorkshopTicketPass } from "../visuals/WorkshopTicketPass";
+import { WorkflowToolsMarquee } from "../widgets/WorkflowToolsMarquee";
 
 type HeroProps = SectionProps<"hero">;
 
@@ -143,6 +146,72 @@ export function HeroPro3({ content, ctx }: HeroProps) {
             mentorName={ctx.mentorName}
             videoUrl={ctx.introVideoUrl}
           />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Orbit showcase split hero: headline + OrbitCardRing left, ProLeadForm right. */
+export function HeroPro4({ content, ctx }: HeroProps) {
+  const orbitItems: OrbitCardItem[] = content.highlights.map((h, i) => ({
+    id: `ho-${i}`,
+    label: `0${i + 1} · OUTCOME`,
+    title: h.title,
+    detail: h.body,
+  }));
+
+  return (
+    <section className="relative overflow-hidden pt-8 pb-16 lg:pt-14 lg:pb-24">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-10">
+          <div className="space-y-6 lg:col-span-7">
+            <HeroHeadline
+              treatment={ctx.headlineTreatment ?? "headline_warp"}
+              headline={content.headline}
+              eyebrow={content.badge || ctx.trustLine}
+            />
+            <p className="max-w-2xl text-base text-mute sm:text-lg">{content.subheadline}</p>
+            <OrbitCardRing items={orbitItems} />
+            <div className="block lg:hidden">
+              <CtaButton className="min-h-[48px] w-full py-3.5 text-center text-sm">
+                {content.mobileCta} <ArrowDown className="size-4" aria-hidden="true" />
+              </CtaButton>
+            </div>
+          </div>
+          <div className="lg:sticky lg:top-24 lg:col-span-5">
+            <HeroForm ctx={ctx} />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Playful studio hero: headline + MentorStickerBoard + WorkflowToolsMarquee + ProLeadForm. */
+export function HeroPro5({ content, ctx }: HeroProps) {
+  return (
+    <section className="relative overflow-hidden pt-8 pb-14 lg:pt-14 lg:pb-20">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-10">
+          <div className="space-y-6 lg:col-span-7">
+            <HeroHeadline
+              treatment={ctx.headlineTreatment ?? "headline_rotating"}
+              headline={content.headline}
+              eyebrow={content.badge || ctx.trustLine}
+            />
+            <p className="max-w-2xl text-base text-mute sm:text-lg">{content.subheadline}</p>
+            <MentorStickerBoard />
+            <WorkflowToolsMarquee items={content.highlights.map((h) => h.title)} />
+            <div className="block lg:hidden">
+              <CtaButton className="min-h-[48px] w-full py-3.5 text-center text-sm">
+                {content.mobileCta} <ArrowDown className="size-4" aria-hidden="true" />
+              </CtaButton>
+            </div>
+          </div>
+          <div className="lg:sticky lg:top-24 lg:col-span-5">
+            <HeroForm ctx={ctx} />
+          </div>
         </div>
       </div>
     </section>

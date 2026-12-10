@@ -3,6 +3,7 @@
 import { ArrowRight, ExternalLink } from "lucide-react";
 import type { SectionProps } from "../../sections/types";
 import { BrandLogo, Container, CtaButton, Section, initials } from "../../sections/ui";
+import { AsciiMonogramAccent } from "../visuals/AsciiMonogramAccent";
 import { ScrollExpandFrame } from "../visuals/ScrollExpandFrame";
 
 type MentorProps = SectionProps<"mentor">;
@@ -87,6 +88,35 @@ export function MentorPro2({ content, ctx }: MentorProps) {
             </div>
             <h2 className="rt-h mt-1 text-2xl font-bold text-ink sm:text-3xl">{ctx.mentorName}</h2>
             <p className="mt-2 text-sm leading-relaxed text-mute sm:text-base">{ctx.mentorBio || content.body}</p>
+            <SocialRow socialLinks={ctx.socialLinks} />
+          </div>
+        </div>
+      </Container>
+    </Section>
+  );
+}
+
+/** Technical/cinema mentor dossier with lazy desktop-only AsciiMonogramAccent emblem. */
+export function MentorPro3({ content, ctx }: MentorProps) {
+  return (
+    <Section id="mentor" className="py-16 lg:py-24">
+      <Container size="lg">
+        <div className="grid grid-cols-1 items-center gap-8 rounded-[var(--radius-3xl,1.5rem)] border border-hairline bg-card p-6 shadow-sm sm:p-10 lg:grid-cols-12">
+          <div className="lg:col-span-5">
+            <AsciiMonogramAccent label={ctx.brandName} subtitle={content.badge} />
+          </div>
+          <div className="min-w-0 space-y-3 lg:col-span-7">
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className="pro-mono text-[11px] font-bold uppercase tracking-widest"
+                style={{ color: "var(--accent-text, var(--accent))" }}
+              >
+                {content.role}
+              </span>
+              <span className="text-xs text-mute">· {content.badge}</span>
+            </div>
+            <h2 className="rt-h text-2xl font-bold text-ink sm:text-3xl">{ctx.mentorName}</h2>
+            <p className="text-sm leading-relaxed text-mute sm:text-base">{ctx.mentorBio || content.body}</p>
             <SocialRow socialLinks={ctx.socialLinks} />
           </div>
         </div>

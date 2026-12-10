@@ -117,11 +117,8 @@ export function buildThemeVars(primaryColor: string | undefined, theme: ThemeCon
     const light = deriveAccessibleTokens(color, "light", recipe.hueShift, recipe.lightShift);
     const dark = deriveAccessibleTokens(color, "dark", recipe.hueShift, recipe.lightShift);
 
-    vars["--accent"] = light.accentUi;
-    vars["--accent-2"] = light.accent2;
-    vars["--accent-ink"] = light.accentInk;
-    vars["--accent-text"] = light.accentText;
-
+    // Light & dark variants are consumed via CSS rules on `[data-pro-theme="true"]` and `.dark [data-pro-theme="true"]`.
+    // Never write `--accent*` inline here so `.dark` selector specificity actually switches tokens cleanly.
     vars["--accent-light"] = light.accentUi;
     vars["--accent-2-light"] = light.accent2;
     vars["--accent-ink-light"] = light.accentInk;

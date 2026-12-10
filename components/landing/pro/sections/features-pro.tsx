@@ -3,6 +3,8 @@
 import { Icon } from "@/components/ui/icons";
 import type { SectionProps } from "../../sections/types";
 import { Container, Section, SectionHeader } from "../../sections/ui";
+import { ElasticTopicPills } from "../widgets/ElasticTopicPills";
+import { FlashcardReviewDeck } from "../widgets/FlashcardReviewDeck";
 import { KeywordCascade } from "../widgets/KeywordCascade";
 import { SkillMixChart } from "../widgets/SkillMixChart";
 import { SyllabusCoverageMeter } from "../widgets/SyllabusCoverageMeter";
@@ -69,6 +71,25 @@ export function FeaturesPro2({ content }: FeaturesProps) {
               ))}
             </div>
             <KeywordCascade words={words.length >= 4 ? words : undefined} />
+          </div>
+        </div>
+      </Container>
+    </Section>
+  );
+}
+
+/** ElasticTopicPills + FlashcardReviewDeck interactive learning studio section. */
+export function FeaturesPro3({ content }: FeaturesProps) {
+  return (
+    <Section id="learn" className="rt-tint py-16 lg:py-24">
+      <Container>
+        <SectionHeader eyebrow={content.eyebrow} title={content.title} subtitle={content.subtitle} />
+        <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-6">
+            <ElasticTopicPills />
+          </div>
+          <div className="lg:col-span-6">
+            <FlashcardReviewDeck />
           </div>
         </div>
       </Container>

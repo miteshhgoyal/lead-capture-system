@@ -3,6 +3,7 @@
 import type { SectionProps } from "../../sections/types";
 import { Container, Section, SectionHeader } from "../../sections/ui";
 import { OutcomeChecklistDeck } from "../widgets/OutcomeChecklistDeck";
+import { SessionAgendaTimeline } from "../widgets/SessionAgendaTimeline";
 
 type StepsProps = SectionProps<"steps">;
 
@@ -58,6 +59,39 @@ export function StepsPro2({ content }: StepsProps) {
               </div>
             </div>
           ))}
+        </div>
+      </Container>
+    </Section>
+  );
+}
+
+/** Ruled session agenda timeline paired with step flow overview. */
+export function StepsPro3({ content }: StepsProps) {
+  return (
+    <Section id="how" className="py-16 lg:py-24">
+      <Container>
+        <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12">
+          <div className="lg:col-span-5">
+            <SectionHeader align="left" eyebrow={content.eyebrow} title={content.title} subtitle={content.subtitle} />
+            <ol className="mt-6 space-y-3 text-sm text-mute">
+              {content.items.map((item, idx) => (
+                <li key={item.title} className="flex items-start gap-2.5">
+                  <span
+                    className="pro-mono mt-0.5 text-xs font-bold"
+                    style={{ color: "var(--accent-text, var(--accent))" }}
+                  >
+                    0{idx + 1}
+                  </span>
+                  <span>
+                    <strong className="text-ink">{item.title}:</strong> {item.body}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <div className="lg:col-span-7">
+            <SessionAgendaTimeline />
+          </div>
         </div>
       </Container>
     </Section>

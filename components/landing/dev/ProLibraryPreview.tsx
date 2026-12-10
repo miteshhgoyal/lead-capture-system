@@ -23,6 +23,12 @@ import { OutcomeChecklistDeck } from "../pro/widgets/OutcomeChecklistDeck";
 import { DisciplineCurveCard } from "../pro/widgets/DisciplineCurveCard";
 import { CurvedOutcomeMarquee } from "../pro/widgets/CurvedOutcomeMarquee";
 import { KeywordCascade } from "../pro/widgets/KeywordCascade";
+import { ElasticTopicPills } from "../pro/widgets/ElasticTopicPills";
+import { FlashcardReviewDeck } from "../pro/widgets/FlashcardReviewDeck";
+import { BeforeAfterFrameworkReveal } from "../pro/widgets/BeforeAfterFrameworkReveal";
+import { SessionAgendaTimeline } from "../pro/widgets/SessionAgendaTimeline";
+import { MentorStickerBoard } from "../pro/proof/MentorStickerBoard";
+import { WorkflowToolsMarquee } from "../pro/widgets/WorkflowToolsMarquee";
 import { RenderSection } from "../registry";
 import { resolvePage, type PagePlan } from "../page-context";
 import { buildContent, LEGACY_SECTION_ORDER } from "@/lib/page-builder/generate";
@@ -196,7 +202,7 @@ export function ProLibraryPreview({ initialStyleId }: { initialStyleId: string }
               onChange={(e) => setHeadlineOverride(e.target.value)}
               className="rounded-lg border border-hairline bg-bg px-2 py-1.5 text-xs text-ink"
             >
-              {["headline_none", "headline_editorial", "headline_rotating", "headline_proximity", "headline_blueprint", "headline_seal"].map((h) => (
+              {["headline_none", "headline_editorial", "headline_rotating", "headline_proximity", "headline_blueprint", "headline_seal", "headline_warp"].map((h) => (
                 <option key={h} value={h}>
                   {h}
                 </option>
@@ -372,6 +378,14 @@ export function ProLibraryPreview({ initialStyleId }: { initialStyleId: string }
             <CourseCompareSwap />
             <OutcomeChecklistDeck />
             <DisciplineCurveCard />
+            <ElasticTopicPills />
+            <FlashcardReviewDeck />
+            <BeforeAfterFrameworkReveal />
+            <SessionAgendaTimeline />
+            <div className="space-y-4 lg:col-span-2">
+              <MentorStickerBoard />
+              <WorkflowToolsMarquee />
+            </div>
             <div className="space-y-4">
               <KeywordCascade />
               <CurvedOutcomeMarquee />

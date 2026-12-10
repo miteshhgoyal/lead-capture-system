@@ -2,6 +2,7 @@
 
 import type { SectionProps } from "../../sections/types";
 import { Container, Section } from "../../sections/ui";
+import { RollingDigits } from "../primitives/RollingDigits";
 import { DisciplineCurveCard } from "../widgets/DisciplineCurveCard";
 
 type StatsProps = SectionProps<"stats">;
@@ -40,7 +41,7 @@ export function StatsPro2({ content }: StatsProps) {
           {content.items.map((item) => (
             <div key={item.label} className="sm:pl-6 first:sm:pl-0">
               <div className="rt-h text-2xl font-extrabold tabular-nums text-ink sm:text-3xl">
-                {item.text ?? `${item.end ?? ""}${item.suffix ?? ""}`}
+                <RollingDigits value={item.text ?? `${item.end ?? ""}${item.suffix ?? ""}`} />
               </div>
               <div className="mt-1 text-xs font-medium text-mute">{item.label}</div>
             </div>

@@ -5,6 +5,7 @@ import { ChevronDown } from "lucide-react";
 import type { SectionProps } from "../../sections/types";
 import { Container, Section, SectionHeader } from "../../sections/ui";
 import { HelpfulToggle } from "../proof/HelpfulToggle";
+import { FlashcardReviewDeck } from "../widgets/FlashcardReviewDeck";
 
 type FaqProps = SectionProps<"faq">;
 
@@ -83,6 +84,31 @@ export function FaqPro2({ content, ctx }: FaqProps) {
               <p className="mt-2 text-sm leading-relaxed text-mute">{item.a}</p>
             </div>
           ))}
+        </div>
+      </Container>
+    </Section>
+  );
+}
+
+/** FAQ split paired with interactive FlashcardReviewDeck ("Common Pitfall vs Rule"). */
+export function FaqPro3({ content, ctx }: FaqProps) {
+  const items = content.items ?? ctx.faqs;
+  return (
+    <Section id="faq" className="py-16 lg:py-24">
+      <Container>
+        <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12">
+          <div className="space-y-6 lg:col-span-5">
+            <SectionHeader align="left" eyebrow={content.eyebrow} title={content.title} subtitle={content.subtitle} />
+            <FlashcardReviewDeck />
+          </div>
+          <div className="space-y-3 lg:col-span-7">
+            {items.map((item) => (
+              <div key={item.q} className="rounded-[var(--radius-xl,0.75rem)] border border-hairline bg-card p-5">
+                <h3 className="rt-h text-base font-bold text-ink">{item.q}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-mute">{item.a}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </Container>
     </Section>

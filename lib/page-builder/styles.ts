@@ -151,7 +151,7 @@ export const PRO_STYLES: readonly StyleSpec[] = [
     radius: "round",
     typeStyle: "bold",
     motionPreset: "cinematic-rise",
-    headlineTreatments: ["headline_rotating", "headline_proximity"],
+    headlineTreatments: ["headline_rotating", "headline_proximity", "headline_warp"],
   },
   {
     id: "warm-atelier",
@@ -185,7 +185,7 @@ export const PRO_STYLES: readonly StyleSpec[] = [
     radius: "round",
     typeStyle: "bold",
     motionPreset: "spring-snappy",
-    headlineTreatments: ["headline_rotating", "headline_seal"],
+    headlineTreatments: ["headline_rotating", "headline_seal", "headline_warp"],
   },
   {
     id: "interactive-lab",

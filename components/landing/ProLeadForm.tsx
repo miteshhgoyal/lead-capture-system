@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState, useTransition } from "react";
 import { ArrowLeft, ArrowRight, Check, Lock, MessageCircle, Send } from "lucide-react";
-import { CAPITAL_OPTIONS, LeadFormSchema, PROFESSION_OPTIONS } from "@/lib/validation/lead";
+import { CAPITAL_OPTIONS, PROFESSION_OPTIONS, validateLeadClient } from "@/lib/validation/lead-client";
 import { COUNTRIES, type CountryOption } from "./country-data";
 import { Confetti } from "./Confetti";
 
@@ -88,7 +88,7 @@ export function ProLeadForm({
     setFormError(null);
     setFieldErrors({});
 
-    const parsed = LeadFormSchema.safeParse({
+    const parsed = validateLeadClient({
       name: name.trim(),
       countryCode: country.dialCode,
       phone: phone.trim(),
@@ -101,13 +101,8 @@ export function ProLeadForm({
       ...tracking,
     });
 
-    if (!parsed.success) {
-      const errs: Record<string, string> = {};
-      for (const issue of parsed.error.issues) {
-        const key = String(issue.path[0] ?? "");
-        if (key && !errs[key]) errs[key] = issue.message;
-      }
-      setFieldErrors(errs);
+    if (!parsed.ok) {
+      setFieldErrors(parsed.fieldErrors);
       setFormError("Please check the highlighted details below.");
       return;
     }

@@ -19,20 +19,26 @@ import { DisciplineCurveCard } from "../components/landing/pro/widgets/Disciplin
 import { CurvedOutcomeMarquee } from "../components/landing/pro/widgets/CurvedOutcomeMarquee";
 import { KeywordCascade } from "../components/landing/pro/widgets/KeywordCascade";
 import { ScrollRulerProgress } from "../components/landing/pro/widgets/ScrollRulerProgress";
+import { ElasticTopicPills } from "../components/landing/pro/widgets/ElasticTopicPills";
+import { FlashcardReviewDeck } from "../components/landing/pro/widgets/FlashcardReviewDeck";
+import { BeforeAfterFrameworkReveal } from "../components/landing/pro/widgets/BeforeAfterFrameworkReveal";
+import { SessionAgendaTimeline } from "../components/landing/pro/widgets/SessionAgendaTimeline";
+import { MentorStickerBoard } from "../components/landing/pro/proof/MentorStickerBoard";
+import { WorkflowToolsMarquee } from "../components/landing/pro/widgets/WorkflowToolsMarquee";
 import { ProLeadForm } from "../components/landing/ProLeadForm";
 import { AnimationProvider } from "../components/landing/motion";
 import { CONTENT_POOLS } from "../lib/page-builder/pools";
 import type { PageContext } from "../components/landing/sections/types";
 import { NavbarPro1, NavbarPro2 } from "../components/landing/pro/sections/navbar-pro";
-import { HeroPro1, HeroPro2, HeroPro3 } from "../components/landing/pro/sections/hero-pro";
-import { FeaturesPro1, FeaturesPro2 } from "../components/landing/pro/sections/features-pro";
-import { StepsPro1, StepsPro2 } from "../components/landing/pro/sections/steps-pro";
-import { MentorPro1, MentorPro2 } from "../components/landing/pro/sections/mentor-pro";
+import { HeroPro1, HeroPro2, HeroPro3, HeroPro4, HeroPro5 } from "../components/landing/pro/sections/hero-pro";
+import { FeaturesPro1, FeaturesPro2, FeaturesPro3 } from "../components/landing/pro/sections/features-pro";
+import { StepsPro1, StepsPro2, StepsPro3 } from "../components/landing/pro/sections/steps-pro";
+import { MentorPro1, MentorPro2, MentorPro3 } from "../components/landing/pro/sections/mentor-pro";
 import { StatsPro1, StatsPro2 } from "../components/landing/pro/sections/stats-pro";
-import { TestimonialsPro1, TestimonialsPro2 } from "../components/landing/pro/sections/testimonials-pro";
-import { OfferPro1, OfferPro2 } from "../components/landing/pro/sections/offer-pro";
-import { FaqPro1, FaqPro2 } from "../components/landing/pro/sections/faq-pro";
-import { CtaPro1, CtaPro2 } from "../components/landing/pro/sections/cta-pro";
+import { TestimonialsPro1, TestimonialsPro2, TestimonialsPro3 } from "../components/landing/pro/sections/testimonials-pro";
+import { OfferPro1, OfferPro2, OfferPro3 } from "../components/landing/pro/sections/offer-pro";
+import { FaqPro1, FaqPro2, FaqPro3 } from "../components/landing/pro/sections/faq-pro";
+import { CtaPro1, CtaPro2, CtaPro3 } from "../components/landing/pro/sections/cta-pro";
 import { FooterPro1, FooterPro2 } from "../components/landing/pro/sections/footer-pro";
 import { isValidIntroVideoUrl, parseIntroVideoUrl } from "../lib/page-builder/video";
 
@@ -43,6 +49,7 @@ const HEADLINE_TREATMENTS = [
   "headline_proximity",
   "headline_blueprint",
   "headline_seal",
+  "headline_warp",
 ] as const;
 
 describe("Pro Group 1: headline treatments SSR", () => {
@@ -132,6 +139,12 @@ describe("Pro Group 4: learning widgets & ambient SSR", () => {
       createElement(CurvedOutcomeMarquee),
       createElement(KeywordCascade),
       createElement(ScrollRulerProgress),
+      createElement(ElasticTopicPills),
+      createElement(FlashcardReviewDeck),
+      createElement(BeforeAfterFrameworkReveal),
+      createElement(SessionAgendaTimeline),
+      createElement(MentorStickerBoard),
+      createElement(WorkflowToolsMarquee),
     ];
     for (const el of components) {
       const html = renderToString(el);
@@ -175,22 +188,31 @@ describe("Pro Group 5: all 23 pro section variants & ProLeadForm SSR", () => {
     ["hero_pro1", HeroPro1, CONTENT_POOLS.hero[0].content],
     ["hero_pro2", HeroPro2, CONTENT_POOLS.hero[0].content],
     ["hero_pro3", HeroPro3, CONTENT_POOLS.hero[0].content],
+    ["hero_pro4", HeroPro4, CONTENT_POOLS.hero[0].content],
+    ["hero_pro5", HeroPro5, CONTENT_POOLS.hero[0].content],
     ["features_pro1", FeaturesPro1, CONTENT_POOLS.features[0].content],
     ["features_pro2", FeaturesPro2, CONTENT_POOLS.features[0].content],
+    ["features_pro3", FeaturesPro3, CONTENT_POOLS.features[0].content],
     ["steps_pro1", StepsPro1, CONTENT_POOLS.steps[0].content],
     ["steps_pro2", StepsPro2, CONTENT_POOLS.steps[0].content],
+    ["steps_pro3", StepsPro3, CONTENT_POOLS.steps[0].content],
     ["mentor_pro1", MentorPro1, CONTENT_POOLS.mentor[0].content],
     ["mentor_pro2", MentorPro2, CONTENT_POOLS.mentor[0].content],
+    ["mentor_pro3", MentorPro3, CONTENT_POOLS.mentor[0].content],
     ["stats_pro1", StatsPro1, CONTENT_POOLS.stats[0].content],
     ["stats_pro2", StatsPro2, CONTENT_POOLS.stats[0].content],
     ["testimonials_pro1", TestimonialsPro1, CONTENT_POOLS.testimonials[0].content],
     ["testimonials_pro2", TestimonialsPro2, CONTENT_POOLS.testimonials[0].content],
+    ["testimonials_pro3", TestimonialsPro3, CONTENT_POOLS.testimonials[0].content],
     ["offer_pro1", OfferPro1, CONTENT_POOLS.offer[0].content],
     ["offer_pro2", OfferPro2, CONTENT_POOLS.offer[0].content],
+    ["offer_pro3", OfferPro3, CONTENT_POOLS.offer[0].content],
     ["faq_pro1", FaqPro1, CONTENT_POOLS.faq[0].content],
     ["faq_pro2", FaqPro2, CONTENT_POOLS.faq[0].content],
+    ["faq_pro3", FaqPro3, CONTENT_POOLS.faq[0].content],
     ["cta_pro1", CtaPro1, CONTENT_POOLS.cta[0].content],
     ["cta_pro2", CtaPro2, CONTENT_POOLS.cta[0].content],
+    ["cta_pro3", CtaPro3, CONTENT_POOLS.cta[0].content],
     ["footer_pro1", FooterPro1, CONTENT_POOLS.footer[0].content],
     ["footer_pro2", FooterPro2, CONTENT_POOLS.footer[0].content],
   ] as const;

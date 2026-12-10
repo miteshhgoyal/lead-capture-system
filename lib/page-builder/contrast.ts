@@ -78,7 +78,8 @@ export function deriveAccessibleTokens(
   const dir = mode === "light" ? "darker" : "lighter";
 
   const accentUi = ensureContrastAgainst(primaryColor, bgs, 3.0, dir);
-  const accentText = ensureContrastAgainst(primaryColor, bgs, 4.5, dir);
+  // Require 5.2:1 against solid surface so subtle bg-accent/10 pill tints still maintain >= 4.5:1
+  const accentText = ensureContrastAgainst(primaryColor, bgs, 5.2, dir);
 
   // Pick readable ink on accentUi, enforcing >= 4.5:1
   let accentInk = getReadableTextColor(accentUi);

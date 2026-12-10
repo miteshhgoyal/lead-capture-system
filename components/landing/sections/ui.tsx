@@ -1,13 +1,17 @@
 "use client";
 
 import type { ReactNode } from "react";
+import dynamic from "next/dynamic";
 import { SITE_LOGO_LIGHT, SiteLogo } from "@/components/ui/SiteLogo";
-import { PartnerSignupForm } from "@/components/partner/PartnerSignupForm";
 import { LeadForm } from "../LeadForm";
 import { ProLeadForm } from "../ProLeadForm";
 import { AnimatedText } from "../motion/AnimatedText";
 import { Reveal } from "../motion/Reveal";
 import type { PageContext } from "./types";
+
+const PartnerSignupForm = dynamic(() =>
+  import("@/components/partner/PartnerSignupForm").then((m) => m.PartnerSignupForm)
+);
 
 export function scrollToForm() {
   document.getElementById("lead-form")?.scrollIntoView({ behavior: "smooth" });

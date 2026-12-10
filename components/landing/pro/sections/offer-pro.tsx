@@ -5,6 +5,7 @@ import type { SectionProps } from "../../sections/types";
 import { Container, CtaButton, Section, SectionHeader } from "../../sections/ui";
 import { DeliverablesStack } from "../proof/DeliverablesStack";
 import { WorkshopTicketPass } from "../visuals/WorkshopTicketPass";
+import { BeforeAfterFrameworkReveal } from "../widgets/BeforeAfterFrameworkReveal";
 import { CourseCompareSwap } from "../widgets/CourseCompareSwap";
 
 type OfferProps = SectionProps<"offer">;
@@ -70,6 +71,32 @@ export function OfferPro2({ content, ctx }: OfferProps) {
               highlights={content.items.slice(0, 3)}
               ctaLabel={content.priceLabel}
             />
+          </div>
+        </div>
+      </Container>
+    </Section>
+  );
+}
+
+/** Before/After methodology slider + DeliverablesStack + Free Pass CTA. */
+export function OfferPro3({ content }: OfferProps) {
+  return (
+    <Section id="offer" className="rt-tint py-16 lg:py-24">
+      <Container>
+        <SectionHeader eyebrow={content.eyebrow} title={content.title} subtitle={content.subtitle} />
+        <div className="mt-10 grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            <BeforeAfterFrameworkReveal />
+          </div>
+          <div className="space-y-5 lg:col-span-5">
+            <DeliverablesStack />
+            <div className="rounded-[var(--radius-2xl,1rem)] border border-hairline bg-card p-5">
+              <div className="rt-h text-xl font-extrabold text-ink">{content.priceLabel}</div>
+              <p className="mt-1 text-xs text-mute">{content.priceNote}</p>
+              <CtaButton className="mt-4 min-h-[48px] w-full px-6 py-3 text-sm">
+                {content.ctaLabel} <ArrowRight className="size-4" aria-hidden="true" />
+              </CtaButton>
+            </div>
           </div>
         </div>
       </Container>

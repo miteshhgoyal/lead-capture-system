@@ -99,6 +99,8 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
     if (data.logoUrl !== undefined) existing.logoUrl = data.logoUrl;
     if (data.faviconUrl !== undefined) existing.faviconUrl = data.faviconUrl;
     if (data.testimonials !== undefined) existing.testimonials = data.testimonials;
+    if (data.introVideoUrl !== undefined) existing.introVideoUrl = data.introVideoUrl || undefined;
+    if (data.socialLinks !== undefined) existing.socialLinks = data.socialLinks;
     if (data.theme !== undefined) {
       existing.theme = {
         primaryColor: data.theme.primaryColor || existing.theme?.primaryColor || "#3b36e0",

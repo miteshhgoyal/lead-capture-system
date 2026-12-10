@@ -3,6 +3,7 @@ import { dbConnect } from "../db";
 import { Partner, type IPartner } from "../models/Partner";
 import { SiteSettings, type ISiteSettings } from "../models/SiteSettings";
 import { generatePartnerPage, type GenerateOptions } from "./generate";
+import { preserveLockedSections } from "./section-ops";
 import type { PartnerPageConfig } from "./types";
 import { generateProgramPage } from "./program";
 import { hasPageConfig } from "./validate";
@@ -45,7 +46,12 @@ export async function regeneratePartnerPage(id: string | Types.ObjectId, options
   await dbConnect();
   const partner = await Partner.findById(id).lean<IPartner | null>();
   if (!partner) return null;
-  const generated = generatePartnerPage(partner, options);
+  const raw = generatePartnerPage(partner, options);
+  const generated = preserveLockedSections(raw, {
+    layoutConfig: partner.layoutConfig,
+    lockedSections: partner.lockedSections,
+    primaryColor: partner.theme?.primaryColor,
+  });
   await Partner.updateOne({ _id: partner._id }, { $set: toUpdate(generated) });
   return generated;
 }

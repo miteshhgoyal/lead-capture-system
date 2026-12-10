@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { dialCodeSchema, emailSchema, phoneNumberSchema } from "./contact";
+import { IntroVideoUrlSchema, SocialLinksSchema, TestimonialsSchema } from "../page-builder/section-ops";
 
 export const RESERVED_SLUGS = new Set([
   "admin",
@@ -85,16 +86,9 @@ export const PartnerSchema = z.object({
     .optional(),
   isActive: z.boolean().default(true),
   sharePercent: z.number().min(0, "Share must be 0-100").max(100, "Share must be 0-100").optional(),
-  testimonials: z
-    .array(
-      z.object({
-        name: z.string().trim().min(1, "Testimonial name is required").max(80),
-        role: z.string().trim().max(80).optional(),
-        quote: z.string().trim().min(10, "Testimonial is too short").max(400),
-      })
-    )
-    .max(6, "At most 6 testimonials")
-    .optional(),
+  testimonials: TestimonialsSchema.optional(),
+  introVideoUrl: IntroVideoUrlSchema.optional(),
+  socialLinks: SocialLinksSchema.optional(),
   tagline: z.string().trim().max(200).optional(),
   mentorBio: z.string().trim().max(1000).optional(),
   logoUrl: z.string().trim().optional(),

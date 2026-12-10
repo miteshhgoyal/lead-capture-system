@@ -6,6 +6,7 @@ import { Lead } from "@/lib/models/Lead";
 import { PartnerSchema, isReservedSlug } from "@/lib/validation/partner";
 import { requireAdmin } from "@/lib/admin-auth";
 import { generatePartnerPage } from "@/lib/page-builder/generate";
+import { isProLibraryEnabled } from "@/lib/page-builder/flags";
 import { getRevenueForPartners, shareOf } from "@/lib/partner-revenue";
 import { TelegramGroup } from "@/lib/models/TelegramGroup";
 import { checkMobile } from "@/lib/validation/contact";
@@ -93,7 +94,13 @@ export async function GET() {
       };
     });
 
-    return NextResponse.json({ ok: true, partners: enriched, revenueAvailable: revenue.available, revenueReason: revenue.reason ?? null });
+    return NextResponse.json({
+      ok: true,
+      partners: enriched,
+      revenueAvailable: revenue.available,
+      revenueReason: revenue.reason ?? null,
+      proEnabled: isProLibraryEnabled(),
+    });
   } catch (error: any) {
     if (error?.status === 401) {
       return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });

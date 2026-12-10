@@ -11,6 +11,8 @@ import { LandingPage } from "@/components/landing/LandingPage";
 import { FontPairingShell } from "@/components/landing/pro/fonts/FontPairingShell";
 import { resolveMeta } from "@/lib/page-builder/resolve";
 
+export const dynamic = "force-dynamic";
+
 interface PartnerPageProps {
   params: Promise<{ slug: string }>;
 }

@@ -136,6 +136,8 @@ export interface ThemeConfig {
   headlineTreatment?: string;
   motionPreset?: ProMotionPresetId;
   niche?: NicheTag;
+  /** Optional dynamically paired sample components for non-pro structural layouts. */
+  proWidgets?: Partial<Record<SectionKey, string>>;
 }
 
 /* ── Content (one shape per section; every variant of a section shares it) ───── */

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import type { CSSProperties } from "react";
 import type {
   AnimationStyle,
@@ -16,6 +17,10 @@ import { PageBackdrop } from "./fx/PageBackdrop";
 import type { ResolvedPage } from "./page-context";
 import { RenderSection } from "./registry";
 
+const ProSectionAddon = dynamic(() =>
+  import("./pro/ProSectionAddon").then((m) => m.ProSectionAddon)
+);
+
 export interface LandingPageClientProps {
   resolved: Pick<ResolvedPage, "order" | "content" | "ctx" | "themeVars">;
   layoutConfig: LayoutConfig;
@@ -26,6 +31,7 @@ export interface LandingPageClientProps {
   surface?: Surface;
   formMode?: "lead" | "partner";
   isPro?: boolean;
+  proWidgets?: Partial<Record<SectionKey, string>>;
 }
 
 function PageBody({
@@ -37,13 +43,24 @@ function PageBody({
   surface,
   formMode = "lead",
   isPro = false,
+  proWidgets,
 }: Omit<LandingPageClientProps, "animationStyle">) {
   const preset = useAnimationPreset();
   const style = resolved.themeVars as CSSProperties;
   const { order, content, ctx } = resolved;
-  const render = (k: SectionKey) => (
-    <RenderSection key={k} name={k} variantId={layoutConfig[k]} content={content[k]} ctx={ctx} />
-  );
+  const render = (k: SectionKey) => {
+    const vid = layoutConfig[k];
+    const addon = !vid?.includes("_pro") ? proWidgets?.[k] : undefined;
+    if (!addon) {
+      return <RenderSection key={k} name={k} variantId={vid} content={content[k]} ctx={ctx} />;
+    }
+    return (
+      <div key={k}>
+        <RenderSection name={k} variantId={vid} content={content[k]} ctx={ctx} />
+        <ProSectionAddon section={k} widgetId={addon} content={content[k]} ctx={ctx} />
+      </div>
+    );
+  };
 
   return (
     <div
@@ -88,6 +105,7 @@ export function LandingPageClient(props: LandingPageClientProps) {
         surface={props.surface}
         formMode={props.formMode}
         isPro={props.isPro}
+        proWidgets={props.proWidgets}
       />
     </AnimationProvider>
   );

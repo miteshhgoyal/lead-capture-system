@@ -49,6 +49,7 @@ export function LandingPage({
       surface={plan.themeConfig.surface}
       formMode={formMode}
       isPro={Boolean(plan.themeConfig.styleId)}
+      proWidgets={plan.themeConfig.proWidgets}
     />
   );
 }

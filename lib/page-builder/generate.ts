@@ -3,22 +3,26 @@ import { isProLibraryEnabled } from "./flags";
 import { PRO_MOTION_PRESETS } from "./motion-presets";
 import { CONTENT_POOLS } from "./pools";
 import { buildProContent } from "./pro-pools";
-import { entriesForSection } from "./pro-registry";
+import { backdropRegistryId, entriesForSection, findRegistryEntry } from "./pro-registry";
 import { mulberry32, pick, randomSeed, shuffle, type Rng } from "./prng";
-import { findStyleSpec, PRO_STYLES } from "./styles";
+import { findStyleSpec, FONT_PAIRINGS, PRO_STYLES } from "./styles";
 import { BUTTON_STYLES, LEGACY_THEME, PALETTES, RADII, RANDOM_ANIMATION_STYLES, RANDOM_BACKDROPS, RANDOM_SURFACES, TYPE_STYLES } from "./theme";
 import {
   MIDDLE_SECTION_KEYS,
+  PRO_BACKDROPS,
   SECTION_KEYS,
   VARIANT_COUNTS,
   variantId,
   variantIds,
+  type Backdrop,
   type ContentConfig,
+  type FontPairingId,
   type LayoutConfig,
   type MiddleSectionKey,
   type NicheTag,
   type PartnerPageConfig,
   type PartnerTestimonial,
+  type ProMotionPresetId,
   type StatItem,
   type SectionKey,
   type ThemeConfig,
@@ -116,17 +120,34 @@ export function randomStats(rng: Rng): StatItem[] {
   ];
 }
 
+const WIDGET_SLOT_POOLS: Partial<Record<SectionKey, readonly string[]>> = {
+  navbar: ["ambient_scroll-ruler"],
+  hero: ["visual_module-deck", "visual_orbit-ring", "visual_scroll-expand", "visual_ticket-pass", "proof_sticker-board"],
+  features: ["widget_syllabus-meter", "widget_skill-mix", "widget_elastic-pills", "ambient_keyword-cascade"],
+  steps: ["widget_outcome-checklist", "widget_session-agenda"],
+  mentor: ["visual_scroll-expand", "visual_ascii-monogram"],
+  stats: ["widget_discipline-curve"],
+  testimonials: ["proof_reactions", "proof_helpful"],
+  offer: ["widget_course-compare", "widget_before-after", "proof_deliverables-stack"],
+  faq: ["widget_flashcards", "proof_helpful"],
+  cta: ["ambient_tools-marquee", "headline_seal"],
+  footer: ["ambient_curved-marquee", "ambient_tools-marquee"],
+};
+
+const ALL_FONT_PAIRING_IDS = Object.keys(FONT_PAIRINGS) as FontPairingId[];
+const ALL_MOTION_PRESET_IDS = Object.keys(PRO_MOTION_PRESETS) as ProMotionPresetId[];
+
 /**
  * Two-stage seeded Pro generator:
- *   Stage 1: Draw a coherent StyleSpec (moods + palette family + font pairing + backdrop + headline + motion).
- *   Stage 2: Draw per-section variants constrained by compatibility rules (mood match, single heroic, no conflicts).
+ *   Stage 1: Draw a StyleSpec mood anchor (unless locked by `styleId`), while dynamically varying
+ *            palette, backdrop, font pairing, radius, surface, buttons, and headline treatment end-to-end.
+ *   Stage 2: Draw across ALL compatible Pro + legacy structural layouts per section and dynamically
+ *            attach compatible samples.txt widgets via `themeConfig.proWidgets` on structural layouts.
  */
 export function generateProPartnerPage(partner: GenerateSubject = {}, options: GenerateOptions = {}): PartnerPageConfig {
   const seed = options.seed ?? randomSeed();
   const rng = mulberry32(seed);
 
-  // Stage 1: When niche is unspecified (default signup/shuffle), draw across ALL 7 curated styles;
-  // when explicitly shuffling, exclude the partner's previous style so consecutive shuffles look distinctly different.
   const explicitStyle = findStyleSpec(options.styleId);
   const basePool = options.niche ? PRO_STYLES.filter((s) => s.niches.includes(options.niche!)) : PRO_STYLES;
   const effectivePool = basePool.length > 0 ? basePool : PRO_STYLES;
@@ -135,30 +156,55 @@ export function generateProPartnerPage(partner: GenerateSubject = {}, options: G
 
   const niche: NicheTag = options.niche ?? pick(rng, style.niches);
 
-  const paletteId = pick(rng, style.paletteIds);
-  const backdrop = pick(rng, style.allowedBackdrops);
-  const headlineTreatment =
-    style.headlineTreatments.length > 0 ? pick(rng, style.headlineTreatments) : "headline_none";
-  const motionSpec = PRO_MOTION_PRESETS[style.motionPreset];
+  // When styleId is NOT explicitly locked, randomize theme dimensions freely across all presets (not prefixed style defaults)
+  const compatibleProBackdrops: Backdrop[] = PRO_BACKDROPS.filter((b) => {
+    const reg = findRegistryEntry(backdropRegistryId(b) ?? "");
+    return reg ? reg.moods.some((m) => style.moods.includes(m)) : false;
+  });
+  const allCompatibleBackdrops: Backdrop[] = [...compatibleProBackdrops, ...RANDOM_BACKDROPS];
+
+  const paletteId = explicitStyle ? pick(rng, style.paletteIds) : pick(rng, PALETTES).id;
+  const backdrop = explicitStyle ? pick(rng, style.allowedBackdrops) : pick(rng, allCompatibleBackdrops);
+  const radius = explicitStyle ? style.radius : pick(rng, RADII);
+  const buttonStyle = explicitStyle ? style.buttonStyle : pick(rng, BUTTON_STYLES);
+  const typeStyle = explicitStyle ? style.typeStyle : pick(rng, TYPE_STYLES);
+  const surface = explicitStyle ? style.surface : pick(rng, RANDOM_SURFACES);
+  const fontPairing = explicitStyle ? style.fontPairing : pick(rng, ALL_FONT_PAIRING_IDS);
+  const motionPreset = explicitStyle ? style.motionPreset : pick(rng, ALL_MOTION_PRESET_IDS);
+
+  const allHeadlines = ["headline_none", "headline_editorial", "headline_rotating", "headline_proximity", "headline_blueprint", "headline_seal", "headline_warp"];
+  const compatibleHeadlines = allHeadlines.filter((h) => {
+    const reg = findRegistryEntry(h);
+    return reg ? reg.moods.some((m) => style.moods.includes(m)) : true;
+  });
+  const headlinePool = explicitStyle
+    ? style.headlineTreatments.length > 0
+      ? style.headlineTreatments
+      : ["headline_none"]
+    : compatibleHeadlines.length > 0
+      ? compatibleHeadlines
+      : ["headline_none"];
+  const headlineTreatment = pick(rng, headlinePool);
+  const motionSpec = PRO_MOTION_PRESETS[motionPreset];
 
   const themeConfig: ThemeConfig = {
     paletteId,
-    radius: style.radius,
-    buttonStyle: style.buttonStyle,
-    typeStyle: style.typeStyle,
+    radius,
+    buttonStyle,
+    typeStyle,
     animationStyle: motionSpec?.baseAnimationStyle ?? "soft-fade",
     backdrop,
-    surface: style.surface,
+    surface,
     styleId: style.id,
-    fontPairing: style.fontPairing,
+    fontPairing,
     headlineTreatment,
-    motionPreset: style.motionPreset,
+    motionPreset,
   };
 
-  // Stage 2: Draw from BOTH compatible Pro variants (strongly preferred) AND compatible varied structural layouts,
-  // excluding the prior variant per section on explicit shuffle so every section genuinely randomizes cleanly.
+  // Stage 2: Draw across BOTH all compatible Pro layouts AND all compatible legacy structural layouts
+  // so no two consecutive shuffles get stuck on the same 2-3 prefixed layouts.
   const layoutConfig = Object.fromEntries(SECTION_KEYS.map((k) => [k, variantId(k, 1)])) as LayoutConfig;
-  const CORE_PRO_SECTIONS = new Set<SectionKey>(["hero", "features", "steps", "offer", "testimonials", "cta"]);
+  const primaryColor = partner.theme?.primaryColor ?? undefined;
 
   for (const section of SECTION_KEYS) {
     const prevId = options.excludeLayoutConfig?.[section];
@@ -166,24 +212,49 @@ export function generateProPartnerPage(partner: GenerateSubject = {}, options: G
     const compatiblePro = compatibleVariantsForSection(section, style, layoutConfig, themeConfig, proCandidates);
     const compatibleLegacy = compatibleVariantsForSection(section, style, layoutConfig, themeConfig, variantIds(section));
 
-    const freshPro = prevId && compatiblePro.length > 1 ? compatiblePro.filter((id) => id !== prevId) : compatiblePro;
-    const freshLegacy = prevId && compatibleLegacy.length > 1 ? compatibleLegacy.filter((id) => id !== prevId) : compatibleLegacy;
+    const combined = [...compatiblePro, ...compatibleLegacy];
+    const freshCombined = prevId && combined.length > 1 ? combined.filter((id) => id !== prevId) : combined;
+    const pool = freshCombined.length > 0 ? freshCombined : combined;
+    layoutConfig[section] = pool.length > 0 ? pick(rng, pool) : variantId(section, 1);
+  }
 
-    // Showcase Pro sample components prominently (~85% on core sections, ~65% on supporting sections)
-    // while occasionally blending varied structural layouts when compatible.
-    const useProPool = freshPro.length > 0 && (freshLegacy.length === 0 || rng() < (CORE_PRO_SECTIONS.has(section) ? 0.85 : 0.65));
+  // Stage 3: Dynamically inject compatible samples.txt widgets onto non-_pro structural sections
+  // so EVERY shuffle pairs full structural layout randomness with live sample components.
+  const proWidgets: Partial<Record<SectionKey, string>> = {};
+  const extraIds: string[] = [];
 
-    if (useProPool) {
-      layoutConfig[section] = pick(rng, freshPro);
-    } else if (freshLegacy.length > 0) {
-      layoutConfig[section] = pick(rng, freshLegacy);
-    } else {
-      layoutConfig[section] = compatiblePro[0] ?? compatibleLegacy[0] ?? variantId(section, 1);
+  for (const section of SECTION_KEYS) {
+    if (layoutConfig[section].includes("_pro")) continue;
+    const slotPool = WIDGET_SLOT_POOLS[section];
+    if (!slotPool || slotPool.length === 0) continue;
+
+    // Include samples on most sections (~80% hero/features/steps/offer, ~60% others) while respecting compatibility rules
+    const attachProb = section === "hero" || section === "features" || section === "steps" || section === "offer" ? 0.85 : 0.6;
+    if (rng() > attachProb) continue;
+
+    const compatWidgets = slotPool.filter((wid) => {
+      // Avoid duplicate headline seal in CTA if hero already uses headline_seal
+      if (section === "cta" && wid === "headline_seal" && themeConfig.headlineTreatment === "headline_seal") return false;
+      return checkPageCompatibility({
+        layoutConfig,
+        themeConfig,
+        primaryColor,
+        extraComponentIds: [...extraIds, wid],
+      }).ok;
+    });
+
+    if (compatWidgets.length > 0) {
+      const pickedWidget = pick(rng, compatWidgets);
+      proWidgets[section] = pickedWidget;
+      extraIds.push(pickedWidget);
     }
   }
 
-  const primaryColor = partner.theme?.primaryColor ?? undefined;
-  const check = checkPageCompatibility({ layoutConfig, themeConfig, primaryColor });
+  if (Object.keys(proWidgets).length > 0) {
+    themeConfig.proWidgets = proWidgets;
+  }
+
+  const check = checkPageCompatibility({ layoutConfig, themeConfig, primaryColor, extraComponentIds: extraIds });
   if (!check.ok && themeConfig.headlineTreatment !== "headline_none") {
     themeConfig.headlineTreatment = "headline_none";
   }

@@ -331,11 +331,18 @@ export function SectionControlsPanel(props: Props) {
     setStatusMsg(null);
     try {
       const res = await fetch(fullShuffleEndpoint, { method: "POST" });
-      const data = (await res.json()) as { ok?: boolean; error?: string };
+      const data = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        layoutConfig?: LayoutConfig;
+        themeConfig?: ThemeConfig;
+      };
       if (res.ok && data.ok) {
+        if (data.layoutConfig) setOriginalLayoutConfig(data.layoutConfig);
+        setSectionHistory({});
+        applyServerUpdate({ layoutConfig: data.layoutConfig, themeConfig: data.themeConfig, sectionHistory: {} });
         setPreview(null);
         setStatusMsg({ kind: "info", text: "Full-page shuffle complete (locked sections preserved)." });
-        router.refresh();
       } else {
         setStatusMsg({ kind: "error", text: data.error ?? "Could not shuffle page." });
       }

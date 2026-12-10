@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Check, Copy, ExternalLink, Link2, Shuffle } from "lucide-react";
 import { Button, Card } from "@/components/admin/AdminPrimitives";
 import { useToast } from "@/components/admin/Toast";
 
 /** Public link of the partner with copy / open / shuffle-layout actions. */
 export function ShareLinkCard({ slug, bare = false }: { slug: string; bare?: boolean }) {
+  const router = useRouter();
   const { showToast } = useToast();
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -27,7 +29,12 @@ export function ShareLinkCard({ slug, bare = false }: { slug: string; bare?: boo
     try {
       const res = await fetch("/api/partner/shuffle", { method: "POST" });
       const data = (await res.json()) as { ok?: boolean; error?: string };
-      showToast(res.ok && data.ok ? "Your page has a brand new layout." : data.error ?? "Could not shuffle.", res.ok && data.ok ? "success" : "error");
+      if (res.ok && data.ok) {
+        showToast("Your page has a brand new Pro layout.", "success");
+        router.refresh();
+      } else {
+        showToast(data.error ?? "Could not shuffle.", "error");
+      }
     } catch {
       showToast("Network error. Please try again.", "error");
     } finally {

@@ -16,7 +16,9 @@ export async function POST(_req: Request, props: { params: Promise<{ id: string 
       return NextResponse.json({ ok: false, error: "Invalid ID" }, { status: 400 });
     }
 
-    const config = await regeneratePartnerPage(id);
+    const config = await regeneratePartnerPage(id, {
+      pro: process.env.ENABLE_PRO_LIBRARY !== "false",
+    });
     if (!config) {
       return NextResponse.json({ ok: false, error: "Partner not found" }, { status: 404 });
     }
@@ -32,6 +34,7 @@ export async function POST(_req: Request, props: { params: Promise<{ id: string 
     return NextResponse.json({
       ok: true,
       seed: config.seed,
+      layoutConfig: config.layoutConfig,
       themeConfig: config.themeConfig,
       sectionOrder: config.sectionOrder,
     });

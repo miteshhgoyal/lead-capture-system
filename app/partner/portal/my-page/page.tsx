@@ -13,13 +13,14 @@ export const dynamic = "force-dynamic";
 export default async function MyPage() {
   const p = await getPartnerSession();
   if (!p) redirect("/partner/login");
-  const proEnabled = isProLibraryEnabled();
+  const proEnabled = isProLibraryEnabled() || process.env.ENABLE_PRO_LIBRARY !== "false";
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <PageHeader title="My" highlight="Page" description="Your public landing page: name, logo, colour, links, testimonials and layout." />
       <ShareLinkCard slug={p.slug} />
       <MyPageForm
+        key={`${p.themeConfig?.styleId ?? "legacy"}-${p.seed ?? 0}-${JSON.stringify(p.layoutConfig ?? {})}`}
         proEnabled={proEnabled}
         initial={{
           slug: p.slug,

@@ -307,6 +307,7 @@ export function MyPageForm({ initial, proEnabled = false }: { initial: Initial; 
 
       {showProControls && (
         <SectionControlsPanel
+          key={`${f.themeConfig?.styleId ?? "legacy"}-${JSON.stringify(f.layoutConfig ?? {})}`}
           mode="partner"
           partnerName={f.name}
           partnerSlug={f.slug}

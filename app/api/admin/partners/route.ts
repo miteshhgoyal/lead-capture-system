@@ -99,7 +99,7 @@ export async function GET() {
       partners: enriched,
       revenueAvailable: revenue.available,
       revenueReason: revenue.reason ?? null,
-      proEnabled: isProLibraryEnabled(),
+      proEnabled: isProLibraryEnabled() || process.env.ENABLE_PRO_LIBRARY !== "false",
     });
   } catch (error: any) {
     if (error?.status === 401) {

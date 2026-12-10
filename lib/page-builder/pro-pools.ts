@@ -233,6 +233,20 @@ export const PRO_CONTENT_POOLS: PoolMap = {
         ],
       },
     },
+    {
+      id: "pro_steps_agenda",
+      niches: ["trading", "coding", "exams", "design", "creator", "general"],
+      content: {
+        eyebrow: "SESSION FLOW",
+        title: "Three Stages Inside The Live Workshop",
+        subtitle: "Built around clarity, guided walkthroughs, and direct interaction.",
+        items: [
+          { title: "Confirm Your Seat", body: "Enter your name and WhatsApp contact to receive your session pass." },
+          { title: "Walk Through Real Cases", body: "Follow along as {{partnerName}} breaks core principles down live." },
+          { title: "Ask Live & Keep Notes", body: "Stay for open Q&A and download the session framework checklist." },
+        ],
+      },
+    },
   ],
   mentor: [
     {
@@ -244,6 +258,17 @@ export const PRO_CONTENT_POOLS: PoolMap = {
         title: "Learn Directly From {{partnerName}}",
         body: "{{partnerName}} breaks complex workflows down into clear rules, honest examples, and practical checklists you can verify yourself without guesswork.",
         ctaLabel: "Reserve Your Free Pass",
+      },
+    },
+    {
+      id: "pro_mentor_practical",
+      niches: ["trading", "coding", "exams", "design", "creator", "general"],
+      content: {
+        role: "Workshop Instructor",
+        badge: "Practical Teaching",
+        title: "Meet {{partnerName}}",
+        body: "No fluff or borrowed scripts — {{partnerName}} walks through every step openly so you understand why each decision works.",
+        ctaLabel: "Join Live Session",
       },
     },
   ],
@@ -260,6 +285,18 @@ export const PRO_CONTENT_POOLS: PoolMap = {
         ],
       },
     },
+    {
+      id: "pro_stats_format",
+      niches: ["trading", "coding", "exams", "design", "creator", "general"],
+      content: {
+        items: [
+          { text: "90 Min", label: "Focused live walkthrough" },
+          { text: "Step-by-Step", label: "Zero rushed slides" },
+          { text: "1 Workbook", label: "Practical review template" },
+          { text: "Free", label: "Pass & live seat included" },
+        ],
+      },
+    },
   ],
   testimonials: [
     {
@@ -269,6 +306,15 @@ export const PRO_CONTENT_POOLS: PoolMap = {
         eyebrow: "PARTICIPANT NOTES",
         title: "Reflections From Past Attendees",
         subtitle: "Shared directly by learners who attended prior workshops with {{partnerName}}.",
+      },
+    },
+    {
+      id: "pro_test_cohort",
+      niches: ["trading", "coding", "exams", "design", "creator", "general"],
+      content: {
+        eyebrow: "LEARNER FEEDBACK",
+        title: "What Previous Attendees Took Away",
+        subtitle: "Unedited comments from learners who joined {{partnerName}}'s earlier sessions.",
       },
     },
   ],
@@ -291,6 +337,24 @@ export const PRO_CONTENT_POOLS: PoolMap = {
         ctaLabel: "Claim My Free Pass",
       },
     },
+    {
+      id: "pro_offer_kit",
+      niches: ["trading", "coding", "exams", "design", "creator", "general"],
+      content: {
+        eyebrow: "SESSION SEAT & NOTES",
+        title: "Attend Live And Leave With Clear Notes",
+        subtitle: "One free pass unlocks the live class link, structured notes, and open Q&A.",
+        priceLabel: "₹0 · Open Access",
+        priceNote: "Register once to receive joining details",
+        items: [
+          "Structured 4-part live walkthrough with {{partnerName}}",
+          "Side-by-side practical breakdowns without fluff",
+          "Pre-session preparation & review template",
+          "Live Q&A before the session closes",
+        ],
+        ctaLabel: "Reserve My Free Seat",
+      },
+    },
   ],
   faq: [
     {
@@ -308,6 +372,21 @@ export const PRO_CONTENT_POOLS: PoolMap = {
         ],
       },
     },
+    {
+      id: "pro_faq_details",
+      niches: ["trading", "coding", "exams", "design", "creator", "general"],
+      content: {
+        eyebrow: "GOOD TO KNOW",
+        title: "Before You Register",
+        subtitle: "Quick facts about schedule, format, and prerequisites.",
+        items: [
+          { q: "How long does the live workshop run?", a: "Plan roughly 90 minutes, including worked examples and the closing live Q&A session." },
+          { q: "Will workbook checklists be shared?", a: "Yes — every registered attendee receives the session notes and checklist after registering." },
+          { q: "Is this pre-recorded or actually live?", a: "It is hosted live by {{partnerName}} so examples and audience questions are addressed in real time." },
+          { q: "Can complete beginners follow along cleanly?", a: "Yes — terminology and step order are introduced cleanly in module one before applied walk-throughs." },
+        ],
+      },
+    },
   ],
   cta: [
     {
@@ -320,6 +399,16 @@ export const PRO_CONTENT_POOLS: PoolMap = {
         button: "Reserve Free Pass",
       },
     },
+    {
+      id: "pro_cta_clarity",
+      niches: ["trading", "coding", "exams", "design", "creator", "general"],
+      content: {
+        eyebrow: "FREE LIVE WALKTHROUGH",
+        title: "Learn The Framework Live With {{partnerName}}",
+        body: "Claim your free seat now to get the session link, prep notes, and live Q&A access.",
+        button: "Claim Free Seat",
+      },
+    },
   ],
   footer: [
     {
@@ -327,6 +416,13 @@ export const PRO_CONTENT_POOLS: PoolMap = {
       niches: ["trading", "coding", "exams", "design", "creator", "general"],
       content: {
         tagline: "Educational workshop hosted by {{partnerName}} · Learn with clarity and structure.",
+      },
+    },
+    {
+      id: "pro_footer_minimal",
+      niches: ["trading", "coding", "exams", "design", "creator", "general"],
+      content: {
+        tagline: "{{brand}} · Live educational walkthroughs & structured practice.",
       },
     },
   ],

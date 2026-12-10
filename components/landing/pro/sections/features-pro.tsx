@@ -49,7 +49,7 @@ export function FeaturesPro1({ content }: FeaturesProps) {
   );
 }
 
-/** SkillMixChart + KeywordCascade breakdown for coding/trading/exams styles. */
+/** SkillMixChart + KeywordCascade breakdown: horizontal 4-column top cards + 6/6 interactive lower studio. */
 export function FeaturesPro2({ content }: FeaturesProps) {
   const words = content.items.flatMap((i) => i.title.split(/\s+/).filter((w) => w.length > 3)).slice(0, 8);
 
@@ -57,19 +57,20 @@ export function FeaturesPro2({ content }: FeaturesProps) {
     <Section id="learn" className="py-16 lg:py-24">
       <Container>
         <SectionHeader eyebrow={content.eyebrow} title={content.title} subtitle={content.subtitle} />
-        <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="lg:col-span-6">
+        <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {content.items.map((item, idx) => (
+            <div key={item.title} className="rounded-[var(--radius-xl,0.75rem)] border border-hairline bg-card p-4">
+              <span className="pro-mono text-[10px] font-bold text-mute">0{idx + 1}</span>
+              <h3 className="rt-h mt-1 text-sm font-bold text-ink">{item.title}</h3>
+              <p className="mt-1 text-xs leading-relaxed text-mute">{item.body}</p>
+            </div>
+          ))}
+        </div>
+        <div className="mt-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-7">
             <SkillMixChart />
           </div>
-          <div className="flex flex-col justify-between gap-4 lg:col-span-6">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {content.items.map((item) => (
-                <div key={item.title} className="rounded-[var(--radius-xl,0.75rem)] border border-hairline bg-card p-4">
-                  <h3 className="rt-h text-sm font-bold text-ink">{item.title}</h3>
-                  <p className="mt-1 text-xs leading-relaxed text-mute">{item.body}</p>
-                </div>
-              ))}
-            </div>
+          <div className="lg:col-span-5">
             <KeywordCascade words={words.length >= 4 ? words : undefined} />
           </div>
         </div>

@@ -46,7 +46,11 @@ export async function regeneratePartnerPage(id: string | Types.ObjectId, options
   await dbConnect();
   const partner = await Partner.findById(id).lean<IPartner | null>();
   if (!partner) return null;
-  const raw = generatePartnerPage(partner, options);
+  const raw = generatePartnerPage(partner, {
+    excludeStyleId: partner.themeConfig?.styleId ?? undefined,
+    excludeLayoutConfig: partner.layoutConfig ?? undefined,
+    ...options,
+  });
   const generated = preserveLockedSections(raw, {
     layoutConfig: partner.layoutConfig,
     lockedSections: partner.lockedSections,

@@ -41,6 +41,10 @@ export interface GenerateOptions {
   styleId?: string;
   /** Mentor niche tag for Stage 1 style affinity & neutral copy selection. */
   niche?: NicheTag;
+  /** Exclude a previously active style ID when shuffling so consecutive shuffles look distinct. */
+  excludeStyleId?: string;
+  /** Exclude previous variant per section when multiple compatible options exist. */
+  excludeLayoutConfig?: Partial<LayoutConfig>;
 }
 
 /** Order of sections on the original landing page (it had no testimonials or offer section). */
@@ -120,11 +124,16 @@ export function randomStats(rng: Rng): StatItem[] {
 export function generateProPartnerPage(partner: GenerateSubject = {}, options: GenerateOptions = {}): PartnerPageConfig {
   const seed = options.seed ?? randomSeed();
   const rng = mulberry32(seed);
-  const niche: NicheTag = options.niche ?? "general";
 
+  // Stage 1: When niche is unspecified (default signup/shuffle), draw across ALL 7 curated styles;
+  // when explicitly shuffling, exclude the partner's previous style so consecutive shuffles look distinctly different.
   const explicitStyle = findStyleSpec(options.styleId);
-  const nicheStyles = PRO_STYLES.filter((s) => s.niches.includes(niche));
-  const style = explicitStyle ?? pick(rng, nicheStyles.length > 0 ? nicheStyles : PRO_STYLES);
+  const basePool = options.niche ? PRO_STYLES.filter((s) => s.niches.includes(options.niche!)) : PRO_STYLES;
+  const effectivePool = basePool.length > 0 ? basePool : PRO_STYLES;
+  const freshPool = options.excludeStyleId ? effectivePool.filter((s) => s.id !== options.excludeStyleId) : effectivePool;
+  const style = explicitStyle ?? pick(rng, freshPool.length > 0 ? freshPool : effectivePool);
+
+  const niche: NicheTag = options.niche ?? pick(rng, style.niches);
 
   const paletteId = pick(rng, style.paletteIds);
   const backdrop = pick(rng, style.allowedBackdrops);
@@ -146,16 +155,30 @@ export function generateProPartnerPage(partner: GenerateSubject = {}, options: G
     motionPreset: style.motionPreset,
   };
 
+  // Stage 2: Draw from BOTH compatible Pro variants (strongly preferred) AND compatible varied structural layouts,
+  // excluding the prior variant per section on explicit shuffle so every section genuinely randomizes cleanly.
   const layoutConfig = Object.fromEntries(SECTION_KEYS.map((k) => [k, variantId(k, 1)])) as LayoutConfig;
+  const CORE_PRO_SECTIONS = new Set<SectionKey>(["hero", "features", "steps", "offer", "testimonials", "cta"]);
+
   for (const section of SECTION_KEYS) {
+    const prevId = options.excludeLayoutConfig?.[section];
     const proCandidates = entriesForSection(section).map((e) => e.id);
     const compatiblePro = compatibleVariantsForSection(section, style, layoutConfig, themeConfig, proCandidates);
-    if (compatiblePro.length > 0) {
-      layoutConfig[section] = pick(rng, compatiblePro);
+    const compatibleLegacy = compatibleVariantsForSection(section, style, layoutConfig, themeConfig, variantIds(section));
+
+    const freshPro = prevId && compatiblePro.length > 1 ? compatiblePro.filter((id) => id !== prevId) : compatiblePro;
+    const freshLegacy = prevId && compatibleLegacy.length > 1 ? compatibleLegacy.filter((id) => id !== prevId) : compatibleLegacy;
+
+    // Showcase Pro sample components prominently (~85% on core sections, ~65% on supporting sections)
+    // while occasionally blending varied structural layouts when compatible.
+    const useProPool = freshPro.length > 0 && (freshLegacy.length === 0 || rng() < (CORE_PRO_SECTIONS.has(section) ? 0.85 : 0.65));
+
+    if (useProPool) {
+      layoutConfig[section] = pick(rng, freshPro);
+    } else if (freshLegacy.length > 0) {
+      layoutConfig[section] = pick(rng, freshLegacy);
     } else {
-      const legacyCandidates = variantIds(section);
-      const compatibleLegacy = compatibleVariantsForSection(section, style, layoutConfig, themeConfig, legacyCandidates);
-      layoutConfig[section] = compatibleLegacy.length > 0 ? pick(rng, compatibleLegacy) : variantId(section, 1);
+      layoutConfig[section] = compatiblePro[0] ?? compatibleLegacy[0] ?? variantId(section, 1);
     }
   }
 

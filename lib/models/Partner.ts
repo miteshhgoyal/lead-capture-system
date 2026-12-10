@@ -3,7 +3,9 @@ import { defineModel } from "./define";
 import type {
   ContentConfig,
   LayoutConfig,
+  PartnerSocialLinks,
   PartnerTestimonial,
+  SectionHistoryMap,
   SectionKey,
   ThemeConfig,
 } from "../page-builder/types";
@@ -87,6 +89,11 @@ export interface IPartner {
   testimonials?: PartnerTestimonial[];
   /** Generated once per partner (see lib/page-builder/generate.ts) and read on every render. */
   layoutConfig?: LayoutConfig | null;
+  originalLayoutConfig?: LayoutConfig | null;
+  sectionHistory?: SectionHistoryMap | null;
+  lockedSections?: SectionKey[];
+  introVideoUrl?: string;
+  socialLinks?: PartnerSocialLinks;
   contentConfig?: ContentConfig | null;
   themeConfig?: ThemeConfig | null;
   sectionOrder?: SectionKey[] | null;
@@ -183,6 +190,20 @@ const partnerSchema = new Schema<IPartner>(
     theme: { type: partnerThemeSchema, default: () => ({}) },
     testimonials: { type: [testimonialSchema], default: [] },
     layoutConfig: { type: Schema.Types.Mixed, default: null },
+    originalLayoutConfig: { type: Schema.Types.Mixed, default: null },
+    sectionHistory: { type: Schema.Types.Mixed, default: null },
+    lockedSections: { type: [String], default: [] },
+    introVideoUrl: { type: String, trim: true },
+    socialLinks: {
+      type: {
+        youtube: { type: String, trim: true },
+        instagram: { type: String, trim: true },
+        twitter: { type: String, trim: true },
+        website: { type: String, trim: true },
+      },
+      default: undefined,
+      _id: false,
+    },
     contentConfig: { type: Schema.Types.Mixed, default: null },
     themeConfig: { type: Schema.Types.Mixed, default: null },
     sectionOrder: { type: Schema.Types.Mixed, default: null },

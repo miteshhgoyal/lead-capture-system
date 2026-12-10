@@ -1,4 +1,7 @@
 import { getLuminance, getReadableTextColor, hexToHsl, hslToHex } from "../theme-utils";
+import { deriveAccessibleTokens } from "./contrast";
+import { getProMotionPreset } from "./motion-presets";
+import { FONT_PAIRINGS } from "./styles";
 import type { AnimationStyle, Backdrop, ButtonStyle, RadiusStyle, Surface, ThemeConfig, TypeStyle } from "./types";
 
 /**
@@ -107,7 +110,49 @@ export function buildThemeVars(primaryColor: string | undefined, theme: ThemeCon
     "--radius-2xl": radii["2xl"],
     "--radius-3xl": radii["3xl"],
   };
-  // Without a partner brand colour the site's own accent is kept.
+
+  // Pro Library pages get contrast-guarded light/dark tokens, font variables, and motion tokens.
+  if (theme.styleId) {
+    const color = primaryColor || "#3b36e0";
+    const light = deriveAccessibleTokens(color, "light", recipe.hueShift, recipe.lightShift);
+    const dark = deriveAccessibleTokens(color, "dark", recipe.hueShift, recipe.lightShift);
+
+    vars["--accent"] = light.accentUi;
+    vars["--accent-2"] = light.accent2;
+    vars["--accent-ink"] = light.accentInk;
+    vars["--accent-text"] = light.accentText;
+
+    vars["--accent-light"] = light.accentUi;
+    vars["--accent-2-light"] = light.accent2;
+    vars["--accent-ink-light"] = light.accentInk;
+    vars["--accent-text-light"] = light.accentText;
+
+    vars["--accent-dark"] = dark.accentUi;
+    vars["--accent-2-dark"] = dark.accent2;
+    vars["--accent-ink-dark"] = dark.accentInk;
+    vars["--accent-text-dark"] = dark.accentText;
+
+    if (recipe.surfaceTint > 0) {
+      vars["--bg-alt"] = `color-mix(in oklab, var(--bg) ${100 - recipe.surfaceTint}%, var(--accent) ${recipe.surfaceTint}%)`;
+    }
+
+    const pairing = theme.fontPairing ? FONT_PAIRINGS[theme.fontPairing] : undefined;
+    if (pairing) {
+      vars["--pro-font-display"] = pairing.displayVar;
+      vars["--pro-font-body"] = pairing.bodyVar;
+      if (pairing.monoVar) vars["--pro-font-mono"] = pairing.monoVar;
+    }
+
+    const motion = getProMotionPreset(theme.motionPreset);
+    if (motion) {
+      vars["--rt-dur"] = `${motion.durationMs}ms`;
+      vars["--rt-dist"] = `${motion.distancePx}px`;
+      vars["--rt-blur"] = `${motion.blurPx}px`;
+    }
+    return vars;
+  }
+
+  // Legacy path: exact original behavior (without a partner brand colour the site's own accent is kept).
   if (primaryColor) {
     vars["--accent"] = primaryColor;
     vars["--accent-2"] = secondaryFor(primaryColor, recipe);

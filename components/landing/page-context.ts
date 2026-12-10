@@ -5,6 +5,7 @@ import type {
   ContentConfig,
   LayoutConfig,
   NavLinkKey,
+  PartnerSocialLinks,
   PartnerTestimonial,
   SectionContentMap,
   SectionKey,
@@ -23,6 +24,8 @@ export interface PartnerView {
   logoUrl?: string;
   theme?: { primaryColor?: string };
   testimonials?: PartnerTestimonial[];
+  introVideoUrl?: string;
+  socialLinks?: PartnerSocialLinks;
 }
 
 /** A saved page: which variant per section, what copy, which theme, in what order. */
@@ -113,6 +116,10 @@ export function resolvePage({
     navLinks,
     preview,
     formMode,
+    ...(plan.themeConfig.styleId ? { styleId: plan.themeConfig.styleId } : {}),
+    ...(plan.themeConfig.headlineTreatment ? { headlineTreatment: plan.themeConfig.headlineTreatment } : {}),
+    ...(isCustomPartner && partner?.introVideoUrl ? { introVideoUrl: partner.introVideoUrl } : {}),
+    ...(isCustomPartner && partner?.socialLinks ? { socialLinks: partner.socialLinks } : {}),
   };
 
   const primary = (isCustomPartner ? partner?.theme?.primaryColor : settings.primaryColor) || undefined;

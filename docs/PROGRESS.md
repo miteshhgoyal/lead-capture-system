@@ -6,11 +6,11 @@
 ## Status
 - [x] **Pre-flight**: Verified clean repo (only `samples.txt` untracked), created feature branch `feat/pro-component-library`, verified baseline tests (`205/205` passing), captured 3 legacy baseline HTML fixtures in `__tests__/fixtures/legacy-baseline/`.
 - [x] **Phase 0 (Audit & Plan)**: Audited codebase (`lib/page-builder/*`, `components/landing/*`, `app/[slug]/page.tsx`, portal & admin, `/api/partner/shuffle`), read all 21 references in `samples.txt`, wrote `docs/component-fit-matrix.md`, `docs/plan.md`, `docs/decisions.md`.
-- [ ] **Phase 1 (Foundation)**: Registry, metadata schema, compatibility checker + tests, shared hooks, style tokens + contrast guard, type pairings, CSS/SVG backdrops, motion presets, `/dev/library`, clean `LeadForm` a11y + `LandingPage` server/client split.
+- [x] **Phase 1 (Foundation)**: Registry, metadata schema, compatibility checker + tests, shared hooks, style tokens + contrast guard, type pairings, CSS/SVG backdrops, motion presets, `/dev/library`, clean `LeadForm` a11y + `LandingPage` server/client split.
 - [ ] **Phase 2 (Components)**: Groups 1–5 (Headlines+BGs, Hero Visuals, Proof/Trust, Learning Widgets, Section Variants) with SSR tests & Playwright screenshots.
 - [ ] **Phase 3 (Generator & Styles)**: Two-stage seeded generator, 10,000-seed property test, `ProLeadForm` + `docs/proposed-leads-change.md`, niche copy pools.
 - [ ] **Phase 4 (Partner & Admin Controls)**: Section-only shuffle/choose APIs + live preview/undo/reset/lock in `MyPageForm` and admin partner drawer, style picker, partner testimonials (max 6), intro-video URL, social links.
 - [ ] **Phase 5 (QA)**: Playwright screenshot matrix (styles × 375/1440 × light/dark × 3 test colors), axe accessibility checks, Lighthouse mobile, bundle report.
 
 ## Exact Next Step
-Run Phase 0 self-check gate (`pnpm test`, `tsc --noEmit`, `pnpm lint`, `pnpm build`), commit Phase 0 artifacts, and start Phase 1 foundation.
+Start Phase 2 Group 1: Headline + Background treatments (`RotatingOutcomeWord`, `ProximityWeightHeadline`, `BlueprintHeadlineFrame`, `RotatingClassSeal`, `EditorialSerifHeadline`), SSR render tests, and Playwright screenshots.

@@ -93,12 +93,34 @@ export type ButtonStyle = "solid" | "gradient" | "outline" | "pill";
 export type TypeStyle = "classic" | "bold" | "light" | "tight" | "airy";
 
 /** The fixed atmosphere behind every section. Absent on pages saved before backdrops existed (= "blobs"). */
-export const BACKDROPS = ["blobs", "aurora", "grid", "dots", "beams", "mesh", "noise"] as const;
+export const LEGACY_BACKDROPS = ["blobs", "aurora", "grid", "dots", "beams", "mesh", "noise"] as const;
+export const PRO_BACKDROPS = ["graph-paper", "ruled-paper", "blueprint", "topographic", "dot-matrix"] as const;
+export const BACKDROPS = [...LEGACY_BACKDROPS, ...PRO_BACKDROPS] as const;
 export type Backdrop = (typeof BACKDROPS)[number];
 
 /** How cards look page-wide. Absent on older pages (= "solid"). */
 export const SURFACES = ["solid", "glass", "glow", "outline"] as const;
 export type Surface = (typeof SURFACES)[number];
+
+export type NicheTag = "trading" | "coding" | "exams" | "design" | "creator" | "general";
+export type MoodTag = "editorial" | "playful" | "technical" | "cinematic" | "minimal" | "warm" | "bold";
+
+export type FontPairingId =
+  | "inter-tight"
+  | "fraunces-jakarta"
+  | "space-mono"
+  | "syne-inter"
+  | "serif-dm"
+  | "bricolage-inter"
+  | "jakarta-jetbrains";
+
+export type ProMotionPresetId =
+  | "editorial-calm"
+  | "crisp-minimal"
+  | "technical-snap"
+  | "cinematic-rise"
+  | "warm-glide"
+  | "spring-snappy";
 
 export interface ThemeConfig {
   paletteId: string;
@@ -108,6 +130,12 @@ export interface ThemeConfig {
   animationStyle: AnimationStyle;
   backdrop?: Backdrop;
   surface?: Surface;
+  /** Optional Pro Library fields (absent on legacy/existing pages). */
+  styleId?: string;
+  fontPairing?: FontPairingId;
+  headlineTreatment?: string;
+  motionPreset?: ProMotionPresetId;
+  niche?: NicheTag;
 }
 
 /* ── Content (one shape per section; every variant of a section shares it) ───── */
@@ -256,3 +284,13 @@ export interface PartnerTestimonial {
   role?: string;
   quote: string;
 }
+
+export interface PartnerSocialLinks {
+  youtube?: string;
+  instagram?: string;
+  twitter?: string;
+  website?: string;
+}
+
+/** Optional per-section history & lock metadata for Partner/Admin section controls. */
+export type SectionHistoryMap = Partial<Record<SectionKey, string[]>>;

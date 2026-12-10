@@ -936,3 +936,147 @@ noscript .fg-draw {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* ── Pro Component Library: tokens, fonts, backdrops, rolling digits ────────── */
+[data-pro-theme="true"] {
+  --accent: var(--accent-light, #3b36e0);
+  --accent-2: var(--accent-2-light, #7a5cff);
+  --accent-ink: var(--accent-ink-light, #ffffff);
+  --accent-text: var(--accent-text-light, var(--accent));
+}
+.dark [data-pro-theme="true"] {
+  --accent: var(--accent-dark, #8b87ff);
+  --accent-2: var(--accent-2-dark, #b49bff);
+  --accent-ink: var(--accent-ink-dark, #0b0b1a);
+  --accent-text: var(--accent-text-dark, var(--accent));
+}
+.pro-font-active [data-pro-theme="true"] {
+  font-family: var(--pro-font-body, var(--font-sans));
+}
+.pro-font-active [data-pro-theme="true"] .rt-h {
+  font-family: var(--pro-font-display, var(--pro-font-body, var(--font-display)));
+}
+.pro-mono {
+  font-family: var(--pro-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+}
+
+/* Graph paper backdrop (fine + major grid + pointer spotlight on desktop) */
+.pro-bd-graph {
+  position: absolute;
+  inset: 0;
+  --gp-minor: color-mix(in oklab, var(--ink) 7%, transparent);
+  --gp-major: color-mix(in oklab, var(--ink) 14%, transparent);
+  background-image:
+    linear-gradient(to right, var(--gp-major) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--gp-major) 1px, transparent 1px),
+    linear-gradient(to right, var(--gp-minor) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--gp-minor) 1px, transparent 1px);
+  background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px;
+  -webkit-mask-image: radial-gradient(85% 75% at 50% 25%, #000, transparent 88%);
+  mask-image: radial-gradient(85% 75% at 50% 25%, #000, transparent 88%);
+}
+.pro-bd-graph-hot {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, color-mix(in oklab, var(--accent) 26%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--accent) 26%, transparent) 1px, transparent 1px);
+  background-size: 24px 24px;
+  -webkit-mask-image: radial-gradient(220px circle at var(--mx, 50%) var(--my, 28%), #000, transparent 72%);
+  mask-image: radial-gradient(220px circle at var(--mx, 50%) var(--my, 28%), #000, transparent 72%);
+}
+
+/* Editorial ruled paper backdrop */
+.pro-bd-ruled {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, transparent 64px, color-mix(in oklab, var(--accent) 18%, transparent) 64px, color-mix(in oklab, var(--accent) 18%, transparent) 65px, transparent 65px),
+    linear-gradient(to bottom, transparent 31px, color-mix(in oklab, var(--ink) 8%, transparent) 31px, color-mix(in oklab, var(--ink) 8%, transparent) 32px);
+  background-size: 100% 100%, 100% 32px;
+  opacity: 0.72;
+  -webkit-mask-image: radial-gradient(88% 80% at 50% 28%, #000, transparent 92%);
+  mask-image: radial-gradient(88% 80% at 50% 28%, #000, transparent 92%);
+}
+
+/* Technical blueprint backdrop */
+.pro-bd-blueprint {
+  position: absolute;
+  inset: 0;
+  --bp-line: color-mix(in oklab, var(--accent) 16%, transparent);
+  --bp-sub: color-mix(in oklab, var(--accent) 7%, transparent);
+  background-image:
+    radial-gradient(circle at 0 0, color-mix(in oklab, var(--accent) 32%, transparent) 1.2px, transparent 1.2px),
+    linear-gradient(to right, var(--bp-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--bp-line) 1px, transparent 1px),
+    linear-gradient(to right, var(--bp-sub) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--bp-sub) 1px, transparent 1px);
+  background-size: 80px 80px, 80px 80px, 80px 80px, 20px 20px, 20px 20px;
+  -webkit-mask-image: radial-gradient(82% 76% at 50% 22%, #000, transparent 88%);
+  mask-image: radial-gradient(82% 76% at 50% 22%, #000, transparent 88%);
+}
+
+/* Topographic contours SVG backdrop */
+.pro-bd-topo {
+  position: absolute;
+  inset: 0;
+  opacity: 0.14;
+  color: var(--ink);
+  -webkit-mask-image: radial-gradient(85% 75% at 50% 30%, #000, transparent 88%);
+  mask-image: radial-gradient(85% 75% at 50% 30%, #000, transparent 88%);
+}
+.dark .pro-bd-topo {
+  opacity: 0.2;
+}
+
+/* Dot matrix backdrop */
+.pro-bd-dotmatrix {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(color-mix(in oklab, var(--ink) 20%, transparent) 1.25px, transparent 1.25px);
+  background-size: 18px 18px;
+  -webkit-mask-image: radial-gradient(80% 72% at 50% 25%, #000, transparent 85%);
+  mask-image: radial-gradient(80% 72% at 50% 25%, #000, transparent 85%);
+}
+.pro-bd-dotmatrix-hot {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(var(--accent) 1.6px, transparent 1.6px);
+  background-size: 18px 18px;
+  -webkit-mask-image: radial-gradient(190px circle at var(--mx, 50%) var(--my, 28%), #000, transparent 70%);
+  mask-image: radial-gradient(190px circle at var(--mx, 50%) var(--my, 28%), #000, transparent 70%);
+}
+
+/* Rolling digit micro-animation */
+.pro-roll-digit[data-dir="up"] {
+  animation: pro-roll-up 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.pro-roll-digit[data-dir="down"] {
+  animation: pro-roll-down 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes pro-roll-up {
+  from { opacity: 0; transform: translateY(0.35em); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes pro-roll-down {
+  from { opacity: 0; transform: translateY(-0.35em); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Rotating seal keyframe */
+.pro-seal-spin {
+  animation: pro-seal-rotate 22s linear infinite;
+}
+.pro-seal-spin:hover {
+  animation-play-state: paused;
+}
+@keyframes pro-seal-rotate {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pro-roll-digit,
+  .pro-seal-spin {
+    animation: none !important;
+  }
+}

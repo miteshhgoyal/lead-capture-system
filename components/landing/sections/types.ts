@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import type { PartnerTestimonial, SectionContentMap, SectionKey } from "@/lib/page-builder/types";
+import type { PartnerSocialLinks, PartnerTestimonial, SectionContentMap, SectionKey } from "@/lib/page-builder/types";
 
 /** Resolved, render-ready data shared by every section (partner fields override pool content). */
 export interface PageContext {
@@ -23,6 +23,11 @@ export interface PageContext {
   preview?: boolean;
   /** Which form the hero shows: the visitor lead form (default) or the partner sign-up form. */
   formMode?: "lead" | "partner";
+  /** Optional Pro Library context fields (omitted on legacy pages). */
+  styleId?: string;
+  headlineTreatment?: string;
+  introVideoUrl?: string;
+  socialLinks?: PartnerSocialLinks;
 }
 
 /** Every variant of a section takes exactly these props so they are interchangeable. */

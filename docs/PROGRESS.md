@@ -8,9 +8,9 @@
 - [x] **Phase 0 (Audit & Plan)**: Audited codebase (`lib/page-builder/*`, `components/landing/*`, `app/[slug]/page.tsx`, portal & admin, `/api/partner/shuffle`), read all 21 references in `samples.txt`, wrote `docs/component-fit-matrix.md`, `docs/plan.md`, `docs/decisions.md`.
 - [x] **Phase 1 (Foundation)**: Registry, metadata schema, compatibility checker + tests, shared hooks, style tokens + contrast guard, type pairings, CSS/SVG backdrops, motion presets, `/dev/library`, clean `LeadForm` a11y + `LandingPage` server/client split.
 - [x] **Phase 2 (Components)**: Groups 1–5 (Headlines+BGs, Hero Visuals, Proof/Trust, Learning Widgets, 23 Section Variants + `ProLeadForm`) with SSR tests & Playwright screenshots (`docs/phase-2-log.md`, `docs/screenshots/phase-2/`).
-- [ ] **Phase 3 (Generator & Styles)**: Two-stage seeded generator, 10,000-seed property test, `ProLeadForm` + `docs/proposed-leads-change.md`, niche copy pools.
+- [x] **Phase 3 (Generator & Styles)**: Two-stage seeded generator (`lib/page-builder/generate.ts`), 10,000-seed property test (`__tests__/pro-generator.test.ts`), `docs/proposed-leads-change.md`, neutral niche copy pools (`lib/page-builder/pro-pools.ts`), `docs/phase-3-log.md`.
 - [ ] **Phase 4 (Partner & Admin Controls)**: Section-only shuffle/choose APIs + live preview/undo/reset/lock in `MyPageForm` and admin partner drawer, style picker, partner testimonials (max 6), intro-video URL, social links.
 - [ ] **Phase 5 (QA)**: Playwright screenshot matrix (styles × 375/1440 × light/dark × 3 test colors), axe accessibility checks, Lighthouse mobile, bundle report.
 
 ## Exact Next Step
-Start Phase 3: niche-tagged neutral education copy pools (`lib/page-builder/pro-pools.ts`), two-stage seeded Pro generator in `lib/page-builder/generate.ts`, `docs/proposed-leads-change.md`, and 10,000-seed property test.
+Start Phase 4: section-only shuffle/choose/undo/reset/lock APIs (`lib/page-builder/section-ops.ts`, partner + admin endpoints), style picker, testimonials (max 6), intro-video URL, social links UI & tests.

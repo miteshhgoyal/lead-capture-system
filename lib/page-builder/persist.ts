@@ -14,6 +14,9 @@ function toUpdate(config: PartnerPageConfig) {
     contentConfig: config.contentConfig,
     themeConfig: config.themeConfig,
     sectionOrder: config.sectionOrder,
+    ...(config.themeConfig?.styleId
+      ? { originalLayoutConfig: config.layoutConfig, sectionHistory: {} }
+      : {}),
   };
 }
 

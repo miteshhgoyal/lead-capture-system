@@ -1,14 +1,22 @@
+import { checkPageCompatibility, compatibleVariantsForSection } from "./compatibility";
+import { isProLibraryEnabled } from "./flags";
+import { PRO_MOTION_PRESETS } from "./motion-presets";
 import { CONTENT_POOLS } from "./pools";
+import { buildProContent } from "./pro-pools";
+import { entriesForSection } from "./pro-registry";
 import { mulberry32, pick, randomSeed, shuffle, type Rng } from "./prng";
+import { findStyleSpec, PRO_STYLES } from "./styles";
 import { BUTTON_STYLES, LEGACY_THEME, PALETTES, RADII, RANDOM_ANIMATION_STYLES, RANDOM_BACKDROPS, RANDOM_SURFACES, TYPE_STYLES } from "./theme";
 import {
   MIDDLE_SECTION_KEYS,
   SECTION_KEYS,
   VARIANT_COUNTS,
   variantId,
+  variantIds,
   type ContentConfig,
   type LayoutConfig,
   type MiddleSectionKey,
+  type NicheTag,
   type PartnerPageConfig,
   type PartnerTestimonial,
   type StatItem,
@@ -19,6 +27,7 @@ import {
 /** The slice of a partner the generator looks at. */
 export interface GenerateSubject {
   testimonials?: PartnerTestimonial[] | null;
+  theme?: { primaryColor?: string | null } | null;
 }
 
 export interface GenerateOptions {
@@ -26,6 +35,12 @@ export interface GenerateOptions {
   seed?: number;
   /** Variant 1 + pool entry 1 everywhere, original section order, no animation: the pre-randomizer page. */
   legacy?: boolean;
+  /** Force the two-stage Pro generator regardless of ENABLE_PRO_LIBRARY env var. */
+  pro?: boolean;
+  /** Lock Stage 1 to a curated Pro style ID. */
+  styleId?: string;
+  /** Mentor niche tag for Stage 1 style affinity & neutral copy selection. */
+  niche?: NicheTag;
 }
 
 /** Order of sections on the original landing page (it had no testimonials or offer section). */
@@ -98,6 +113,71 @@ export function randomStats(rng: Rng): StatItem[] {
 }
 
 /**
+ * Two-stage seeded Pro generator:
+ *   Stage 1: Draw a coherent StyleSpec (moods + palette family + font pairing + backdrop + headline + motion).
+ *   Stage 2: Draw per-section variants constrained by compatibility rules (mood match, single heroic, no conflicts).
+ */
+export function generateProPartnerPage(partner: GenerateSubject = {}, options: GenerateOptions = {}): PartnerPageConfig {
+  const seed = options.seed ?? randomSeed();
+  const rng = mulberry32(seed);
+  const niche: NicheTag = options.niche ?? "general";
+
+  const explicitStyle = findStyleSpec(options.styleId);
+  const nicheStyles = PRO_STYLES.filter((s) => s.niches.includes(niche));
+  const style = explicitStyle ?? pick(rng, nicheStyles.length > 0 ? nicheStyles : PRO_STYLES);
+
+  const paletteId = pick(rng, style.paletteIds);
+  const backdrop = pick(rng, style.allowedBackdrops);
+  const headlineTreatment =
+    style.headlineTreatments.length > 0 ? pick(rng, style.headlineTreatments) : "headline_none";
+  const motionSpec = PRO_MOTION_PRESETS[style.motionPreset];
+
+  const themeConfig: ThemeConfig = {
+    paletteId,
+    radius: style.radius,
+    buttonStyle: style.buttonStyle,
+    typeStyle: style.typeStyle,
+    animationStyle: motionSpec?.baseAnimationStyle ?? "soft-fade",
+    backdrop,
+    surface: style.surface,
+    styleId: style.id,
+    fontPairing: style.fontPairing,
+    headlineTreatment,
+    motionPreset: style.motionPreset,
+  };
+
+  const layoutConfig = Object.fromEntries(SECTION_KEYS.map((k) => [k, variantId(k, 1)])) as LayoutConfig;
+  for (const section of SECTION_KEYS) {
+    const proCandidates = entriesForSection(section).map((e) => e.id);
+    const compatiblePro = compatibleVariantsForSection(section, style, layoutConfig, themeConfig, proCandidates);
+    if (compatiblePro.length > 0) {
+      layoutConfig[section] = pick(rng, compatiblePro);
+    } else {
+      const legacyCandidates = variantIds(section);
+      const compatibleLegacy = compatibleVariantsForSection(section, style, layoutConfig, themeConfig, legacyCandidates);
+      layoutConfig[section] = compatibleLegacy.length > 0 ? pick(rng, compatibleLegacy) : variantId(section, 1);
+    }
+  }
+
+  const primaryColor = partner.theme?.primaryColor ?? undefined;
+  const check = checkPageCompatibility({ layoutConfig, themeConfig, primaryColor });
+  if (!check.ok && themeConfig.headlineTreatment !== "headline_none") {
+    themeConfig.headlineTreatment = "headline_none";
+  }
+
+  const contentConfig = buildProContent(rng, niche);
+  const sectionOrder = pickSectionOrder(rng, (partner.testimonials?.length ?? 0) > 0);
+
+  return {
+    seed,
+    layoutConfig,
+    contentConfig,
+    themeConfig,
+    sectionOrder,
+  };
+}
+
+/**
  * Picks one layout variant and one content set per section, a theme and a section order.
  * Runs ONCE per partner (creation, backfill or an admin "Regenerate page"); the result is saved
  * and every page view only reads it. Same seed in, same page out.
@@ -114,6 +194,10 @@ export function generatePartnerPage(partner: GenerateSubject = {}, options: Gene
       themeConfig: { ...LEGACY_THEME },
       sectionOrder: [...LEGACY_SECTION_ORDER],
     };
+  }
+
+  if (options.pro || isProLibraryEnabled()) {
+    return generateProPartnerPage(partner, { ...options, seed });
   }
 
   const rng = mulberry32(seed);

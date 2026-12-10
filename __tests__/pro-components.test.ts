@@ -19,6 +19,21 @@ import { DisciplineCurveCard } from "../components/landing/pro/widgets/Disciplin
 import { CurvedOutcomeMarquee } from "../components/landing/pro/widgets/CurvedOutcomeMarquee";
 import { KeywordCascade } from "../components/landing/pro/widgets/KeywordCascade";
 import { ScrollRulerProgress } from "../components/landing/pro/widgets/ScrollRulerProgress";
+import { ProLeadForm } from "../components/landing/ProLeadForm";
+import { AnimationProvider } from "../components/landing/motion";
+import { CONTENT_POOLS } from "../lib/page-builder/pools";
+import type { PageContext } from "../components/landing/sections/types";
+import { NavbarPro1, NavbarPro2 } from "../components/landing/pro/sections/navbar-pro";
+import { HeroPro1, HeroPro2, HeroPro3 } from "../components/landing/pro/sections/hero-pro";
+import { FeaturesPro1, FeaturesPro2 } from "../components/landing/pro/sections/features-pro";
+import { StepsPro1, StepsPro2 } from "../components/landing/pro/sections/steps-pro";
+import { MentorPro1, MentorPro2 } from "../components/landing/pro/sections/mentor-pro";
+import { StatsPro1, StatsPro2 } from "../components/landing/pro/sections/stats-pro";
+import { TestimonialsPro1, TestimonialsPro2 } from "../components/landing/pro/sections/testimonials-pro";
+import { OfferPro1, OfferPro2 } from "../components/landing/pro/sections/offer-pro";
+import { FaqPro1, FaqPro2 } from "../components/landing/pro/sections/faq-pro";
+import { CtaPro1, CtaPro2 } from "../components/landing/pro/sections/cta-pro";
+import { FooterPro1, FooterPro2 } from "../components/landing/pro/sections/footer-pro";
 import { isValidIntroVideoUrl, parseIntroVideoUrl } from "../lib/page-builder/video";
 
 const HEADLINE_TREATMENTS = [
@@ -124,4 +139,73 @@ describe("Pro Group 4: learning widgets & ambient SSR", () => {
       assert.ok(!html.includes("undefined"), `leaked undefined in ${html.slice(0, 100)}`);
     }
   });
+});
+
+describe("Pro Group 5: all 23 pro section variants & ProLeadForm SSR", () => {
+  const ctx: PageContext = {
+    brandName: "Test Academy",
+    logoUrl: "",
+    mentorName: "Arjun Mehta",
+    mentorBio: "Mentoring structured price action.",
+    telegramLink: "https://t.me/test",
+    whatsappLink: "",
+    partnerSlug: "arjun",
+    trustLine: "100% Free Live Session",
+    disclaimer: "Educational purposes only.",
+    faqs: [{ q: "Is it free?", a: "Yes, completely free." }],
+    testimonials: [{ name: "Riya Verma", role: "Bengaluru", quote: "Very clear framework." }],
+    navLinks: [{ id: "learn", label: "Curriculum" }],
+    preview: true,
+    styleId: "editorial-journal",
+    headlineTreatment: "headline_editorial",
+    introVideoUrl: "https://youtu.be/dQw4w9WgXcQ",
+    socialLinks: { youtube: "https://youtube.com/@test" },
+  };
+
+  it("renders ProLeadForm cleanly on SSR", () => {
+    const html = renderToString(createElement(ProLeadForm, { partnerSlug: "arjun" }));
+    assert.ok(html.includes("Reserve Your Free Seat"));
+    assert.ok(html.includes("WhatsApp Number"));
+    assert.ok(!html.includes("undefined"));
+  });
+
+  const sections = [
+    ["navbar_pro1", NavbarPro1, CONTENT_POOLS.navbar[0].content],
+    ["navbar_pro2", NavbarPro2, CONTENT_POOLS.navbar[0].content],
+    ["hero_pro1", HeroPro1, CONTENT_POOLS.hero[0].content],
+    ["hero_pro2", HeroPro2, CONTENT_POOLS.hero[0].content],
+    ["hero_pro3", HeroPro3, CONTENT_POOLS.hero[0].content],
+    ["features_pro1", FeaturesPro1, CONTENT_POOLS.features[0].content],
+    ["features_pro2", FeaturesPro2, CONTENT_POOLS.features[0].content],
+    ["steps_pro1", StepsPro1, CONTENT_POOLS.steps[0].content],
+    ["steps_pro2", StepsPro2, CONTENT_POOLS.steps[0].content],
+    ["mentor_pro1", MentorPro1, CONTENT_POOLS.mentor[0].content],
+    ["mentor_pro2", MentorPro2, CONTENT_POOLS.mentor[0].content],
+    ["stats_pro1", StatsPro1, CONTENT_POOLS.stats[0].content],
+    ["stats_pro2", StatsPro2, CONTENT_POOLS.stats[0].content],
+    ["testimonials_pro1", TestimonialsPro1, CONTENT_POOLS.testimonials[0].content],
+    ["testimonials_pro2", TestimonialsPro2, CONTENT_POOLS.testimonials[0].content],
+    ["offer_pro1", OfferPro1, CONTENT_POOLS.offer[0].content],
+    ["offer_pro2", OfferPro2, CONTENT_POOLS.offer[0].content],
+    ["faq_pro1", FaqPro1, CONTENT_POOLS.faq[0].content],
+    ["faq_pro2", FaqPro2, CONTENT_POOLS.faq[0].content],
+    ["cta_pro1", CtaPro1, CONTENT_POOLS.cta[0].content],
+    ["cta_pro2", CtaPro2, CONTENT_POOLS.cta[0].content],
+    ["footer_pro1", FooterPro1, CONTENT_POOLS.footer[0].content],
+    ["footer_pro2", FooterPro2, CONTENT_POOLS.footer[0].content],
+  ] as const;
+
+  for (const [id, Cmp, content] of sections) {
+    it(`renders ${id} cleanly without undefined`, () => {
+      const html = renderToString(
+        createElement(
+          AnimationProvider,
+          { style: "soft-fade" } as Parameters<typeof AnimationProvider>[0],
+          createElement(Cmp as React.ComponentType<{ content: unknown; ctx: PageContext }>, { content, ctx })
+        )
+      );
+      assert.ok(html.length > 60, `${id} rendered too short`);
+      assert.ok(!html.includes("undefined"), `${id} leaked undefined`);
+    });
+  }
 });

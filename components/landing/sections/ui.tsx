@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { SITE_LOGO_LIGHT, SiteLogo } from "@/components/ui/SiteLogo";
 import { PartnerSignupForm } from "@/components/partner/PartnerSignupForm";
 import { LeadForm } from "../LeadForm";
+import { ProLeadForm } from "../ProLeadForm";
 import { AnimatedText } from "../motion/AnimatedText";
 import { Reveal } from "../motion/Reveal";
 import type { PageContext } from "./types";
@@ -134,6 +135,16 @@ export function HeroForm({ ctx }: { ctx: PageContext }) {
     );
   }
   if (ctx.formMode === "partner") return <PartnerSignupForm />;
+  if (ctx.styleId) {
+    return (
+      <ProLeadForm
+        partnerSlug={ctx.partnerSlug}
+        partnerName={ctx.mentorName}
+        telegramLink={ctx.telegramLink}
+        whatsappLink={ctx.whatsappLink}
+      />
+    );
+  }
   return <LeadForm partnerSlug={ctx.partnerSlug} partnerName={ctx.mentorName} telegramLink={ctx.telegramLink} whatsappLink={ctx.whatsappLink} />;
 }
 

@@ -31,7 +31,7 @@ export function ScrollExpandFrame({
 
   const parsed = parseIntroVideoUrl(videoUrl);
   const eased = reduced ? 1 : progress * progress * (3 - 2 * progress);
-  const insetX = Math.max(0, (1 - eased) * 8);
+  const insetX = Math.max(0, (1 - eased) * 5);
   const radius = 24 - eased * 10;
 
   return (
@@ -58,7 +58,7 @@ export function ScrollExpandFrame({
             )}
           </div>
         ) : (
-          <div className="relative flex aspect-[16/9] w-full flex-col justify-between overflow-hidden bg-gradient-to-br from-accent/15 via-card to-accent-2/15 p-5 sm:p-8">
+          <div className="relative flex aspect-[16/9] w-full flex-col justify-between overflow-hidden bg-gradient-to-br from-accent/15 via-card to-accent-2/15 px-[8%] py-6 sm:px-[10%] sm:py-8">
             <div className="flex items-center justify-between gap-2">
               <span className="pro-mono rounded-full border border-hairline bg-card/85 px-3 py-1 text-[11px] font-semibold text-ink">
                 {parsed ? "MENTOR INTRO VIDEO" : "LIVE SESSION PREVIEW"}

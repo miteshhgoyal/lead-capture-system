@@ -23,6 +23,10 @@ import { OutcomeChecklistDeck } from "../pro/widgets/OutcomeChecklistDeck";
 import { DisciplineCurveCard } from "../pro/widgets/DisciplineCurveCard";
 import { CurvedOutcomeMarquee } from "../pro/widgets/CurvedOutcomeMarquee";
 import { KeywordCascade } from "../pro/widgets/KeywordCascade";
+import { RenderSection } from "../registry";
+import { resolvePage, type PagePlan } from "../page-context";
+import { buildContent, LEGACY_SECTION_ORDER } from "@/lib/page-builder/generate";
+import { DEFAULT_SETTINGS } from "@/lib/defaults";
 
 const TEST_COLORS = [
   { label: "Vivid Blue", value: "#004fec" },
@@ -84,6 +88,50 @@ export function ProLibraryPreview({ initialStyleId }: { initialStyleId: string }
   );
 
   const themeVars = useMemo(() => buildThemeVars(color, themeConfig), [color, themeConfig]);
+
+  const proPreviewResolved = useMemo(() => {
+    const plan: PagePlan = {
+      layoutConfig: {
+        navbar: "navbar_pro1",
+        hero: "hero_pro1",
+        features: "features_pro1",
+        steps: "steps_pro1",
+        mentor: "mentor_pro1",
+        stats: "stats_pro1",
+        testimonials: "testimonials_pro1",
+        offer: "offer_pro1",
+        faq: "faq_pro1",
+        cta: "cta_pro1",
+        footer: "footer_pro1",
+      },
+      contentConfig: {
+        ...buildContent(() => 0),
+        stats: {
+          id: "pro-preview-stats",
+          items: [
+            { text: "4", label: "Core Modules" },
+            { text: "2 hrs", label: "Live Walkthrough" },
+            { text: "1:1", label: "Framework Workbook" },
+            { text: "100%", label: "Beginner Accessible" },
+          ],
+        },
+      },
+      themeConfig,
+      sectionOrder: [...LEGACY_SECTION_ORDER, "testimonials", "offer"],
+    };
+    return resolvePage({
+      partner: {
+        name: "Arjun Mehta",
+        slug: "arjun",
+        theme: { primaryColor: color },
+        testimonials: [{ name: "Riya Verma", role: "Bengaluru", quote: "Clear framework with zero noise." }],
+      },
+      settings: DEFAULT_SETTINGS,
+      isCustomPartner: true,
+      plan,
+      preview: false,
+    });
+  }, [color, themeConfig]);
 
   const toggleExtra = (id: string) =>
     setExtraIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -185,6 +233,7 @@ export function ProLibraryPreview({ initialStyleId }: { initialStyleId: string }
           <div className="flex items-center gap-1.5">
             <button
               type="button"
+              data-testid="theme-toggle"
               onClick={() => setMode((m) => (m === "light" ? "dark" : "light"))}
               className="rounded-lg border border-hairline bg-bg px-3 py-1.5 text-xs font-semibold text-ink"
             >
@@ -192,6 +241,7 @@ export function ProLibraryPreview({ initialStyleId }: { initialStyleId: string }
             </button>
             <button
               type="button"
+              data-testid="viewport-toggle"
               onClick={() => setViewport((v) => (v === "1440" ? "375" : "1440"))}
               className="rounded-lg border border-hairline bg-bg px-3 py-1.5 text-xs font-semibold text-ink"
             >
@@ -325,6 +375,36 @@ export function ProLibraryPreview({ initialStyleId }: { initialStyleId: string }
             <div className="space-y-4">
               <KeywordCascade />
               <CurvedOutcomeMarquee />
+            </div>
+          </div>
+        </section>
+
+        {/* Group 5: Full Pro Section Variants Preview */}
+        <section className="space-y-4">
+          <h2 className="text-base font-bold">Pro Section Variants Preview (Group 5)</h2>
+          <div
+            data-pro-theme="true"
+            data-btn={style.buttonStyle}
+            data-type={style.typeStyle}
+            data-surface={style.surface}
+            style={{
+              ...(themeVars as CSSProperties),
+              width: viewport === "375" ? "375px" : "100%",
+              maxWidth: "1440px",
+            }}
+            className="relative mx-auto overflow-hidden rounded-3xl border border-hairline bg-bg"
+          >
+            <PageBackdrop kind={activeBackdrop} fixed={false} />
+            <div className="relative z-10">
+              {proPreviewResolved.order.map((sec) => (
+                <RenderSection
+                  key={sec}
+                  name={sec}
+                  variantId={`${sec}_pro1`}
+                  content={proPreviewResolved.content[sec]}
+                  ctx={proPreviewResolved.ctx}
+                />
+              ))}
             </div>
           </div>
         </section>

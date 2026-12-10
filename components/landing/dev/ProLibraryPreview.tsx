@@ -7,6 +7,7 @@ import { findStyleSpec, PRO_STYLES } from "@/lib/page-builder/styles";
 import { buildThemeVars, LEGACY_THEME } from "@/lib/page-builder/theme";
 import { SECTION_KEYS, type Backdrop, type LayoutConfig, type ThemeConfig } from "@/lib/page-builder/types";
 import { PageBackdrop } from "../fx/PageBackdrop";
+import { HeroHeadline } from "../pro/headlines/HeroHeadline";
 
 const TEST_COLORS = [
   { label: "Vivid Blue", value: "#004fec" },
@@ -227,13 +228,15 @@ export function ProLibraryPreview({ initialStyleId }: { initialStyleId: string }
             className="relative mx-auto min-h-[340px] overflow-hidden rounded-3xl border border-hairline bg-bg p-6 transition-all sm:p-10"
           >
             <PageBackdrop kind={activeBackdrop} fixed={false} />
-            <div className="relative z-10 max-w-2xl space-y-4">
+            <div className="relative z-10 max-w-3xl space-y-4">
               <span className="inline-block rounded-full border border-hairline bg-card/80 px-3 py-1 text-xs font-semibold" style={{ color: "var(--accent-text)" }}>
                 {style.name} · {activeBackdrop}
               </span>
-              <h2 className="rt-h text-3xl font-bold tracking-tight text-ink sm:text-5xl">
-                Learn Structured Market Execution Live
-              </h2>
+              <HeroHeadline
+                treatment={activeHeadline}
+                headline="Learn Structured Market Execution Live"
+                eyebrow={style.name}
+              />
               <p className="text-sm text-mute sm:text-base">{style.summary}</p>
               <div className="flex flex-wrap gap-3 pt-2">
                 <button type="button" className="rt-btn min-h-[44px] px-5 py-2.5 text-sm">

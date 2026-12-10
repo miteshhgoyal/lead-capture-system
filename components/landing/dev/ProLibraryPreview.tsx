@@ -8,6 +8,11 @@ import { buildThemeVars, LEGACY_THEME } from "@/lib/page-builder/theme";
 import { SECTION_KEYS, type Backdrop, type LayoutConfig, type ThemeConfig } from "@/lib/page-builder/types";
 import { PageBackdrop } from "../fx/PageBackdrop";
 import { HeroHeadline } from "../pro/headlines/HeroHeadline";
+import { ModuleCardDeck } from "../pro/visuals/ModuleCardDeck";
+import { OrbitCardRing } from "../pro/visuals/OrbitCardRing";
+import { ScrollExpandFrame } from "../pro/visuals/ScrollExpandFrame";
+import { WorkshopTicketPass } from "../pro/visuals/WorkshopTicketPass";
+import { AsciiMonogramAccent } from "../pro/visuals/AsciiMonogramAccent";
 
 const TEST_COLORS = [
   { label: "Vivid Blue", value: "#004fec" },
@@ -249,6 +254,29 @@ export function ProLibraryPreview({ initialStyleId }: { initialStyleId: string }
             </div>
           </div>
         </div>
+
+        {/* Group 2: Hero Visuals Showcase */}
+        <section className="space-y-4">
+          <h2 className="text-base font-bold">Hero Visuals (Group 2)</h2>
+          <div
+            data-pro-theme="true"
+            data-surface={style.surface}
+            style={themeVars as CSSProperties}
+            className="grid grid-cols-1 gap-6 rounded-3xl border border-hairline bg-bg p-6 lg:grid-cols-2"
+          >
+            <ModuleCardDeck />
+            <div className="space-y-4">
+              <WorkshopTicketPass brandName="Sample Academy" mentorName="Arjun Mehta" />
+              <AsciiMonogramAccent label="OSA" />
+            </div>
+            <div className="lg:col-span-2">
+              <OrbitCardRing />
+            </div>
+            <div className="lg:col-span-2">
+              <ScrollExpandFrame title="How Live Chart Reviews Work" subtitle="Scroll-linked frame expansion with static mobile fallback" mentorName="Arjun Mehta" />
+            </div>
+          </div>
+        </section>
 
         {/* Registry Inventory + Interactive Conflict Tester */}
         <div className="space-y-6">

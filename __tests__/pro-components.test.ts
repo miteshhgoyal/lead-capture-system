@@ -8,6 +8,9 @@ import { OrbitCardRing } from "../components/landing/pro/visuals/OrbitCardRing";
 import { ScrollExpandFrame } from "../components/landing/pro/visuals/ScrollExpandFrame";
 import { WorkshopTicketPass } from "../components/landing/pro/visuals/WorkshopTicketPass";
 import { AsciiMonogramAccent } from "../components/landing/pro/visuals/AsciiMonogramAccent";
+import { TestimonialReactions } from "../components/landing/pro/proof/TestimonialReactions";
+import { HelpfulToggle } from "../components/landing/pro/proof/HelpfulToggle";
+import { DeliverablesStack } from "../components/landing/pro/proof/DeliverablesStack";
 import { isValidIntroVideoUrl, parseIntroVideoUrl } from "../lib/page-builder/video";
 
 const HEADLINE_TREATMENTS = [
@@ -74,5 +77,23 @@ describe("Pro Group 2: hero visuals SSR & video URL validation", () => {
     assert.equal(isValidIntroVideoUrl("https://evil.example.com/payload.mp4"), false);
     assert.equal(isValidIntroVideoUrl("javascript:alert(1)"), false);
     assert.equal(isValidIntroVideoUrl(""), true);
+  });
+});
+
+describe("Pro Group 3: proof and trust widgets SSR (zero fake counts)", () => {
+  it("renders TestimonialReactions, HelpfulToggle, DeliverablesStack without invented numbers", () => {
+    const rxn = renderToString(createElement(TestimonialReactions));
+    assert.ok(rxn.includes("React"));
+    const rxnText = rxn.replace(/<[^>]+>/g, "");
+    assert.ok(!/\d+/.test(rxnText), "TestimonialReactions must not render fake counts");
+
+    const helpful = renderToString(createElement(HelpfulToggle));
+    assert.ok(helpful.includes("Helpful"));
+    assert.ok(!/\b1,?300\b/.test(helpful), "HelpfulToggle must not show fake counts");
+
+    const stack = renderToString(createElement(DeliverablesStack));
+    assert.ok(stack.includes("INCLUDED FREE"));
+    assert.ok(stack.includes("Live Masterclass Seat"));
+    assert.ok(!stack.includes("undefined"));
   });
 });

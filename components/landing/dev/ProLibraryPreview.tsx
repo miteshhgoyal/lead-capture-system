@@ -13,6 +13,9 @@ import { OrbitCardRing } from "../pro/visuals/OrbitCardRing";
 import { ScrollExpandFrame } from "../pro/visuals/ScrollExpandFrame";
 import { WorkshopTicketPass } from "../pro/visuals/WorkshopTicketPass";
 import { AsciiMonogramAccent } from "../pro/visuals/AsciiMonogramAccent";
+import { TestimonialReactions } from "../pro/proof/TestimonialReactions";
+import { HelpfulToggle } from "../pro/proof/HelpfulToggle";
+import { DeliverablesStack } from "../pro/proof/DeliverablesStack";
 
 const TEST_COLORS = [
   { label: "Vivid Blue", value: "#004fec" },
@@ -275,6 +278,26 @@ export function ProLibraryPreview({ initialStyleId }: { initialStyleId: string }
             <div className="lg:col-span-2">
               <ScrollExpandFrame title="How Live Chart Reviews Work" subtitle="Scroll-linked frame expansion with static mobile fallback" mentorName="Arjun Mehta" />
             </div>
+          </div>
+        </section>
+
+        {/* Group 3: Proof & Trust */}
+        <section className="space-y-4">
+          <h2 className="text-base font-bold">Proof &amp; Trust (Group 3)</h2>
+          <div
+            data-pro-theme="true"
+            data-surface={style.surface}
+            style={themeVars as CSSProperties}
+            className="grid grid-cols-1 gap-6 rounded-3xl border border-hairline bg-bg p-6 md:grid-cols-2"
+          >
+            <div className="space-y-4 rounded-2xl border border-hairline bg-card p-5">
+              <p className="text-sm text-ink">&ldquo;Clear framework with zero noise. Every concept was backed by live chart examples.&rdquo;</p>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <TestimonialReactions />
+                <HelpfulToggle />
+              </div>
+            </div>
+            <DeliverablesStack />
           </div>
         </section>
 

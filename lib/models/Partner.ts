@@ -1,9 +1,15 @@
 import { Schema, type Model, type Types } from "mongoose";
 import { defineModel } from "./define";
 import type {
+  Archetype,
+  ArtDirectionSpec,
+  Brief,
+  ComponentVariantMap,
   ContentConfig,
   LayoutConfig,
+  PartnerSocialLinks,
   PartnerTestimonial,
+  SectionHistoryMap,
   SectionKey,
   ThemeConfig,
 } from "../page-builder/types";
@@ -87,10 +93,20 @@ export interface IPartner {
   testimonials?: PartnerTestimonial[];
   /** Generated once per partner (see lib/page-builder/generate.ts) and read on every render. */
   layoutConfig?: LayoutConfig | null;
+  originalLayoutConfig?: LayoutConfig | null;
+  sectionHistory?: SectionHistoryMap | null;
+  lockedSections?: SectionKey[];
+  introVideoUrl?: string;
+  socialLinks?: PartnerSocialLinks;
   contentConfig?: ContentConfig | null;
   themeConfig?: ThemeConfig | null;
   sectionOrder?: SectionKey[] | null;
   seed?: number | null;
+  archetype?: Archetype | null;
+  brief?: Partial<Brief> | null;
+  templateId?: string | null;
+  artDirection?: ArtDirectionSpec | null;
+  variantConfig?: ComponentVariantMap | null;
   createdBy?: string;
   /** Partner portal login id (lowercase). Absent for partners that have no portal access yet. */
   /** Business share (0-100) of the revenue from this partner's leads. Admin-only: no partner-facing route writes it. */
@@ -183,10 +199,29 @@ const partnerSchema = new Schema<IPartner>(
     theme: { type: partnerThemeSchema, default: () => ({}) },
     testimonials: { type: [testimonialSchema], default: [] },
     layoutConfig: { type: Schema.Types.Mixed, default: null },
+    originalLayoutConfig: { type: Schema.Types.Mixed, default: null },
+    sectionHistory: { type: Schema.Types.Mixed, default: null },
+    lockedSections: { type: [String], default: [] },
+    introVideoUrl: { type: String, trim: true },
+    socialLinks: {
+      type: {
+        youtube: { type: String, trim: true },
+        instagram: { type: String, trim: true },
+        twitter: { type: String, trim: true },
+        website: { type: String, trim: true },
+      },
+      default: undefined,
+      _id: false,
+    },
     contentConfig: { type: Schema.Types.Mixed, default: null },
     themeConfig: { type: Schema.Types.Mixed, default: null },
     sectionOrder: { type: Schema.Types.Mixed, default: null },
     seed: { type: Number, default: null },
+    archetype: { type: String, trim: true, default: null },
+    brief: { type: Schema.Types.Mixed, default: null },
+    templateId: { type: String, trim: true, default: null },
+    artDirection: { type: Schema.Types.Mixed, default: null },
+    variantConfig: { type: Schema.Types.Mixed, default: null },
     createdBy: { type: String, trim: true },
     sharePercent: { type: Number, default: 0, min: 0, max: 100 },
     loginId: { type: String, lowercase: true, trim: true },

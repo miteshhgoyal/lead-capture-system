@@ -128,6 +128,141 @@ export function Mesh({ className = "", fade = "b" }: FxProps) {
   );
 }
 
+/** Graph paper / CursorGrid with configurable gridStyle, highlight, falloff, and ambient wave. */
+export function GraphPaper({
+  className = "",
+  fade = "b",
+  interactive = true,
+  gridStyle = "lines",
+  highlight = "area",
+  falloff = "smooth",
+  ambient = false,
+}: FxProps & {
+  interactive?: boolean;
+  gridStyle?: "lines" | "dashed" | "dots" | "crosses";
+  highlight?: "area" | "cell";
+  falloff?: "linear" | "smooth" | "sharp";
+  ambient?: boolean;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const reduced = usePrefersReducedMotion();
+  useEffect(() => {
+    const el = ref.current;
+    const host = el?.parentElement;
+    if (!el || !host || !interactive || reduced) return;
+    if (!window.matchMedia?.("(pointer: fine)")?.matches) return;
+    const move = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      const r = host.getBoundingClientRect();
+      const rawX = e.clientX - r.left;
+      const rawY = e.clientY - r.top;
+      const x = highlight === "cell" ? Math.floor(rawX / 24) * 24 + 12 : rawX;
+      const y = highlight === "cell" ? Math.floor(rawY / 24) * 24 + 12 : rawY;
+      el.style.setProperty("--mx", `${x}px`);
+      el.style.setProperty("--my", `${y}px`);
+    };
+    host.addEventListener("pointermove", move, { passive: true });
+    return () => host.removeEventListener("pointermove", move);
+  }, [interactive, reduced, highlight]);
+  const radius = falloff === "sharp" ? "140px" : falloff === "linear" ? "260px" : "220px";
+  return (
+    <FxLayer fade={fade} className={className}>
+      <div ref={ref} className="absolute inset-0">
+        <div
+          className={`pro-bd-graph ${ambient && !reduced ? "animate-pulse" : ""}`}
+          data-grid-style={gridStyle}
+        />
+        {interactive && !reduced ? (
+          <div
+            className="pro-bd-graph-hot hidden md:block"
+            style={{
+              WebkitMaskImage: `radial-gradient(${radius} circle at var(--mx, 50%) var(--my, 28%), #000, transparent 72%)`,
+              maskImage: `radial-gradient(${radius} circle at var(--mx, 50%) var(--my, 28%), #000, transparent 72%)`,
+            }}
+          />
+        ) : null}
+      </div>
+    </FxLayer>
+  );
+}
+
+/** Directional architectural light beams rendered in CSS without heavy shader bundles. */
+export function Beams({ className = "", fade = "b" }: FxProps) {
+  return (
+    <FxLayer fade={fade} className={className}>
+      <div className="pro-bd-beams" />
+    </FxLayer>
+  );
+}
+
+/** Warm editorial ruled notebook paper with subtle margin rule. */
+export function RuledPaper({ className = "", fade = "b" }: FxProps) {
+  return (
+    <FxLayer fade={fade} className={className}>
+      <div className="pro-bd-ruled" />
+    </FxLayer>
+  );
+}
+
+/** Technical blueprint crosshairs and subgrid. */
+export function BlueprintGrid({ className = "", fade = "b" }: FxProps) {
+  return (
+    <FxLayer fade={fade} className={className}>
+      <div className="pro-bd-blueprint" />
+    </FxLayer>
+  );
+}
+
+/** Layered SVG topographic contour curves. */
+export function Topographic({ className = "", fade = "b" }: FxProps) {
+  return (
+    <FxLayer fade={fade} className={className}>
+      <svg className="pro-bd-topo size-full" viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid slice">
+        <g fill="none" stroke="currentColor" strokeWidth="1.2">
+          <path d="M-80 180 C 160 80, 420 260, 680 140 S 1060 60, 1280 210" />
+          <path d="M-80 240 C 180 140, 430 320, 690 195 S 1040 120, 1280 270" />
+          <path d="M-80 310 C 200 205, 440 385, 700 260 S 1030 190, 1280 340" />
+          <path d="M-80 385 C 210 275, 455 450, 710 330 S 1015 265, 1280 415" />
+          <path d="M-80 465 C 220 355, 470 520, 725 405 S 1005 345, 1280 495" />
+          <path d="M-80 545 C 240 440, 485 590, 740 485 S 995 430, 1280 575" />
+          <ellipse cx="320" cy="240" rx="180" ry="78" />
+          <ellipse cx="320" cy="240" rx="110" ry="44" />
+          <ellipse cx="890" cy="430" rx="210" ry="92" />
+          <ellipse cx="890" cy="430" rx="125" ry="52" />
+        </g>
+      </svg>
+    </FxLayer>
+  );
+}
+
+/** Crisp dot matrix with desktop-only pointer accent reveal. */
+export function DotMatrix({ className = "", fade = "b", interactive = true }: FxProps & { interactive?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const reduced = usePrefersReducedMotion();
+  useEffect(() => {
+    const el = ref.current;
+    const host = el?.parentElement;
+    if (!el || !host || !interactive || reduced) return;
+    if (!window.matchMedia?.("(pointer: fine)")?.matches) return;
+    const move = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      const r = host.getBoundingClientRect();
+      el.style.setProperty("--mx", `${e.clientX - r.left}px`);
+      el.style.setProperty("--my", `${e.clientY - r.top}px`);
+    };
+    host.addEventListener("pointermove", move, { passive: true });
+    return () => host.removeEventListener("pointermove", move);
+  }, [interactive, reduced]);
+  return (
+    <FxLayer fade={fade} className={className}>
+      <div ref={ref} className="absolute inset-0">
+        <div className="pro-bd-dotmatrix" />
+        {interactive && !reduced ? <div className="pro-bd-dotmatrix-hot hidden md:block" /> : null}
+      </div>
+    </FxLayer>
+  );
+}
+
 interface Particle {
   x: number;
   y: number;

@@ -1,21 +1,31 @@
-# Decisions
+# Architecture Decisions (Pro Component Library)
 
-1. Ranking is always by profit % (spec). The competition `rankBy` / `displayMode` settings are kept in the DB but ignored; the Schedule tab shows a note instead of the two selects.
-2. `calculateProfitRanks` keeps its first three arguments (existing callers/tests); the 4th argument is now `{ windowStart }` instead of `rankBy`.
-3. The starting deposit and raw values (net profit, deposit) are never put on public rows; they live in `internalsByLogin` (sync maintenance + CSV only).
-4. Starting deposit is frozen by the sync (after a completed run) for accounts whose live-derived value is > 0; a stored value only counts when `startingDepositWindowStart` equals the current window start.
-5. Rank movement: the sync writes `previousRank` / `currentRank` only when the rank changes; the board shows `previousRank - rank`. If the live rank differs from the stored rank (e.g. an admin hid an account), the stored rank is treated as the previous one.
-6. Dummy display layer: merged with the same %-first order; the rank-1 dummy is also lifted on the % metric so the "rank 1 is a display entry" rule still holds.
-7. `updatedAt` is kept for old consumers but now equals `lastSyncedAt` or "" (never "now").
-8. Total Trades counter on the page also counts closing deals only, so it matches the per-trader counts.
-9. Default Open account link: `openAccount.defaultUrl` (https only). If empty, the legacy Competition -> Buttons URL is used as a fallback so existing sites keep working; the admin warning still shows.
-10. Open account always opens in a new tab with `rel="noopener noreferrer"`; the old "open in new tab" switch was removed from Competition -> Buttons. Without any URL the button renders disabled (never hidden). The mobile sticky bar no longer hides it for signed-in users.
-11. Referral resolution happens once per page load (shared store) and is reused by every Open account button. An invalid URL `?ref=` falls back to the stored code, then the default.
-12. Click counting: `POST /api/open-account/click` is sent (keepalive fetch) only when the button resolved through an active referral code.
-13. Toggle route: `POST /api/admin/referrals/[id]/toggle`; update / delete on `PATCH` / `DELETE /api/admin/referrals/[id]`; default on `GET/PUT /api/admin/referrals/default`.
-14. Info line: the API returns the raw text with `{min_deposit}`; the client renders it. When the admin disables it, the line under the leaderboard title is hidden and the standings note box shows the fixed fallback text.
-15. The `PhaseStatus` badge in the hero shows the competition phase (not data freshness) and keeps its own dot; every data-freshness dot (top 3, overview pill, leaderboard) uses `useBoardFreshness`.
-16. Equity chart: new `fogm_equity_history` collection (one point per run, newest 500) instead of reviving the 90-day per-account snapshots.
-17. Admin nav: `isCurrent` now matches whole path segments so `/admin/leaderboard-settings` does not also highlight "FOGM Users".
-18. Files that only had CRLF line-ending changes in the working tree were rewritten with LF (as in HEAD) where they were edited.
-19. Stored FAQ / steps copy in the database (if an admin saved it before) is not rewritten; only the defaults now say "profit percentage".
+1. **Zero external animation/physics/WebGL libraries (`framer-motion`, `gsap`, `ogl`, `matter-js`)**
+   - *Question*: Should we install `motion`/`gsap`/`ogl`/`matter-js` to match the raw `samples.txt` imports?
+   - *Choice*: No. Re-implement all kept mechanics using CSS, SVG, lightweight hand-written hooks (`useParkedSpring`, `usePointerDrag`, `useScrollProgress`), and raw WebGL2 for the single optional desktop-only `AsciiMonogramAccent`.
+   - *Why*: Keeps client JS well under the 60 KB gzip target and avoids shipping unused physics/animation runtimes on mobile in-app browsers.
+   - *How to change*: Any single heavy component can opt into an external dependency later via a lazy `next/dynamic` import without touching the registry interface.
+
+2. **Feature flag `ENABLE_PRO_LIBRARY` (default off)**
+   - *Question*: How should `ENABLE_PRO_LIBRARY` behave in server vs client code?
+   - *Choice*: Read `process.env.ENABLE_PRO_LIBRARY === "true"` in a small helper `isProLibraryEnabled()` in `lib/page-builder/flags.ts` (and pass as a boolean prop from Server Components where client UI needs to toggle portal controls).
+   - *Why*: Keeps env gating server-authoritative and prevents accidental activation when unset.
+   - *How to change*: Flip `ENABLE_PRO_LIBRARY=true` in `.env` or change the default in `lib/page-builder/flags.ts`.
+
+3. **Legacy baseline & `LeadForm` a11y split**
+   - *Question*: Should `LeadForm` a11y fixes (`htmlFor`/`id`) alter legacy baseline HTML?
+   - *Choice*: Keep `LandingPage` server/client split preserving exact DOM/classes for existing configs (`preview: true` baseline matches byte-for-byte), and apply clean `htmlFor`/`id`/`aria-describedby` a11y fixes on `LeadForm.tsx` (from `backup/phase0-and-expansion`) without changing form behavior or `/api/leads`.
+   - *Why*: Satisfies both Hard Rule 1 (pixel-identical legacy pages) and Phase 1's explicit instruction to re-apply clean `LeadForm` a11y fixes.
+   - *How to change*: Revert `LeadForm.tsx` diff if strict attribute-level equality on the form DOM itself were ever required.
+
+4. **Progressive 2-step `ProLeadForm` against unmodified `/api/leads`**
+   - *Question*: How to support a cleaner lead form (Name + Phone first, optional email / step-1 creation) when Hard Rule 10 forbids changing `/api/leads` or the `Lead` model?
+   - *Choice*: Build `ProLeadForm` with a fast 2-step progressive UI (Step 1: Name + WhatsApp phone; Step 2: Email, Capital, Age, Profession, Country) that submits the complete payload to existing `POST /api/leads`. Document the optional-email / step-1 persistence API change as a proposed diff in `docs/proposed-leads-change.md`.
+   - *Why*: Honors Hard Rule 10 strictly while giving pro pages a lower-friction step-1 UX.
+   - *How to change*: Apply the diff in `docs/proposed-leads-change.md` once approved.
+
+5. **Additive `pro_*` variant IDs instead of mutating `1..12`**
+   - *Question*: How to name new pro section variants without breaking `VARIANT_COUNTS` or existing tests?
+   - *Choice*: Keep `VARIANT_COUNTS` (`1..9` / `1..12`) untouched for legacy generation; register pro section variants with `pro_*` IDs (e.g. `hero_pro1`, `features_pro1`) in `PRO_SECTION_VARIANTS` and the unified `SECTION_VARIANTS` lookup.
+   - *Why*: Guarantees existing `page-builder.test.ts` assertions and saved partner pages never shift or collide.
+   - *How to change*: Merge or remap IDs via a migration script if ever retired.

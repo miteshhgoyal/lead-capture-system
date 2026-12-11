@@ -1,6 +1,14 @@
 import { Schema, type Model } from "mongoose";
 import { defineModel } from "./define";
-import type { ContentConfig, LayoutConfig, SectionKey, ThemeConfig } from "../page-builder/types";
+import type {
+  Archetype,
+  ArtDirectionSpec,
+  ComponentVariantMap,
+  ContentConfig,
+  LayoutConfig,
+  SectionKey,
+  ThemeConfig,
+} from "../page-builder/types";
 
 export interface ISiteSettings {
   key: "main";
@@ -22,6 +30,10 @@ export interface ISiteSettings {
   themeConfig?: ThemeConfig | null;
   sectionOrder?: SectionKey[] | null;
   seed?: number | null;
+  archetype?: Archetype | null;
+  templateId?: string | null;
+  artDirection?: ArtDirectionSpec | null;
+  variantConfig?: ComponentVariantMap | null;
   faqs: { q: string; a: string }[];
   disclaimer: string;
   /** Sign-up link partners are sent to by the "Open Bynix Club account" onboarding step. */
@@ -86,6 +98,10 @@ const siteSettingsSchema = new Schema<ISiteSettings>(
     themeConfig: { type: Schema.Types.Mixed, default: null },
     sectionOrder: { type: Schema.Types.Mixed, default: null },
     seed: { type: Number, default: null },
+    archetype: { type: String, trim: true, default: null },
+    templateId: { type: String, trim: true, default: null },
+    artDirection: { type: Schema.Types.Mixed, default: null },
+    variantConfig: { type: Schema.Types.Mixed, default: null },
     faqs: {
       type: [
         {

@@ -1,15 +1,21 @@
 "use client";
 
 import type { ReactNode } from "react";
+import dynamic from "next/dynamic";
 import { SITE_LOGO_LIGHT, SiteLogo } from "@/components/ui/SiteLogo";
-import { PartnerSignupForm } from "@/components/partner/PartnerSignupForm";
 import { LeadForm } from "../LeadForm";
+import { ProLeadForm } from "../ProLeadForm";
 import { AnimatedText } from "../motion/AnimatedText";
 import { Reveal } from "../motion/Reveal";
 import type { PageContext } from "./types";
 
+const PartnerSignupForm = dynamic(() =>
+  import("@/components/partner/PartnerSignupForm").then((m) => m.PartnerSignupForm)
+);
+
 export function scrollToForm() {
-  document.getElementById("lead-form")?.scrollIntoView({ behavior: "smooth" });
+  const el = document.getElementById("lead-form") ?? document.getElementById("offer");
+  el?.scrollIntoView({ behavior: "smooth" });
 }
 
 export function Container({ children, className = "", size = "xl" }: { children: ReactNode; className?: string; size?: "xl" | "lg" | "md" }) {
@@ -125,16 +131,44 @@ export function BrandLogo({ ctx, className = "h-9" }: { ctx: Pick<PageContext, "
 }
 
 /** The lead form. In the dev preview a static stand-in is shown so no lead can be created. */
+/** The lead form. In the dev preview a static stand-in is shown so nothing can be submitted. */
 export function HeroForm({ ctx }: { ctx: PageContext }) {
   if (ctx.preview) {
     return (
       <div id="lead-form" data-solid className="scroll-mt-24 rounded-3xl border border-dashed border-hairline-strong bg-card p-8 text-center text-sm text-mute">
-        Lead form (disabled in preview)
+        {ctx.archetype && ctx.archetype !== "webinar" ? "Action panel (disabled in preview)" : "Lead form (disabled in preview)"}
       </div>
     );
   }
   if (ctx.formMode === "partner") return <PartnerSignupForm />;
-  return <LeadForm partnerSlug={ctx.partnerSlug} partnerName={ctx.mentorName} telegramLink={ctx.telegramLink} whatsappLink={ctx.whatsappLink} />;
+  if (ctx.styleId) {
+    return (
+      <ProLeadForm
+        partnerSlug={ctx.partnerSlug}
+        partnerName={ctx.mentorName}
+        telegramLink={ctx.telegramLink}
+        whatsappLink={ctx.whatsappLink}
+        archetype={ctx.archetype}
+        ctaMode={ctx.ctaMode}
+        primaryCta={ctx.primaryCta}
+        phoneNumber={ctx.phone}
+        ctaHref={ctx.ctaHref}
+      />
+    );
+  }
+  return (
+    <LeadForm
+      partnerSlug={ctx.partnerSlug}
+      partnerName={ctx.mentorName}
+      telegramLink={ctx.telegramLink}
+      whatsappLink={ctx.whatsappLink}
+      archetype={ctx.archetype}
+      ctaMode={ctx.ctaMode}
+      primaryCta={ctx.primaryCta}
+      phoneNumber={ctx.phone}
+      ctaHref={ctx.ctaHref}
+    />
+  );
 }
 
 export function TelegramGlyph({ className = "size-4 fill-accent" }: { className?: string }) {

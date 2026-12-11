@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { LegalPage } from "@/components/legal/LegalPage";
 
 export const metadata: Metadata = { title: "Terms of Service" };
@@ -22,7 +23,7 @@ export default function TermsPage() {
         <li><strong>Platform rules.</strong> You must follow Meta&rsquo;s Platform Terms, the Instagram Terms of Use and Community Guidelines, and Messenger/Instagram messaging policies, including the 24-hour reply window and the one-private-reply-per-comment rule. Only Instagram Professional accounts can be connected.</li>
         <li><strong>Your account.</strong> You may only connect accounts you own or are authorised to manage. You can disconnect at any time.</li>
         <li><strong>Availability.</strong> Features may be limited, paused or removed at any time, for example to comply with platform rules or protect users. Delivery of messages depends on Meta and is not guaranteed.</li>
-        <li><strong>Data.</strong> You must handle the leads and contact details you receive lawfully and in line with our <a href="/privacy">Privacy Policy</a>.</li>
+        <li><strong>Data.</strong> You must handle the leads and contact details you receive lawfully and in line with our <Link href="/privacy">Privacy Policy</Link>.</li>
       </ul>
 
       <h2>Partner revenue share</h2>
@@ -32,7 +33,7 @@ export default function TermsPage() {
       <p>The service is provided &ldquo;as is&rdquo;. To the extent permitted by law we are not liable for indirect losses, including lost reach or sales caused by changes in third-party platforms.</p>
 
       <h2>Contact</h2>
-      <p>Questions about these terms: see our <a href="/contact">contact page</a>.</p>
+      <p>Questions about these terms: see our <Link href="/contact">contact page</Link>.</p>
     </LegalPage>
   );
 }

@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { createElement, type ComponentType } from "react";
+import { createElement, type ComponentType, type ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { AnimationProvider } from "../components/landing/motion";
 import * as navbar from "../components/landing/sections/navbar";
@@ -74,8 +74,9 @@ describe("section variants render", () => {
         const pool = CONTENT_POOLS[section];
         for (const style of ANIMATION_STYLES) {
           for (const entry of [pool[0], pool[pool.length - 1]]) {
+            const Provider = AnimationProvider as ComponentType<{ style: typeof style; children?: ReactNode }>;
             const html = renderToString(
-              createElement(AnimationProvider, { style, children: createElement(Cmp, { content: entry.content, ctx }) })
+              createElement(Provider, { style }, createElement(Cmp, { content: entry.content, ctx }))
             );
             assert.ok(html.length > 40, `${exportName}/${style}/${entry.id} rendered nothing`);
             assert.ok(!html.includes("undefined"), `${exportName}/${style}/${entry.id} leaked "undefined"`);

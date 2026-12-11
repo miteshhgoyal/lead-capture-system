@@ -13,12 +13,22 @@ export async function POST(req: Request): Promise<Response> {
   const rl = await hit(`partner_shuffle_${String(session._id)}`, 20, 3600);
   if (!rl.ok) return fail(429, "Too many shuffles. Try again later.");
 
-  const config = await regeneratePartnerPage(session._id);
+  const body = (await req.json().catch(() => ({}))) as { archetype?: "webinar" | "dev-tool" | "consumer-app" | "portfolio" | "local-service" | "editorial-luxury" };
+  const config = await regeneratePartnerPage(session._id, {
+    pro: process.env.ENABLE_PRO_LIBRARY !== "false",
+    ...(body?.archetype ? { archetype: body.archetype } : {}),
+  });
   if (!config) return fail(404, "Partner not found");
   try {
     revalidatePath(`/${session.slug}`);
   } catch {
     /* ignore */
   }
-  return json({ ok: true });
+  return json({
+    ok: true,
+    seed: config.seed,
+    layoutConfig: config.layoutConfig,
+    themeConfig: config.themeConfig,
+    sectionOrder: config.sectionOrder,
+  });
 }

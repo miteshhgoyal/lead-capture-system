@@ -19,7 +19,7 @@ export async function POST(req: Request): Promise<Response> {
   const parsed = PartnerSignupSchema.safeParse(body);
   if (!parsed.success) return fail(400, parsed.error.issues[0]?.message ?? "Invalid details");
 
-  const { hp_company, password, loginId, primaryColor, whatsappGroupLink, logoUrl, ...rest } = parsed.data;
+  const { hp_company, password, loginId, primaryColor, whatsappGroupLink, logoUrl, archetype, brief, ...rest } = parsed.data;
   if (hp_company && hp_company.trim()) return json({ ok: true, slug: rest.slug }); // bot: fake success
   const mobile = checkMobile(rest.phoneCountryCode, rest.phoneNumber);
   if (!mobile.ok) return fail(400, mobile.error);
@@ -41,7 +41,14 @@ export async function POST(req: Request): Promise<Response> {
       passwordHash,
       createdBy: "self-signup",
       // Layout, copy, theme and section order are randomised once here, like admin-created partners.
-      ...generatePartnerPage({}),
+      ...generatePartnerPage(
+        { theme: { primaryColor }, name: rest.name, tagline: rest.tagline },
+        {
+          pro: process.env.ENABLE_PRO_LIBRARY !== "false",
+          archetype: archetype ?? brief?.archetype ?? "webinar",
+          brief,
+        }
+      ),
     });
 
     await createPartnerSession({ _id: partner._id, passwordHash });

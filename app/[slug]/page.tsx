@@ -8,7 +8,10 @@ import { isReservedSlug } from "@/lib/validation/partner";
 import { ensurePartnerPage } from "@/lib/page-builder/persist";
 import { resolvePage, type PartnerView } from "@/components/landing/page-context";
 import { LandingPage } from "@/components/landing/LandingPage";
+import { FontPairingShell } from "@/components/landing/pro/fonts/FontPairingShell";
 import { resolveMeta } from "@/lib/page-builder/resolve";
+
+export const dynamic = "force-dynamic";
 
 interface PartnerPageProps {
   params: Promise<{ slug: string }>;
@@ -43,6 +46,8 @@ function toPartnerView(partner: IPartner): PartnerView {
     logoUrl: partner.logoUrl,
     theme: { primaryColor: partner.theme?.primaryColor },
     testimonials: (partner.testimonials ?? []).map((t) => ({ name: t.name, role: t.role, quote: t.quote })),
+    introVideoUrl: partner.introVideoUrl,
+    socialLinks: partner.socialLinks,
   };
 }
 
@@ -89,5 +94,9 @@ export default async function PartnerPage(props: PartnerPageProps) {
     notFound();
   }
 
-  return <LandingPage partner={toPartnerView(data.partner)} settings={settings} isCustomPartner page={data.page} />;
+  return (
+    <FontPairingShell pairing={data.page.themeConfig.fontPairing}>
+      <LandingPage partner={toPartnerView(data.partner)} settings={settings} isCustomPartner page={data.page} />
+    </FontPairingShell>
+  );
 }

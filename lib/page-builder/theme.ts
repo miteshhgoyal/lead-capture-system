@@ -1,5 +1,17 @@
 import { getLuminance, getReadableTextColor, hexToHsl, hslToHex } from "../theme-utils";
-import type { AnimationStyle, Backdrop, ButtonStyle, RadiusStyle, Surface, ThemeConfig, TypeStyle } from "./types";
+import { deriveAccessibleTokens } from "./contrast";
+import { getProMotionPreset } from "./motion-presets";
+import { FONT_PAIRINGS } from "./styles";
+import type {
+  AnimationStyle,
+  Backdrop,
+  ButtonStyle,
+  DisplayScale,
+  RadiusStyle,
+  Surface,
+  ThemeConfig,
+  TypeStyle,
+} from "./types";
 
 /**
  * A palette recipe says how the gradient partner of the brand colour is derived from it.
@@ -63,6 +75,12 @@ const RADIUS_VALUES: Record<RadiusStyle, { xl: string; "2xl": string; "3xl": str
   round: { xl: "1rem", "2xl": "1.5rem", "3xl": "2.25rem" },
 };
 
+const DISPLAY_SCALE_VARS: Record<DisplayScale, { size: string; track: string }> = {
+  standard: { size: "clamp(2.1rem, 3.6vw, 3.375rem)", track: "-0.025em" },
+  large: { size: "clamp(2.45rem, 6.2vw, 5.75rem)", track: "-0.04em" },
+  oversized: { size: "clamp(2.65rem, 9.2vw, 8.5rem)", track: "-0.045em" },
+};
+
 export function findPalette(id: string): PaletteRecipe {
   return [...PALETTES, LEGACY_PALETTE].find((p) => p.id === id) ?? LEGACY_PALETTE;
 }
@@ -107,7 +125,51 @@ export function buildThemeVars(primaryColor: string | undefined, theme: ThemeCon
     "--radius-2xl": radii["2xl"],
     "--radius-3xl": radii["3xl"],
   };
-  // Without a partner brand colour the site's own accent is kept.
+
+  // Pro Library pages get contrast-guarded light/dark tokens, font variables, and motion tokens.
+  if (theme.styleId) {
+    const color = primaryColor || "#3b36e0";
+    const light = deriveAccessibleTokens(color, "light", recipe.hueShift, recipe.lightShift);
+    const dark = deriveAccessibleTokens(color, "dark", recipe.hueShift, recipe.lightShift);
+
+    // Light & dark variants are consumed via CSS rules on `[data-pro-theme="true"]` and `.dark [data-pro-theme="true"]`.
+    // Never write `--accent*` inline here so `.dark` selector specificity actually switches tokens cleanly.
+    vars["--accent-light"] = light.accentUi;
+    vars["--accent-2-light"] = light.accent2;
+    vars["--accent-ink-light"] = light.accentInk;
+    vars["--accent-text-light"] = light.accentText;
+
+    vars["--accent-dark"] = dark.accentUi;
+    vars["--accent-2-dark"] = dark.accent2;
+    vars["--accent-ink-dark"] = dark.accentInk;
+    vars["--accent-text-dark"] = dark.accentText;
+
+    if (recipe.surfaceTint > 0) {
+      vars["--bg-alt"] = `color-mix(in oklab, var(--bg) ${100 - recipe.surfaceTint}%, var(--accent) ${recipe.surfaceTint}%)`;
+    }
+
+    const pairing = theme.fontPairing ? FONT_PAIRINGS[theme.fontPairing] : undefined;
+    if (pairing) {
+      vars["--pro-font-display"] = pairing.displayVar;
+      vars["--pro-font-body"] = pairing.bodyVar;
+      if (pairing.monoVar) vars["--pro-font-mono"] = pairing.monoVar;
+    }
+
+    const scaleSpec = DISPLAY_SCALE_VARS[theme.displayScale ?? "standard"] ?? DISPLAY_SCALE_VARS.standard;
+    vars["--pro-display-size"] = scaleSpec.size;
+    vars["--pro-display-track"] = scaleSpec.track;
+    vars["--pro-body-measure"] = theme.density === "airy" ? "50ch" : "56ch";
+
+    const motion = getProMotionPreset(theme.motionPreset);
+    if (motion) {
+      vars["--rt-dur"] = `${motion.durationMs}ms`;
+      vars["--rt-dist"] = `${motion.distancePx}px`;
+      vars["--rt-blur"] = `${motion.blurPx}px`;
+    }
+    return vars;
+  }
+
+  // Legacy path: exact original behavior (without a partner brand colour the site's own accent is kept).
   if (primaryColor) {
     vars["--accent"] = primaryColor;
     vars["--accent-2"] = secondaryFor(primaryColor, recipe);

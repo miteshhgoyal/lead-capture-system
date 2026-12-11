@@ -3,6 +3,7 @@ import { getSettings } from "@/lib/settings";
 import { getRootPage } from "@/lib/page-builder/persist";
 import { generateProgramPage, isProgramPage, PROGRAM_CONTENT } from "@/lib/page-builder/program";
 import { LandingPage } from "@/components/landing/LandingPage";
+import { FontPairingShell } from "@/components/landing/pro/fonts/FontPairingShell";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,11 @@ export const dynamic = "force-dynamic";
  */
 async function loadPlan() {
   const saved = await getRootPage();
-  return saved && isProgramPage(saved) ? saved : generateProgramPage({ legacy: true, seed: 0 });
+  if (saved && isProgramPage(saved)) return saved;
+  return generateProgramPage({
+    pro: process.env.ENABLE_PRO_LIBRARY !== "false",
+    seed: 101,
+  });
 }
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -28,5 +33,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function HomePage() {
   const [settings, page] = await Promise.all([getSettings(), loadPlan()]);
-  return <LandingPage settings={settings} isCustomPartner={false} page={page} formMode="partner" />;
+  return (
+    <FontPairingShell pairing={page.themeConfig.fontPairing}>
+      <LandingPage settings={settings} isCustomPartner={false} page={page} formMode="partner" />
+    </FontPairingShell>
+  );
 }

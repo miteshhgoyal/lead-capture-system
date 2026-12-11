@@ -3,6 +3,7 @@ import { dbConnect } from "../db";
 import { Partner, type IPartner } from "../models/Partner";
 import { SiteSettings, type ISiteSettings } from "../models/SiteSettings";
 import { generatePartnerPage, type GenerateOptions } from "./generate";
+import { preserveLockedSections } from "./section-ops";
 import type { PartnerPageConfig } from "./types";
 import { generateProgramPage } from "./program";
 import { hasPageConfig } from "./validate";
@@ -14,6 +15,13 @@ function toUpdate(config: PartnerPageConfig) {
     contentConfig: config.contentConfig,
     themeConfig: config.themeConfig,
     sectionOrder: config.sectionOrder,
+    ...(config.archetype ? { archetype: config.archetype } : {}),
+    ...(config.templateId ? { templateId: config.templateId } : {}),
+    ...(config.artDirection ? { artDirection: config.artDirection } : {}),
+    ...(config.variantConfig ? { variantConfig: config.variantConfig } : {}),
+    ...(config.themeConfig?.styleId
+      ? { originalLayoutConfig: config.layoutConfig, sectionHistory: {} }
+      : {}),
   };
 }
 
@@ -25,7 +33,11 @@ function toUpdate(config: PartnerPageConfig) {
 export async function ensurePartnerPage(partner: IPartner): Promise<PartnerPageConfig> {
   if (hasPageConfig(partner)) return partner;
 
-  const generated = generatePartnerPage(partner);
+  const generated = generatePartnerPage(partner, {
+    pro: process.env.ENABLE_PRO_LIBRARY !== "false",
+    archetype: partner.archetype ?? partner.themeConfig?.archetype ?? undefined,
+    brief: partner.brief ?? partner.themeConfig?.brief ?? undefined,
+  });
   await dbConnect();
   const res = await Partner.updateOne(
     { _id: partner._id, $or: [{ seed: null }, { seed: { $exists: false } }, { layoutConfig: null }, { contentConfig: null }] },
@@ -42,7 +54,18 @@ export async function regeneratePartnerPage(id: string | Types.ObjectId, options
   await dbConnect();
   const partner = await Partner.findById(id).lean<IPartner | null>();
   if (!partner) return null;
-  const generated = generatePartnerPage(partner, options);
+  const raw = generatePartnerPage(partner, {
+    excludeStyleId: partner.themeConfig?.styleId ?? undefined,
+    excludeLayoutConfig: partner.layoutConfig ?? undefined,
+    archetype: options.archetype ?? partner.archetype ?? partner.themeConfig?.archetype ?? undefined,
+    brief: options.brief ?? partner.brief ?? partner.themeConfig?.brief ?? undefined,
+    ...options,
+  });
+  const generated = preserveLockedSections(raw, {
+    layoutConfig: partner.layoutConfig,
+    lockedSections: partner.lockedSections,
+    primaryColor: partner.theme?.primaryColor,
+  });
   await Partner.updateOne({ _id: partner._id }, { $set: toUpdate(generated) });
   return generated;
 }

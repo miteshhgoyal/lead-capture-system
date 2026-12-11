@@ -40,6 +40,15 @@ import { slugify, isReservedSlug } from "@/lib/validation/partner";
 import { DEFAULT_LANDING_ACCENT, getReadableTextColor } from "@/lib/theme-utils";
 import { compactINR, formatINR } from "@/lib/format";
 import { PhoneInput, isValidMobile } from "@/components/partner/ContactFields";
+import { SectionControlsPanel } from "@/components/landing/pro/SectionControlsPanel";
+import type {
+  ContentConfig,
+  LayoutConfig,
+  PartnerSocialLinks,
+  SectionHistoryMap,
+  SectionKey,
+  ThemeConfig,
+} from "@/lib/page-builder/types";
 
 interface TestimonialInput {
   name: string;
@@ -70,7 +79,16 @@ interface PartnerItem {
   tagline?: string;
   mentorBio?: string;
   logoUrl?: string;
+  introVideoUrl?: string;
+  socialLinks?: PartnerSocialLinks;
   testimonials?: TestimonialInput[];
+  layoutConfig?: LayoutConfig | null;
+  themeConfig?: ThemeConfig | null;
+  originalLayoutConfig?: Partial<LayoutConfig> | null;
+  sectionHistory?: SectionHistoryMap | null;
+  lockedSections?: SectionKey[] | null;
+  contentConfig?: ContentConfig | null;
+  sectionOrder?: SectionKey[] | null;
   theme: {
     primaryColor: string;
   };
@@ -88,6 +106,7 @@ export default function PartnersPage() {
   const { showToast } = useToast();
   const [partners, setPartners] = useState<PartnerItem[]>([]);
   const [revenueAvailable, setRevenueAvailable] = useState(true);
+  const [proEnabled, setProEnabled] = useState(false);
   const [sortBy, setSortBy] = useState<"newest" | "leads" | "revenue" | "share">("newest");
   const [partnerSearch, setPartnerSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
@@ -115,6 +134,8 @@ export default function PartnersPage() {
   const [zoomLink, setZoomLink] = useState("");
   const [tagline, setTagline] = useState("");
   const [mentorBio, setMentorBio] = useState("");
+  const [introVideoUrl, setIntroVideoUrl] = useState("");
+  const [socialLinks, setSocialLinks] = useState<PartnerSocialLinks>({});
   const [testimonials, setTestimonials] = useState<TestimonialInput[]>([]);
   const [logoUrl, setLogoUrl] = useState("");
   const [primaryColor, setPrimaryColor] = useState(DEFAULT_LANDING_ACCENT);
@@ -138,6 +159,7 @@ export default function PartnersPage() {
       }
       setPartners(json.partners);
       setRevenueAvailable(json.revenueAvailable !== false);
+      setProEnabled(Boolean(json.proEnabled));
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Failed to load partners";
       setError(msg);
@@ -200,6 +222,8 @@ export default function PartnersPage() {
     setZoomLink("");
     setTagline("");
     setMentorBio("");
+    setIntroVideoUrl("");
+    setSocialLinks({});
     setTestimonials([]);
     setLogoUrl("");
     setPrimaryColor(DEFAULT_LANDING_ACCENT);
@@ -222,6 +246,8 @@ export default function PartnersPage() {
     setZoomLink(partner.zoomLink || "");
     setTagline(partner.tagline || "");
     setMentorBio(partner.mentorBio || "");
+    setIntroVideoUrl(partner.introVideoUrl || "");
+    setSocialLinks(partner.socialLinks ?? {});
     setTestimonials(partner.testimonials ?? []);
     setLogoUrl(partner.logoUrl || "");
     setPrimaryColor(partner.theme?.primaryColor || DEFAULT_LANDING_ACCENT);
@@ -375,6 +401,8 @@ export default function PartnersPage() {
           zoomLink: zoomLink.trim(),
           tagline: tagline.trim(),
           mentorBio: mentorBio.trim(),
+          introVideoUrl: introVideoUrl.trim(),
+          socialLinks,
           testimonials: testimonials
             .map((t) => ({ name: t.name.trim(), role: t.role?.trim() || undefined, quote: t.quote.trim() }))
             .filter((t) => t.name && t.quote),
@@ -1099,6 +1127,54 @@ export default function PartnersPage() {
             />
           </Field>
 
+          <Field
+            label="Intro Video URL"
+            hint="Optional · YouTube, Vimeo, or Cloudinary MP4 URL only"
+          >
+            <Input
+              type="url"
+              placeholder="https://www.youtube.com/watch?v=..."
+              value={introVideoUrl}
+              onChange={(e) => setIntroVideoUrl(e.target.value)}
+              maxLength={500}
+            />
+          </Field>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Field label="YouTube URL" hint="Optional">
+              <Input
+                type="url"
+                placeholder="https://youtube.com/@..."
+                value={socialLinks.youtube ?? ""}
+                onChange={(e) => setSocialLinks((prev) => ({ ...prev, youtube: e.target.value }))}
+              />
+            </Field>
+            <Field label="Instagram URL" hint="Optional">
+              <Input
+                type="url"
+                placeholder="https://instagram.com/..."
+                value={socialLinks.instagram ?? ""}
+                onChange={(e) => setSocialLinks((prev) => ({ ...prev, instagram: e.target.value }))}
+              />
+            </Field>
+            <Field label="X / Twitter URL" hint="Optional">
+              <Input
+                type="url"
+                placeholder="https://x.com/..."
+                value={socialLinks.twitter ?? ""}
+                onChange={(e) => setSocialLinks((prev) => ({ ...prev, twitter: e.target.value }))}
+              />
+            </Field>
+            <Field label="Website URL" hint="Optional">
+              <Input
+                type="url"
+                placeholder="https://..."
+                value={socialLinks.website ?? ""}
+                onChange={(e) => setSocialLinks((prev) => ({ ...prev, website: e.target.value }))}
+              />
+            </Field>
+          </div>
+
           <div className="space-y-3 rounded-xl border border-hairline bg-bg/50 p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
@@ -1285,6 +1361,30 @@ export default function PartnersPage() {
             </Button>
           </div>
         </form>
+
+        {editingPartner && (proEnabled || editingPartner.themeConfig?.styleId) && (
+          <div className="mt-6">
+            <SectionControlsPanel
+              key={editingPartner._id}
+              mode="admin"
+              partnerId={editingPartner._id}
+              partnerName={name || editingPartner.name}
+              partnerSlug={slug || editingPartner.slug}
+              primaryColor={primaryColor}
+              testimonials={testimonials}
+              contentConfig={editingPartner.contentConfig}
+              sectionOrder={editingPartner.sectionOrder}
+              layoutConfig={editingPartner.layoutConfig}
+              themeConfig={editingPartner.themeConfig}
+              originalLayoutConfig={editingPartner.originalLayoutConfig}
+              sectionHistory={editingPartner.sectionHistory}
+              lockedSections={editingPartner.lockedSections}
+              onUpdated={() => {
+                void fetchPartners();
+              }}
+            />
+          </div>
+        )}
       </Drawer>
 
       <ConfirmDialog

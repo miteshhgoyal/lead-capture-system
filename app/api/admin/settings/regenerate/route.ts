@@ -8,7 +8,9 @@ export async function POST(req: Request) {
   try {
     await requireAdmin();
     const body = (await req.json().catch(() => ({}))) as { original?: boolean };
-    const config = await regenerateRootPage(body.original ? { legacy: true, seed: 0 } : {});
+    const config = await regenerateRootPage(
+      body.original ? { legacy: true, seed: 0 } : { pro: process.env.ENABLE_PRO_LIBRARY !== "false" }
+    );
     try {
       revalidatePath("/");
     } catch {

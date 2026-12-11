@@ -1,6 +1,8 @@
 import { z } from "zod";
-import { HexColorRegex, PartnerSchema } from "./partner";
+import { ARCHETYPES } from "../page-builder/types";
+import { HexColorRegex, PartnerSchema, BriefSchema } from "./partner";
 import { dialCodeSchema, emailSchema, phoneNumberSchema } from "./contact";
+import { IntroVideoUrlSchema, SocialLinksSchema, TestimonialsSchema } from "../page-builder/section-ops";
 
 /** Partner-supplied links end up as href on a public page: allow only http(s), never javascript: etc. */
 const httpUrl = (msg: string) =>
@@ -60,6 +62,8 @@ export const PartnerSignupSchema = z.object({
   phoneNumber: phoneNumberSchema,
   ...profileFields,
   primaryColor: profileFields.primaryColor.default("#3b36e0"),
+  archetype: z.enum(ARCHETYPES).optional(),
+  brief: BriefSchema.optional(),
   hp_company: z.string().optional(), // honeypot
 });
 
@@ -75,6 +79,9 @@ export const PartnerSelfUpdateSchema = z
     phoneNumber: phoneNumberSchema,
     /** Partner's own Bynix referral code or link. Stored now, used later. */
     bynixReferralLink: bynixReferral,
+    testimonials: TestimonialsSchema,
+    introVideoUrl: IntroVideoUrlSchema,
+    socialLinks: SocialLinksSchema,
     currentPassword: z.string().max(100).optional(),
     newPassword: passwordSchema.optional(),
   })

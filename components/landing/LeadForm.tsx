@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, useEffect, useTransition } from "react";
+import { useState, useEffect, useId, useTransition } from "react";
+import type { Archetype, CtaMode } from "@/lib/page-builder/types";
+import { ProLeadForm } from "./ProLeadForm";
 import {
   CAPITAL_OPTIONS,
   PROFESSION_OPTIONS,
-  LeadFormSchema,
-} from "@/lib/validation/lead";
+  validateLeadClient,
+} from "@/lib/validation/lead-client";
 import { COUNTRIES, type CountryOption } from "./country-data";
 import { Confetti } from "./Confetti";
 import { ArrowRight, Lock, MessageCircle, Send, Zap } from "lucide-react";
@@ -15,6 +17,11 @@ interface LeadFormProps {
   partnerName?: string;
   telegramLink?: string;
   whatsappLink?: string;
+  archetype?: Archetype;
+  ctaMode?: CtaMode;
+  primaryCta?: string;
+  phoneNumber?: string;
+  ctaHref?: string;
   className?: string;
 }
 
@@ -22,15 +29,52 @@ interface LeadFormProps {
  * Mobile notes:
  *  - Controls use text-base on mobile (16px) so iOS Safari does not zoom the page on focus; sm:text-sm restores the compact size.
  *  - The phone row uses a fixed-width country select + min-w-0 input so it cannot overflow at 320px.
- *  - scroll-mt keeps the form clear of the sticky navbar when "Get Free Pass" scrolls to it.
+ *  - scroll-mt keeps the form clear of the sticky navbar when scrolling to `#lead-form`.
  */
 export function LeadForm({
   partnerSlug = "direct",
   partnerName: _partnerName = "Direct",
   telegramLink = "",
   whatsappLink = "",
+  archetype = "webinar",
+  ctaMode,
+  primaryCta,
+  phoneNumber,
+  ctaHref,
   className = "",
 }: LeadFormProps) {
+  const mode = ctaMode ?? (archetype === "webinar" ? "form" : "button");
+  if (archetype !== "webinar" || mode !== "form") {
+    return (
+      <ProLeadForm
+        partnerSlug={partnerSlug}
+        telegramLink={telegramLink}
+        whatsappLink={whatsappLink}
+        archetype={archetype}
+        ctaMode={mode}
+        primaryCta={primaryCta}
+        phoneNumber={phoneNumber}
+        ctaHref={ctaHref}
+        className={className}
+      />
+    );
+  }
+  return (
+    <WebinarLeadFormInner
+      partnerSlug={partnerSlug}
+      telegramLink={telegramLink}
+      whatsappLink={whatsappLink}
+      className={className}
+    />
+  );
+}
+
+function WebinarLeadFormInner({
+  partnerSlug = "direct",
+  telegramLink = "",
+  whatsappLink = "",
+  className = "",
+}: Pick<LeadFormProps, "partnerSlug" | "telegramLink" | "whatsappLink" | "className">) {
   const [name, setName] = useState("");
   const [selectedCountry, setSelectedCountry] = useState<CountryOption>(COUNTRIES[0]);
   const [phone, setPhone] = useState("");
@@ -56,6 +100,9 @@ export function LeadForm({
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [submittedTelegramLink, setSubmittedTelegramLink] = useState(telegramLink);
   const [submittedWhatsappLink, setSubmittedWhatsappLink] = useState(whatsappLink);
+  const uid = useId();
+  const fieldId = (f: string) => `${uid}-${f}`;
+  const errorId = (f: string) => `${uid}-${f}-error`;
 
   // Extract UTMs and referrer upon mount
   useEffect(() => {
@@ -92,14 +139,9 @@ export function LeadForm({
       ...tracking,
     };
 
-    const parsed = LeadFormSchema.safeParse(formDataToValidate);
-    if (!parsed.success) {
-      const errors: Record<string, string> = {};
-      for (const issue of parsed.error.issues) {
-        const field = issue.path[0] as string;
-        if (!errors[field]) errors[field] = issue.message;
-      }
-      setFieldErrors(errors);
+    const parsed = validateLeadClient(formDataToValidate);
+    if (!parsed.ok) {
+      setFieldErrors(parsed.fieldErrors);
       setFormError("Please fill in all required fields accurately.");
       return;
     }
@@ -263,12 +305,29 @@ export function LeadForm({
         </div>
 
         {formError && (
-          <div className="mb-4 rounded-xl border border-down/20 bg-down/10 p-3 text-xs text-down">
-            {formError}
+          <div
+            role="alert"
+            aria-live="polite"
+            className="mb-4 rounded-xl border border-down/20 bg-down/10 p-3 text-xs text-down"
+          >
+            <p className="font-semibold">{formError}</p>
+            {Object.entries(fieldErrors).filter(([, v]) => Boolean(v)).length > 0 && (
+              <ul className="mt-1.5 list-disc space-y-0.5 pl-4">
+                {Object.entries(fieldErrors)
+                  .filter(([, v]) => Boolean(v))
+                  .map(([field, msg]) => (
+                    <li key={field}>
+                      <a href={`#${fieldId(field)}`} className="underline hover:no-underline">
+                        {msg}
+                      </a>
+                    </li>
+                  ))}
+              </ul>
+            )}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
           {/* Honeypot field - invisible to genuine users */}
           <input
             type="text"
@@ -278,19 +337,23 @@ export function LeadForm({
             className="hidden"
             tabIndex={-1}
             autoComplete="off"
+            aria-hidden="true"
           />
 
           {/* 1. Your Name */}
           <div>
-            <label className="mb-1 block text-xs font-semibold text-ink">
-              Your Name <span className="text-down">*</span>
+            <label htmlFor={fieldId("name")} className="mb-1 block text-xs font-semibold text-ink">
+              Your Name <span className="text-down" aria-hidden="true">*</span>
             </label>
             <input
+              id={fieldId("name")}
               type="text"
               required
               autoComplete="name"
               placeholder="e.g. Rahul Sharma"
               value={name}
+              aria-invalid={Boolean(fieldErrors.name) || undefined}
+              aria-describedby={fieldErrors.name ? errorId("name") : undefined}
               onChange={(e) => {
                 setName(e.target.value);
                 if (fieldErrors.name) setFieldErrors((prev) => ({ ...prev, name: "" }));
@@ -298,20 +361,21 @@ export function LeadForm({
               className={controlBase}
             />
             {fieldErrors.name && (
-              <p className="mt-1 text-[11px] text-down">{fieldErrors.name}</p>
+              <p id={errorId("name")} className="mt-1 text-[11px] text-down">{fieldErrors.name}</p>
             )}
           </div>
 
           {/* 2. WhatsApp Number (For Zoom Link) */}
           <div>
-            <label className="mb-1 block text-xs font-semibold text-ink">
+            <label htmlFor={fieldId("phone")} className="mb-1 block text-xs font-semibold text-ink">
               WhatsApp Number <span className="font-normal text-mute">(For Zoom Link)</span>{" "}
-              <span className="text-down">*</span>
+              <span className="text-down" aria-hidden="true">*</span>
             </label>
             <div className="flex gap-2">
               {/* Country Code Dropdown */}
               <div className="relative shrink-0">
                 <select
+                  id={fieldId("countryCode")}
                   value={selectedCountry.dialCode}
                   onChange={(e) => {
                     const match = COUNTRIES.find((c) => c.dialCode === e.target.value);
@@ -330,12 +394,15 @@ export function LeadForm({
 
               {/* Number Input */}
               <input
+                id={fieldId("phone")}
                 type="tel"
                 inputMode="tel"
                 autoComplete="tel-national"
                 required
                 placeholder="98765 43210"
                 value={phone}
+                aria-invalid={Boolean(fieldErrors.phone) || undefined}
+                aria-describedby={fieldErrors.phone ? errorId("phone") : undefined}
                 onChange={(e) => {
                   setPhone(e.target.value);
                   if (fieldErrors.phone) setFieldErrors((prev) => ({ ...prev, phone: "" }));
@@ -344,18 +411,21 @@ export function LeadForm({
               />
             </div>
             {fieldErrors.phone && (
-              <p className="mt-1 text-[11px] text-down">{fieldErrors.phone}</p>
+              <p id={errorId("phone")} className="mt-1 text-[11px] text-down">{fieldErrors.phone}</p>
             )}
           </div>
 
           {/* 3. Trading / Investment Capital */}
           <div>
-            <label className="mb-1 block text-xs font-semibold text-ink">
-              Trading / Investment Capital <span className="text-down">*</span>
+            <label htmlFor={fieldId("capital")} className="mb-1 block text-xs font-semibold text-ink">
+              Trading / Investment Capital <span className="text-down" aria-hidden="true">*</span>
             </label>
             <select
+              id={fieldId("capital")}
               required
               value={capital}
+              aria-invalid={Boolean(fieldErrors.capital) || undefined}
+              aria-describedby={fieldErrors.capital ? errorId("capital") : undefined}
               onChange={(e) => {
                 setCapital(e.target.value);
                 if (fieldErrors.capital) setFieldErrors((prev) => ({ ...prev, capital: "" }));
@@ -372,22 +442,25 @@ export function LeadForm({
               ))}
             </select>
             {fieldErrors.capital && (
-              <p className="mt-1 text-[11px] text-down">{fieldErrors.capital}</p>
+              <p id={errorId("capital")} className="mt-1 text-[11px] text-down">{fieldErrors.capital}</p>
             )}
           </div>
 
           {/* 4. Gmail / Email */}
           <div>
-            <label className="mb-1 block text-xs font-semibold text-ink">
-              Gmail / Email <span className="text-down">*</span>
+            <label htmlFor={fieldId("email")} className="mb-1 block text-xs font-semibold text-ink">
+              Gmail / Email <span className="text-down" aria-hidden="true">*</span>
             </label>
             <input
+              id={fieldId("email")}
               type="email"
               inputMode="email"
               autoComplete="email"
               required
               placeholder="rahul@gmail.com"
               value={email}
+              aria-invalid={Boolean(fieldErrors.email) || undefined}
+              aria-describedby={fieldErrors.email ? errorId("email") : undefined}
               onChange={(e) => {
                 setEmail(e.target.value);
                 if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: "" }));
@@ -395,23 +468,26 @@ export function LeadForm({
               className={controlBase}
             />
             {fieldErrors.email && (
-              <p className="mt-1 text-[11px] text-down">{fieldErrors.email}</p>
+              <p id={errorId("email")} className="mt-1 text-[11px] text-down">{fieldErrors.email}</p>
             )}
           </div>
 
           {/* 5. Age & Profession (2-column layout) */}
           <div className="grid grid-cols-2 gap-3">
             <div className="min-w-0">
-              <label className="mb-1 block text-xs font-semibold text-ink">
-                Age <span className="text-down">*</span>
+              <label htmlFor={fieldId("age")} className="mb-1 block text-xs font-semibold text-ink">
+                Age <span className="text-down" aria-hidden="true">*</span>
               </label>
               <input
+                id={fieldId("age")}
                 type="number"
                 inputMode="numeric"
                 min={18}
                 max={80}
                 required
                 value={age}
+                aria-invalid={Boolean(fieldErrors.age) || undefined}
+                aria-describedby={fieldErrors.age ? errorId("age") : undefined}
                 onChange={(e) => {
                   setAge(e.target.value);
                   if (fieldErrors.age) setFieldErrors((prev) => ({ ...prev, age: "" }));
@@ -419,17 +495,20 @@ export function LeadForm({
                 className={controlBase}
               />
               {fieldErrors.age && (
-                <p className="mt-1 text-[11px] text-down">{fieldErrors.age}</p>
+                <p id={errorId("age")} className="mt-1 text-[11px] text-down">{fieldErrors.age}</p>
               )}
             </div>
 
             <div className="min-w-0">
-              <label className="mb-1 block text-xs font-semibold text-ink">
-                Profession <span className="text-down">*</span>
+              <label htmlFor={fieldId("profession")} className="mb-1 block text-xs font-semibold text-ink">
+                Profession <span className="text-down" aria-hidden="true">*</span>
               </label>
               <select
+                id={fieldId("profession")}
                 required
                 value={profession}
+                aria-invalid={Boolean(fieldErrors.profession) || undefined}
+                aria-describedby={fieldErrors.profession ? errorId("profession") : undefined}
                 onChange={(e) => {
                   setProfession(e.target.value);
                   if (fieldErrors.profession)
@@ -447,17 +526,18 @@ export function LeadForm({
                 ))}
               </select>
               {fieldErrors.profession && (
-                <p className="mt-1 text-[11px] text-down">{fieldErrors.profession}</p>
+                <p id={errorId("profession")} className="mt-1 text-[11px] text-down">{fieldErrors.profession}</p>
               )}
             </div>
           </div>
 
           {/* 6. Country */}
           <div>
-            <label className="mb-1 block text-xs font-semibold text-ink">
-              Country <span className="text-down">*</span>
+            <label htmlFor={fieldId("country")} className="mb-1 block text-xs font-semibold text-ink">
+              Country <span className="text-down" aria-hidden="true">*</span>
             </label>
             <select
+              id={fieldId("country")}
               value={selectedCountry.name}
               onChange={(e) => {
                 const match = COUNTRIES.find((c) => c.name === e.target.value);

@@ -32,6 +32,9 @@ export async function PATCH(req: Request): Promise<Response> {
   if (d.style !== undefined) partner.style = d.style;
   if (d.telegramAutoApprove !== undefined) partner.telegramAutoApprove = d.telegramAutoApprove;
   if (d.bynixReferralLink !== undefined) partner.bynixReferralLink = d.bynixReferralLink || undefined;
+  if (d.testimonials !== undefined) partner.testimonials = d.testimonials;
+  if (d.introVideoUrl !== undefined) partner.introVideoUrl = d.introVideoUrl || undefined;
+  if (d.socialLinks !== undefined) partner.socialLinks = d.socialLinks;
   if (d.primaryColor !== undefined) partner.theme = { primaryColor: d.primaryColor };
 
   let newHash: string | undefined;

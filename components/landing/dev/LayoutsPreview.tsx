@@ -4,6 +4,7 @@ import { useMemo, useState, type CSSProperties } from "react";
 import { DEFAULT_SETTINGS } from "@/lib/defaults";
 import { buildContent, LEGACY_SECTION_ORDER } from "@/lib/page-builder/generate";
 import { CONTENT_POOLS } from "@/lib/page-builder/pools";
+import { entriesForSection } from "@/lib/page-builder/pro-registry";
 import { buildThemeVars, BUTTON_STYLES, LEGACY_THEME, PALETTES, RADII, TYPE_STYLES } from "@/lib/page-builder/theme";
 import {
   ANIMATION_STYLES,
@@ -115,39 +116,63 @@ export function LayoutsPreview() {
       </div>
 
       <div className="mx-auto max-w-7xl space-y-14 px-4 py-10">
-        {SECTION_KEYS.map((section: SectionKey) => (
-          <section key={section} id={`preview-${section}`} className="scroll-mt-40">
-            <h2 className="mb-4 text-lg font-bold capitalize">
-              {section} <span className="text-sm font-medium text-mute">({variantIds(section).length} variants)</span>
-            </h2>
-            <div className="space-y-8">
-              {variantIds(section).map((id) => (
-                <figure key={id}>
-                  <figcaption className="mb-2 flex items-center gap-3 text-xs font-semibold text-mute">
-                    <code className="rounded bg-card px-2 py-0.5 text-ink">{id}</code>
-                    <span>content: {CONTENT_POOLS[section][Math.min(contentIndex - 1, CONTENT_POOLS[section].length - 1)].id}</span>
-                  </figcaption>
-                  <div
-                    className="relative isolate overflow-hidden rounded-2xl border border-hairline bg-bg"
-                    style={themeVars as CSSProperties}
-                    data-btn={button}
-                    data-type={type}
-                    data-anim={preset.style}
-                    data-lift={String(preset.hoverLift)}
-                    data-surface={surface}
-                  >
-                    <PageBackdrop kind={backdrop} fixed={false} />
-                    <AnimationProvider style={animation}>
-                      <div className="relative z-10">
-                        <RenderSection name={section} variantId={id} content={content[section]} ctx={ctx} />
+        {SECTION_KEYS.map((section: SectionKey) => {
+          const allVariantIds = [...entriesForSection(section).map((e) => e.id), ...variantIds(section)];
+          return (
+            <section key={section} id={`preview-${section}`} className="scroll-mt-40">
+              <h2 className="mb-4 text-lg font-bold capitalize">
+                {section} <span className="text-sm font-medium text-mute">({allVariantIds.length} variants)</span>
+              </h2>
+              <div className="space-y-8">
+                {allVariantIds.map((id) => {
+                  const isPro = id.includes("_pro");
+                  return (
+                    <figure key={id}>
+                      <figcaption className="mb-2 flex items-center gap-3 text-xs font-semibold text-mute">
+                        <code className="rounded bg-card px-2 py-0.5 text-ink">{id}</code>
+                        {isPro ? (
+                          <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[10px] font-bold text-accent">PRO SAMPLE</span>
+                        ) : null}
+                        <span>content: {CONTENT_POOLS[section][Math.min(contentIndex - 1, CONTENT_POOLS[section].length - 1)].id}</span>
+                      </figcaption>
+                      <div
+                        className="relative isolate overflow-hidden rounded-2xl border border-hairline bg-bg"
+                        style={
+                          (isPro
+                            ? buildThemeVars(color, {
+                                ...LEGACY_THEME,
+                                paletteId: palette,
+                                radius,
+                                buttonStyle: button,
+                                typeStyle: type,
+                                animationStyle: animation,
+                                backdrop,
+                                surface,
+                                styleId: "editorial-journal",
+                              })
+                            : themeVars) as CSSProperties
+                        }
+                        data-pro-theme={isPro ? "true" : undefined}
+                        data-btn={button}
+                        data-type={type}
+                        data-anim={preset.style}
+                        data-lift={String(preset.hoverLift)}
+                        data-surface={surface}
+                      >
+                        <PageBackdrop kind={backdrop} fixed={false} />
+                        <AnimationProvider style={animation}>
+                          <div className="relative z-10">
+                            <RenderSection name={section} variantId={id} content={content[section]} ctx={ctx} />
+                          </div>
+                        </AnimationProvider>
                       </div>
-                    </AnimationProvider>
-                  </div>
-                </figure>
-              ))}
-            </div>
-          </section>
-        ))}
+                    </figure>
+                  );
+                })}
+              </div>
+            </section>
+          );
+        })}
       </div>
     </div>
   );

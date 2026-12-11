@@ -1,22 +1,7 @@
 import { z } from "zod";
+import { CAPITAL_OPTIONS, PROFESSION_OPTIONS } from "./lead-client";
 
-export const CAPITAL_OPTIONS = [
-  "Up to ₹1,00,000",
-  "₹1L–₹5L",
-  "₹5L–₹10L",
-  "₹10L+",
-  "Just starting / not yet",
-] as const;
-
-export const PROFESSION_OPTIONS = [
-  "Student",
-  "Salaried",
-  "Business",
-  "Self-employed",
-  "Homemaker",
-  "Retired",
-  "Other",
-] as const;
+export { CAPITAL_OPTIONS, PROFESSION_OPTIONS };
 
 export const LEAD_STATUS_OPTIONS = [
   "new",

@@ -1,0 +1,236 @@
+{
+  "name": "baseline-legacy",
+  "partner": {
+    "name": "Arjun Mehta",
+    "slug": "arjun-mehta",
+    "telegramLink": "https://t.me/arjunmehta",
+    "whatsappLink": "https://chat.whatsapp.com/test1",
+    "tagline": "Learn Price Action With Structure",
+    "mentorBio": "8 years of live market mentorship.",
+    "logoUrl": "",
+    "theme": {
+      "primaryColor": "#004fec"
+    },
+    "testimonials": [
+      {
+        "name": "Riya Verma",
+        "role": "Bengaluru",
+        "quote": "Clear framework with zero noise."
+      },
+      {
+        "name": "Karan Shah",
+        "role": "Mumbai",
+        "quote": "Finally understood risk sizing."
+      }
+    ]
+  },
+  "plan": {
+    "seed": 0,
+    "layoutConfig": {
+      "navbar": "navbar_1",
+      "hero": "hero_1",
+      "features": "features_1",
+      "steps": "steps_1",
+      "mentor": "mentor_1",
+      "stats": "stats_1",
+      "testimonials": "testimonials_1",
+      "offer": "offer_1",
+      "faq": "faq_1",
+      "cta": "cta_1",
+      "footer": "footer_1"
+    },
+    "contentConfig": {
+      "navbar": {
+        "id": "navbar_c1",
+        "ctaLabel": "Get Free Pass",
+        "links": {
+          "features": "What You'll Learn",
+          "steps": "How It Works",
+          "mentor": "About Mentor",
+          "offer": "What You Get",
+          "testimonials": "Reviews",
+          "faq": "FAQs"
+        }
+      },
+      "hero": {
+        "id": "hero_c1",
+        "badge": "{{trustLine}}",
+        "headline": "{{headline}}",
+        "subheadline": "{{subheadline}}",
+        "mobileCta": "Claim Your Free Pass Now",
+        "highlights": [
+          {
+            "icon": "video",
+            "title": "Live Interactive Zoom",
+            "body": "Direct live Q&A with real chart reviews"
+          },
+          {
+            "icon": "graduation",
+            "title": "Zero Prior Experience",
+            "body": "From basics to advanced technical setups"
+          },
+          {
+            "icon": "shield",
+            "title": "Strict Risk Models",
+            "body": "1:3 asymmetric reward ratio systems"
+          },
+          {
+            "icon": "send",
+            "title": "Telegram VIP Access",
+            "body": "Free chart templates & market guides"
+          }
+        ]
+      },
+      "features": {
+        "id": "features_c1",
+        "eyebrow": "CORE CURRICULUM",
+        "title": "What You'll Master in This Free Session",
+        "subtitle": "No random indicators or guesswork. Learn how institutional traders analyze liquidity, structure high-probability trades, and protect capital in any market condition.",
+        "items": [
+          {
+            "icon": "trend",
+            "visual": "area",
+            "title": "Institutional Price Action & Market Structure",
+            "body": "Understand where big orders sit. Read support, resistance, liquidity sweeps, and candlestick confirmation without relying on cluttered indicators."
+          },
+          {
+            "icon": "shield",
+            "visual": "risk",
+            "title": "Disciplined Risk Management & Asymmetric R:R",
+            "body": "Professional traders survive through capital preservation. Master strict stop-loss placement, position sizing algorithms, and never risk more than 1% per trade."
+          },
+          {
+            "icon": "candles",
+            "visual": "candles",
+            "title": "Candlestick Mechanics & Entry Triggers",
+            "body": "Recognize high-conviction continuation and reversal candlestick patterns. Know the precise bar close required before pulling the trigger."
+          },
+          {
+            "icon": "brain",
+            "visual": "discipline",
+            "title": "Trading Psychology & Emotion Management",
+            "body": "Eliminate revenge trading, FOMO, and premature exits. Learn the daily routines and journaling habits used by consistently profitable market operators."
+          }
+        ]
+      },
+      "steps": {
+        "id": "steps_c1",
+        "eyebrow": "SIMPLE 3-STEP PROCESS",
+        "title": "How It Works: From Sign-Up to Live Class",
+        "subtitle": "Zero complicated setup. You can reserve your seat and receive your access credentials in less than 60 seconds.",
+        "items": [
+          {
+            "title": "Register Your Free Pass",
+            "body": "Fill in your name, WhatsApp number, and trading background in the quick form on this page."
+          },
+          {
+            "title": "Get Zoom Link on Telegram",
+            "body": "Receive your personal Zoom meeting room ID, calendar reminder, and session prep kit directly on WhatsApp and Telegram."
+          },
+          {
+            "title": "Attend Live & Trade Confidently",
+            "body": "Join the live webinar on Zoom, watch live chart breakdowns, and get your doubts cleared in the interactive mentor Q&A."
+          }
+        ]
+      },
+      "mentor": {
+        "id": "mentor_c1",
+        "role": "Lead Market Mentor & Educator",
+        "badge": "Verified Technical Analyst",
+        "title": "Dedicated to Creating Disciplined, Independent Traders",
+        "body": "With over 8 years of active market experience across equities, commodities, and currencies, our approach is centered around risk mitigation, probabilistic edge, and realistic expectations. We reject overnight-wealth myths in favor of structured, sustainable trading habits.",
+        "ctaLabel": "Connect on Telegram Channel"
+      },
+      "stats": {
+        "id": "stats_c1",
+        "items": [
+          {
+            "end": 60000,
+            "suffix": "+",
+            "label": "Students Mentored"
+          },
+          {
+            "end": 4.9,
+            "decimals": 1,
+            "suffix": " / 5",
+            "label": "Average Learner Rating"
+          },
+          {
+            "end": 92,
+            "suffix": "%",
+            "label": "Positive Feedback Rate"
+          },
+          {
+            "text": "100%",
+            "label": "Free Live Access"
+          }
+        ]
+      },
+      "testimonials": {
+        "id": "testimonials_c1",
+        "eyebrow": "LEARNER FEEDBACK",
+        "title": "What Our Students Say",
+        "subtitle": "Words from people who attended a live session."
+      },
+      "offer": {
+        "id": "offer_c1",
+        "eyebrow": "YOUR FREE PASS",
+        "title": "Everything You Get With Your Free Pass",
+        "subtitle": "One short form unlocks the full live session and the community behind it.",
+        "priceLabel": "Free",
+        "priceNote": "No payment details needed",
+        "items": [
+          "Live Zoom masterclass with real chart analysis",
+          "Interactive Q&A with the mentor",
+          "Session resources and chart templates on Telegram",
+          "Joining link and reminders on WhatsApp and email"
+        ],
+        "ctaLabel": "Claim My Free Pass"
+      },
+      "faq": {
+        "id": "faq_c1",
+        "eyebrow": "GOT QUESTIONS?",
+        "title": "Frequently Asked Questions",
+        "subtitle": "Everything you need to know about the free masterclass and live access."
+      },
+      "cta": {
+        "id": "cta_c1",
+        "eyebrow": "RESERVE YOUR FREE SPOT",
+        "title": "Ready to Level Up Your Trading Game?",
+        "body": "Seats for the live Zoom room are strictly limited to maintain high audio/video clarity and interactive Q&A. Claim your pass now before registration closes.",
+        "button": "Claim My Free Pass Now"
+      },
+      "footer": {
+        "id": "footer_c1",
+        "tagline": "Trading Education & Mentorship"
+      },
+      "meta": {
+        "id": "meta_c1",
+        "title": "{{partnerName}} - Free Trading Mentorship & Webinar",
+        "description": "{{tagline}}"
+      }
+    },
+    "themeConfig": {
+      "paletteId": "legacy",
+      "radius": "soft",
+      "buttonStyle": "solid",
+      "typeStyle": "classic",
+      "animationStyle": "none",
+      "backdrop": "blobs",
+      "surface": "solid"
+    },
+    "sectionOrder": [
+      "navbar",
+      "hero",
+      "features",
+      "steps",
+      "mentor",
+      "stats",
+      "faq",
+      "cta",
+      "footer"
+    ]
+  },
+  "pageHtml": "<div class=\"min-h-screen bg-bg text-ink transition-colors duration-300\" style=\"--radius-xl:0.75rem;--radius-2xl:1rem;--radius-3xl:1.5rem;--accent:#004fec;--accent-2:#1635ff;--accent-ink:#ffffff\" data-btn=\"solid\" data-type=\"classic\" data-anim=\"none\" data-lift=\"false\" data-surface=\"solid\"><div aria-hidden=\"true\" class=\"pointer-events-none fixed inset-0 overflow-hidden\"><div class=\"f-blob a\"></div><div class=\"f-blob b\"></div><div class=\"f-blob c\"></div></div><header class=\"sticky top-0 z-40 border-b border-hairline/80 bg-bg/85 backdrop-blur-md\"><div class=\"mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8\"><div class=\"flex items-center gap-3\"><span class=\"block max-w-[220px] truncate text-lg font-extrabold uppercase leading-8 tracking-wide text-ink\" title=\"Arjun Mehta\">Arjun Mehta</span></div><nav aria-label=\"Sections\" class=\"hidden items-center gap-6 text-sm font-medium text-mute md:flex\"><a href=\"#learn\" class=\"transition-colors hover:text-ink\">What You&#x27;ll Learn</a><a href=\"#how\" class=\"transition-colors hover:text-ink\">How It Works</a><a href=\"#mentor\" class=\"transition-colors hover:text-ink\">About Mentor</a><a href=\"#faq\" class=\"transition-colors hover:text-ink\">FAQs</a></nav><div class=\"flex items-center gap-3\"><button type=\"button\" class=\"inline-flex items-center justify-center rounded-xl p-2 text-mute hover:bg-hairline hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent \" aria-label=\"Switch to dark mode\" title=\"Switch to dark mode\"><svg class=\"size-5 shrink-0\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\"></path></svg></button><button type=\"button\" class=\"rt-btn hidden px-4 py-2 text-xs sm:inline-flex\">Get Free Pass<!-- --> <svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-arrow-right size-3.5\" aria-hidden=\"true\"><path d=\"M5 12h14\"></path><path d=\"m12 5 7 7-7 7\"></path></svg></button></div></div></header><main class=\"relative z-10\"><section class=\"relative overflow-hidden pt-8 pb-16 lg:pt-14 lg:pb-24\"><div class=\"mx-auto max-w-7xl px-4 sm:px-6 lg:px-8\"><div class=\"grid grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-8\"><div class=\"lg:col-span-7\"><div class=\"\"><div class=\"inline-flex items-center gap-2 rounded-full border border-hairline bg-card/60 px-3.5 py-1.5 text-xs font-semibold backdrop-blur-sm\"><span class=\"flex size-2 animate-pulse rounded-full bg-up\"></span><span class=\"text-mute\">100% Free · Join 60,000+ Enrolled Students</span></div></div><h1 class=\"rt-h mt-5 text-3xl font-extrabold tracking-tight text-ink sm:text-5xl lg:text-[54px] lg:leading-[1.12]\">Learn Price Action With Structure</h1><p class=\"mt-4 max-w-2xl text-base text-mute sm:text-lg\">Actionable price action, disciplined risk management, and live market execution — completely free exclusive webinar.</p><div class=\"mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2\"><div class=\"rt-lift flex items-center gap-3 rounded-2xl border border-hairline bg-card/70 p-3.5 backdrop-blur-sm\"><div class=\"flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-video size-4\" aria-hidden=\"true\"><path d=\"m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5\"></path><rect x=\"2\" y=\"6\" width=\"14\" height=\"12\" rx=\"2\"></rect></svg></div><div><h4 class=\"text-xs font-semibold text-ink\">Live Interactive Zoom</h4><p class=\"text-[11px] text-mute\">Direct live Q&amp;A with real chart reviews</p></div></div><div class=\"rt-lift flex items-center gap-3 rounded-2xl border border-hairline bg-card/70 p-3.5 backdrop-blur-sm\"><div class=\"flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent-2/15 text-accent\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-graduation-cap size-4\" aria-hidden=\"true\"><path d=\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\"></path><path d=\"M22 10v6\"></path><path d=\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\"></path></svg></div><div><h4 class=\"text-xs font-semibold text-ink\">Zero Prior Experience</h4><p class=\"text-[11px] text-mute\">From basics to advanced technical setups</p></div></div><div class=\"rt-lift flex items-center gap-3 rounded-2xl border border-hairline bg-card/70 p-3.5 backdrop-blur-sm\"><div class=\"flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-shield-check size-4\" aria-hidden=\"true\"><path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"></path><path d=\"m9 12 2 2 4-4\"></path></svg></div><div><h4 class=\"text-xs font-semibold text-ink\">Strict Risk Models</h4><p class=\"text-[11px] text-mute\">1:3 asymmetric reward ratio systems</p></div></div><div class=\"rt-lift flex items-center gap-3 rounded-2xl border border-hairline bg-card/70 p-3.5 backdrop-blur-sm\"><div class=\"flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent-2/15 text-accent\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-send size-4\" aria-hidden=\"true\"><path d=\"M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z\"></path><path d=\"m21.854 2.147-10.94 10.939\"></path></svg></div><div><h4 class=\"text-xs font-semibold text-ink\">Telegram VIP Access</h4><p class=\"text-[11px] text-mute\">Free chart templates &amp; market guides</p></div></div></div><div class=\"mt-8 block lg:hidden\"><button type=\"button\" class=\"rt-btn w-full py-3.5 text-center\">Claim Your Free Pass Now<!-- --> <svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-arrow-down size-4\" aria-hidden=\"true\"><path d=\"M12 5v14\"></path><path d=\"m19 12-7 7-7-7\"></path></svg></button></div></div><div class=\"lg:sticky lg:top-24 lg:col-span-5\"><div id=\"lead-form\" data-solid=\"true\" class=\"scroll-mt-24 rounded-3xl border border-dashed border-hairline-strong bg-card p-8 text-center text-sm text-mute\">Lead form (disabled in preview)</div></div></div></div></section><div aria-hidden=\"true\" class=\"min-h-[420px]\"></div><div aria-hidden=\"true\" class=\"min-h-[420px]\"></div><div aria-hidden=\"true\" class=\"min-h-[420px]\"></div><div aria-hidden=\"true\" class=\"min-h-[420px]\"></div><div aria-hidden=\"true\" class=\"min-h-[420px]\"></div><div aria-hidden=\"true\" class=\"min-h-[420px]\"></div></main><div class=\"relative z-10\"><div aria-hidden=\"true\" class=\"min-h-[420px]\"></div></div></div>",
+  "sectionsHtml": "<header class=\"sticky top-0 z-40 border-b border-hairline/80 bg-bg/85 backdrop-blur-md\"><div class=\"mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8\"><div class=\"flex items-center gap-3\"><span class=\"block max-w-[220px] truncate text-lg font-extrabold uppercase leading-8 tracking-wide text-ink\" title=\"Arjun Mehta\">Arjun Mehta</span></div><nav aria-label=\"Sections\" class=\"hidden items-center gap-6 text-sm font-medium text-mute md:flex\"><a href=\"#learn\" class=\"transition-colors hover:text-ink\">What You&#x27;ll Learn</a><a href=\"#how\" class=\"transition-colors hover:text-ink\">How It Works</a><a href=\"#mentor\" class=\"transition-colors hover:text-ink\">About Mentor</a><a href=\"#faq\" class=\"transition-colors hover:text-ink\">FAQs</a></nav><div class=\"flex items-center gap-3\"><button type=\"button\" class=\"inline-flex items-center justify-center rounded-xl p-2 text-mute hover:bg-hairline hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent \" aria-label=\"Switch to dark mode\" title=\"Switch to dark mode\"><svg class=\"size-5 shrink-0\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\"></path></svg></button><button type=\"button\" class=\"rt-btn hidden px-4 py-2 text-xs sm:inline-flex\">Get Free Pass<!-- --> <svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-arrow-right size-3.5\" aria-hidden=\"true\"><path d=\"M5 12h14\"></path><path d=\"m12 5 7 7-7 7\"></path></svg></button></div></div></header>\n<section class=\"relative overflow-hidden pt-8 pb-16 lg:pt-14 lg:pb-24\"><div class=\"mx-auto max-w-7xl px-4 sm:px-6 lg:px-8\"><div class=\"grid grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-8\"><div class=\"lg:col-span-7\"><div class=\"\"><div class=\"inline-flex items-center gap-2 rounded-full border border-hairline bg-card/60 px-3.5 py-1.5 text-xs font-semibold backdrop-blur-sm\"><span class=\"flex size-2 animate-pulse rounded-full bg-up\"></span><span class=\"text-mute\">100% Free · Join 60,000+ Enrolled Students</span></div></div><h1 class=\"rt-h mt-5 text-3xl font-extrabold tracking-tight text-ink sm:text-5xl lg:text-[54px] lg:leading-[1.12]\">Learn Price Action With Structure</h1><p class=\"mt-4 max-w-2xl text-base text-mute sm:text-lg\">Actionable price action, disciplined risk management, and live market execution — completely free exclusive webinar.</p><div class=\"mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2\"><div class=\"rt-lift flex items-center gap-3 rounded-2xl border border-hairline bg-card/70 p-3.5 backdrop-blur-sm\"><div class=\"flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-video size-4\" aria-hidden=\"true\"><path d=\"m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5\"></path><rect x=\"2\" y=\"6\" width=\"14\" height=\"12\" rx=\"2\"></rect></svg></div><div><h4 class=\"text-xs font-semibold text-ink\">Live Interactive Zoom</h4><p class=\"text-[11px] text-mute\">Direct live Q&amp;A with real chart reviews</p></div></div><div class=\"rt-lift flex items-center gap-3 rounded-2xl border border-hairline bg-card/70 p-3.5 backdrop-blur-sm\"><div class=\"flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent-2/15 text-accent\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-graduation-cap size-4\" aria-hidden=\"true\"><path d=\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\"></path><path d=\"M22 10v6\"></path><path d=\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\"></path></svg></div><div><h4 class=\"text-xs font-semibold text-ink\">Zero Prior Experience</h4><p class=\"text-[11px] text-mute\">From basics to advanced technical setups</p></div></div><div class=\"rt-lift flex items-center gap-3 rounded-2xl border border-hairline bg-card/70 p-3.5 backdrop-blur-sm\"><div class=\"flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-shield-check size-4\" aria-hidden=\"true\"><path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"></path><path d=\"m9 12 2 2 4-4\"></path></svg></div><div><h4 class=\"text-xs font-semibold text-ink\">Strict Risk Models</h4><p class=\"text-[11px] text-mute\">1:3 asymmetric reward ratio systems</p></div></div><div class=\"rt-lift flex items-center gap-3 rounded-2xl border border-hairline bg-card/70 p-3.5 backdrop-blur-sm\"><div class=\"flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent-2/15 text-accent\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-send size-4\" aria-hidden=\"true\"><path d=\"M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z\"></path><path d=\"m21.854 2.147-10.94 10.939\"></path></svg></div><div><h4 class=\"text-xs font-semibold text-ink\">Telegram VIP Access</h4><p class=\"text-[11px] text-mute\">Free chart templates &amp; market guides</p></div></div></div><div class=\"mt-8 block lg:hidden\"><button type=\"button\" class=\"rt-btn w-full py-3.5 text-center\">Claim Your Free Pass Now<!-- --> <svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-arrow-down size-4\" aria-hidden=\"true\"><path d=\"M12 5v14\"></path><path d=\"m19 12-7 7-7-7\"></path></svg></button></div></div><div class=\"lg:sticky lg:top-24 lg:col-span-5\"><div id=\"lead-form\" data-solid=\"true\" class=\"scroll-mt-24 rounded-3xl border border-dashed border-hairline-strong bg-card p-8 text-center text-sm text-mute\">Lead form (disabled in preview)</div></div></div></div></section>\n<section id=\"learn\" class=\"scroll-mt-20 rt-tint py-16 lg:py-24\"><div class=\"mx-auto max-w-7xl px-4 sm:px-6 lg:px-8\"><div class=\"mx-auto max-w-3xl text-center\"><div class=\"\"><span class=\"inline-block rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent\">CORE CURRICULUM</span></div><h2 class=\"rt-h mt-3 text-2xl font-bold tracking-tight text-ink sm:text-4xl\">What You&#x27;ll Master in This Free Session</h2><p class=\"mt-3 text-sm text-mute sm:text-base\">No random indicators or guesswork. Learn how institutional traders analyze liquidity, structure high-probability trades, and protect capital in any market condition.</p></div><div class=\"mt-12 grid grid-cols-1 gap-6 md:grid-cols-2\"><div class=\"rt-lift flex min-w-0 flex-col justify-between rounded-3xl border border-hairline bg-card p-5 shadow-sm sm:p-8\"><div><div class=\"flex shrink-0 items-center justify-center bg-accent/10 text-accent size-12 rounded-2xl\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-trending-up size-6\" aria-hidden=\"true\"><path d=\"M16 7h6v6\"></path><path d=\"m22 7-8.5 8.5-5-5L2 17\"></path></svg></div><h3 class=\"rt-h mt-4 text-xl font-bold text-ink\">Institutional Price Action &amp; Market Structure</h3><p class=\"mt-2 text-sm text-mute\">Understand where big orders sit. Read support, resistance, liquidity sweeps, and candlestick confirmation without relying on cluttered indicators.</p></div><div class=\"mt-6\"><div class=\"relative w-full overflow-hidden rounded-2xl border border-hairline bg-card p-4 sm:p-5\"><div class=\"flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pb-3\"><div class=\"min-w-0\"><span class=\"text-xs font-semibold text-mute\">Institutional Breakout Model</span><div class=\"text-base font-bold text-ink sm:text-lg\">Price Action Architecture</div></div><div class=\"flex shrink-0 items-center gap-1.5 rounded-full bg-up/10 px-2.5 py-1 text-xs font-semibold text-up\"><span class=\"size-1.5 rounded-full bg-up animate-pulse\"></span>+1:3.4 Risk-to-Reward</div></div><div class=\"relative h-44 w-full\"><svg viewBox=\"0 0 600 180\" preserveAspectRatio=\"none\" class=\"h-full w-full overflow-visible\"><defs><linearGradient id=\"chartGradient\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0%\" stop-color=\"var(--accent)\" stop-opacity=\"0.4\"></stop><stop offset=\"100%\" stop-color=\"var(--accent)\" stop-opacity=\"0.0\"></stop></linearGradient></defs><line x1=\"0\" y1=\"45\" x2=\"600\" y2=\"45\" stroke=\"var(--hairline)\" stroke-dasharray=\"4 4\"></line><line x1=\"0\" y1=\"95\" x2=\"600\" y2=\"95\" stroke=\"var(--hairline)\" stroke-dasharray=\"4 4\"></line><line x1=\"0\" y1=\"145\" x2=\"600\" y2=\"145\" stroke=\"var(--hairline)\" stroke-dasharray=\"4 4\"></line><path d=\"M 0 120 L 50 110 L 100 140 L 150 95 L 200 130 L 250 80 L 300 115 L 350 65 L 400 45 L 450 70 L 500 30 L 550 55 L 600 20 L 600 180 L 0 180 Z\" fill=\"url(#chartGradient)\"></path><path d=\"M 0 120 L 50 110 L 100 140 L 150 95 L 200 130 L 250 80 L 300 115 L 350 65 L 400 45 L 450 70 L 500 30 L 550 55 L 600 20\" fill=\"none\" stroke=\"var(--accent)\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"250\" cy=\"80\" r=\"4.5\" fill=\"var(--card)\" stroke=\"var(--accent)\" stroke-width=\"3\"></circle><circle cx=\"500\" cy=\"30\" r=\"4.5\" fill=\"var(--card)\" stroke=\"var(--up)\" stroke-width=\"3\"></circle><circle cx=\"600\" cy=\"20\" r=\"5\" fill=\"var(--up)\"></circle></svg><div class=\"absolute left-[38%] top-[30%] -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md border border-hairline bg-bg px-2 py-0.5 text-[10px] font-semibold text-ink shadow-sm\">Liquidity Sweep Entry</div><div class=\"absolute right-0 top-2 whitespace-nowrap rounded-md border border-up/30 bg-up/10 px-2 py-0.5 text-[10px] font-bold text-up shadow-sm sm:right-4\">Take Profit Target Hit</div></div></div></div></div><div class=\"rt-lift flex min-w-0 flex-col justify-between rounded-3xl border border-hairline bg-card p-5 shadow-sm sm:p-8\"><div><div class=\"flex shrink-0 items-center justify-center bg-accent-2/15 text-accent size-12 rounded-2xl\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-shield-check size-6\" aria-hidden=\"true\"><path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"></path><path d=\"m9 12 2 2 4-4\"></path></svg></div><h3 class=\"rt-h mt-4 text-xl font-bold text-ink\">Disciplined Risk Management &amp; Asymmetric R:R</h3><p class=\"mt-2 text-sm text-mute\">Professional traders survive through capital preservation. Master strict stop-loss placement, position sizing algorithms, and never risk more than 1% per trade.</p></div><div class=\"mt-6\"><div class=\"rounded-2xl border border-hairline bg-card p-4 sm:p-5\"><div class=\"flex flex-wrap items-center justify-between gap-x-3 gap-y-1\"><span class=\"text-xs font-semibold text-mute\">Disciplined Sizing</span><span class=\"text-xs font-bold text-up\">1 : 3 R/R Guaranteed Model</span></div><div class=\"mt-3 flex h-6 w-full overflow-hidden rounded-xl bg-bg-alt p-1\"><div class=\"flex w-1/4 items-center justify-center whitespace-nowrap rounded-lg bg-down/20 text-[10px] font-bold text-down\">1x Risk</div><div class=\"ml-1 flex w-3/4 items-center justify-center whitespace-nowrap rounded-lg bg-up/20 text-[10px] font-bold text-up\">3x Target Return</div></div><div class=\"mt-2 flex flex-wrap justify-between gap-x-3 gap-y-1 text-[11px] text-mute\"><span>Stop Loss: Max 1% Equity</span><span>Target: 3% - 5% Profit</span></div></div></div></div><div class=\"rt-lift flex min-w-0 flex-col justify-between rounded-3xl border border-hairline bg-card p-5 shadow-sm sm:p-8\"><div><div class=\"flex shrink-0 items-center justify-center bg-accent/10 text-accent size-12 rounded-2xl\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-chart-candlestick lucide-candlestick-chart size-6\" aria-hidden=\"true\"><path d=\"M9 5v4\"></path><rect width=\"4\" height=\"6\" x=\"7\" y=\"9\" rx=\"1\"></rect><path d=\"M9 15v2\"></path><path d=\"M17 3v2\"></path><rect width=\"4\" height=\"8\" x=\"15\" y=\"5\" rx=\"1\"></rect><path d=\"M17 13v3\"></path><path d=\"M3 3v16a2 2 0 0 0 2 2h16\"></path></svg></div><h3 class=\"rt-h mt-4 text-xl font-bold text-ink\">Candlestick Mechanics &amp; Entry Triggers</h3><p class=\"mt-2 text-sm text-mute\">Recognize high-conviction continuation and reversal candlestick patterns. Know the precise bar close required before pulling the trigger.</p></div><div class=\"mt-6\"><div class=\"flex items-center justify-around gap-2 rounded-2xl border border-hairline bg-card p-4\"><div class=\"flex flex-col items-center\"><div class=\"w-0.5 bg-up\" style=\"height:10px\"></div><div class=\"w-3.5 rounded-sm sm:w-5 bg-up\" style=\"height:15px\"></div><div class=\"w-0.5 bg-up\" style=\"height:10px\"></div></div><div class=\"flex flex-col items-center\"><div class=\"w-0.5 bg-down\" style=\"height:5px\"></div><div class=\"w-3.5 rounded-sm sm:w-5 bg-down\" style=\"height:10px\"></div><div class=\"w-0.5 bg-down\" style=\"height:10px\"></div></div><div class=\"flex flex-col items-center\"><div class=\"w-0.5 bg-up\" style=\"height:8px\"></div><div class=\"w-3.5 rounded-sm sm:w-5 bg-up\" style=\"height:5px\"></div><div class=\"w-0.5 bg-up\" style=\"height:7px\"></div></div><div class=\"flex flex-col items-center\"><div class=\"w-0.5 bg-up\" style=\"height:5px\"></div><div class=\"w-3.5 rounded-sm sm:w-5 bg-up\" style=\"height:15px\"></div><div class=\"w-0.5 bg-up\" style=\"height:8px\"></div></div><div class=\"flex flex-col items-center\"><div class=\"w-0.5 bg-down\" style=\"height:7px\"></div><div class=\"w-3.5 rounded-sm sm:w-5 bg-down\" style=\"height:7px\"></div><div class=\"w-0.5 bg-down\" style=\"height:6px\"></div></div><div class=\"flex flex-col items-center\"><div class=\"w-0.5 bg-up\" style=\"height:4px\"></div><div class=\"w-3.5 rounded-sm sm:w-5 bg-up\" style=\"height:20px\"></div><div class=\"w-0.5 bg-up\" style=\"height:4px\"></div></div><div class=\"flex flex-col items-center\"><div class=\"w-0.5 bg-up\" style=\"height:5px\"></div><div class=\"w-3.5 rounded-sm sm:w-5 bg-up\" style=\"height:7px\"></div><div class=\"w-0.5 bg-up\" style=\"height:4px\"></div></div></div></div></div><div class=\"rt-lift flex min-w-0 flex-col justify-between rounded-3xl border border-hairline bg-card p-5 shadow-sm sm:p-8\"><div><div class=\"flex shrink-0 items-center justify-center bg-accent-2/15 text-accent size-12 rounded-2xl\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-brain size-6\" aria-hidden=\"true\"><path d=\"M12 18V5\"></path><path d=\"M15 13a4.17 4.17 0 01-3-4 4.17 4.17 0 01-3 4\"></path><path d=\"M17.707 6.294A3 3 0 1012 5a3 3 0 10-5.707 1.294\"></path><path d=\"M17.996 5.125a4 4 0 012.526 5.77\"></path><path d=\"M18 18a4 4 0 002-7.465\"></path><path d=\"M19.967 17.482a4 4 0 11-7.967.517 4 4 0 11-7.967-.517\"></path><path d=\"M6 18a4 4 0 01-2-7.465\"></path><path d=\"M6.004 5.125a4 4 0 00-2.526 5.77\"></path></svg></div><h3 class=\"rt-h mt-4 text-xl font-bold text-ink\">Trading Psychology &amp; Emotion Management</h3><p class=\"mt-2 text-sm text-mute\">Eliminate revenge trading, FOMO, and premature exits. Learn the daily routines and journaling habits used by consistently profitable market operators.</p></div><div class=\"mt-6\"><div class=\"rounded-2xl border border-hairline bg-card p-4 sm:p-5\"><div class=\"flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs font-semibold text-mute\"><span>Trader Discipline Score</span><span class=\"font-bold text-up\">94% Target Compliance</span></div><div class=\"mt-3 space-y-2\"><div class=\"flex flex-wrap items-center justify-between gap-x-3 text-xs\"><span class=\"text-mute\">Zero Revenge Trades</span><span class=\"font-semibold text-ink\">100% Enforced</span></div><div class=\"flex flex-wrap items-center justify-between gap-x-3 text-xs\"><span class=\"text-mute\">Max Daily Loss Cutoff</span><span class=\"font-semibold text-ink\">2% Total Capital</span></div></div></div></div></div></div></div></section>\n<section id=\"how\" class=\"scroll-mt-20 py-16 lg:py-24\"><div class=\"mx-auto max-w-7xl px-4 sm:px-6 lg:px-8\"><div class=\"mx-auto max-w-3xl text-center\"><div class=\"\"><span class=\"inline-block rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent\">SIMPLE 3-STEP PROCESS</span></div><h2 class=\"rt-h mt-3 text-2xl font-bold tracking-tight text-ink sm:text-4xl\">How It Works: From Sign-Up to Live Class</h2><p class=\"mt-3 text-sm text-mute sm:text-base\">Zero complicated setup. You can reserve your seat and receive your access credentials in less than 60 seconds.</p></div><div class=\"mt-12 grid grid-cols-1 gap-8 md:grid-cols-3\"><div class=\"rt-lift relative rounded-3xl border border-hairline bg-card p-6 shadow-sm sm:p-8\"><div class=\"flex size-12 items-center justify-center rounded-2xl bg-accent text-lg font-bold text-accent-ink\">1</div><h3 class=\"rt-h mt-5 text-lg font-bold text-ink sm:text-xl\">Register Your Free Pass</h3><p class=\"mt-2 text-sm text-mute\">Fill in your name, WhatsApp number, and trading background in the quick form on this page.</p></div><div class=\"rt-lift relative rounded-3xl border border-hairline bg-card p-6 shadow-sm sm:p-8\"><div class=\"flex size-12 items-center justify-center rounded-2xl bg-accent text-lg font-bold text-accent-ink\">2</div><h3 class=\"rt-h mt-5 text-lg font-bold text-ink sm:text-xl\">Get Zoom Link on Telegram</h3><p class=\"mt-2 text-sm text-mute\">Receive your personal Zoom meeting room ID, calendar reminder, and session prep kit directly on WhatsApp and Telegram.</p></div><div class=\"rt-lift relative rounded-3xl border border-hairline bg-card p-6 shadow-sm sm:p-8\"><div class=\"flex size-12 items-center justify-center rounded-2xl bg-accent text-lg font-bold text-accent-ink\">3</div><h3 class=\"rt-h mt-5 text-lg font-bold text-ink sm:text-xl\">Attend Live &amp; Trade Confidently</h3><p class=\"mt-2 text-sm text-mute\">Join the live webinar on Zoom, watch live chart breakdowns, and get your doubts cleared in the interactive mentor Q&amp;A.</p></div></div></div></section>\n<section id=\"mentor\" class=\"scroll-mt-20 rt-tint py-16 lg:py-24\"><div class=\"mx-auto max-w-7xl px-4 sm:px-6 lg:px-8\"><div class=\"overflow-hidden rounded-3xl border border-hairline bg-card shadow-lg\"><div class=\"grid grid-cols-1 items-center gap-8 p-8 sm:p-12 lg:grid-cols-12 lg:gap-12\"><div class=\"flex flex-col items-center text-center lg:col-span-4 lg:items-start lg:text-left\"><h3 class=\"rt-h text-2xl font-bold text-ink\">Arjun Mehta</h3><p class=\"text-sm font-medium text-accent\">Lead Market Mentor &amp; Educator</p><div class=\"mt-4 flex items-center gap-2 rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent\"><span>Verified Technical Analyst</span></div></div><div class=\"lg:col-span-8\"><h4 class=\"rt-h text-lg font-bold text-ink sm:text-xl\">Dedicated to Creating Disciplined, Independent Traders</h4><p class=\"mt-3 text-sm leading-relaxed text-mute sm:text-base\">8 years of live market mentorship.</p><p class=\"mt-3 text-sm leading-relaxed text-mute sm:text-base\">With over 8 years of active market experience across equities, commodities, and currencies, our approach is centered around risk mitigation, probabilistic edge, and realistic expectations. We reject overnight-wealth myths in favor of structured, sustainable trading habits.</p></div></div></div></div></section>\n<section id=\"stats\" class=\"scroll-mt-20 py-16\"><div class=\"mx-auto max-w-7xl px-4 sm:px-6 lg:px-8\"><div class=\"grid grid-cols-2 gap-4 text-center md:grid-cols-4 md:gap-8\"><div class=\"rt-lift rounded-2xl border border-hairline bg-card p-6 shadow-sm\"><div class=\"text-2xl font-extrabold text-ink sm:text-4xl\"><span>0<!-- -->+</span></div><div class=\"mt-1 text-xs font-medium text-mute sm:text-sm\">Students Mentored</div></div><div class=\"rt-lift rounded-2xl border border-hairline bg-card p-6 shadow-sm\"><div class=\"text-2xl font-extrabold text-ink sm:text-4xl\"><span>0.0<!-- --> / 5</span></div><div class=\"mt-1 text-xs font-medium text-mute sm:text-sm\">Average Learner Rating</div></div><div class=\"rt-lift rounded-2xl border border-hairline bg-card p-6 shadow-sm\"><div class=\"text-2xl font-extrabold text-ink sm:text-4xl\"><span>0<!-- -->%</span></div><div class=\"mt-1 text-xs font-medium text-mute sm:text-sm\">Positive Feedback Rate</div></div><div class=\"rt-lift rounded-2xl border border-hairline bg-card p-6 shadow-sm\"><div class=\"text-2xl font-extrabold text-ink sm:text-4xl\">100%</div><div class=\"mt-1 text-xs font-medium text-mute sm:text-sm\">Free Live Access</div></div></div></div></section>\n<section id=\"faq\" class=\"scroll-mt-20 rt-tint py-16 lg:py-24\"><div class=\"mx-auto max-w-4xl px-4 sm:px-6 lg:px-8\"><div class=\"mx-auto max-w-3xl text-center\"><div class=\"\"><span class=\"inline-block rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent\">GOT QUESTIONS?</span></div><h2 class=\"rt-h mt-3 text-2xl font-bold tracking-tight text-ink sm:text-4xl\">Frequently Asked Questions</h2><p class=\"mt-3 text-sm text-mute sm:text-base\">Everything you need to know about the free masterclass and live access.</p></div><div class=\"mt-10 space-y-3\"><div class=\"overflow-hidden rounded-2xl border border-hairline bg-card transition\"><h3><button type=\"button\" aria-expanded=\"true\" aria-controls=\"_R_6_-panel\" class=\"flex w-full items-center justify-between gap-4 p-5 text-left text-sm font-semibold text-ink sm:text-base\"><span class=\"flex items-center gap-3\">Is this trading masterclass really 100% free?</span><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-minus size-4 shrink-0 text-mute\" aria-hidden=\"true\"><path d=\"M5 12h14\"></path></svg></button></h3><div id=\"_R_6_-panel\" role=\"region\" class=\"border-t border-hairline px-5 pb-5 pt-3 text-xs leading-relaxed text-mute sm:text-sm\">Yes, 100% free with no hidden fees or charges. Our mission is to promote structured financial literacy and disciplined risk management across India and globally.</div></div><div class=\"overflow-hidden rounded-2xl border border-hairline bg-card transition\"><h3><button type=\"button\" aria-expanded=\"false\" aria-controls=\"_R_a_-panel\" class=\"flex w-full items-center justify-between gap-4 p-5 text-left text-sm font-semibold text-ink sm:text-base\"><span class=\"flex items-center gap-3\">Do I need prior trading experience to attend?</span><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-plus size-4 shrink-0 text-mute\" aria-hidden=\"true\"><path d=\"M5 12h14\"></path><path d=\"M12 5v14\"></path></svg></button></h3></div><div class=\"overflow-hidden rounded-2xl border border-hairline bg-card transition\"><h3><button type=\"button\" aria-expanded=\"false\" aria-controls=\"_R_e_-panel\" class=\"flex w-full items-center justify-between gap-4 p-5 text-left text-sm font-semibold text-ink sm:text-base\"><span class=\"flex items-center gap-3\">How will I receive the Zoom meeting link?</span><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-plus size-4 shrink-0 text-mute\" aria-hidden=\"true\"><path d=\"M5 12h14\"></path><path d=\"M12 5v14\"></path></svg></button></h3></div><div class=\"overflow-hidden rounded-2xl border border-hairline bg-card transition\"><h3><button type=\"button\" aria-expanded=\"false\" aria-controls=\"_R_i_-panel\" class=\"flex w-full items-center justify-between gap-4 p-5 text-left text-sm font-semibold text-ink sm:text-base\"><span class=\"flex items-center gap-3\">Will there be a live Q&amp;A session with the mentor?</span><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-plus size-4 shrink-0 text-mute\" aria-hidden=\"true\"><path d=\"M5 12h14\"></path><path d=\"M12 5v14\"></path></svg></button></h3></div><div class=\"overflow-hidden rounded-2xl border border-hairline bg-card transition\"><h3><button type=\"button\" aria-expanded=\"false\" aria-controls=\"_R_m_-panel\" class=\"flex w-full items-center justify-between gap-4 p-5 text-left text-sm font-semibold text-ink sm:text-base\"><span class=\"flex items-center gap-3\">Can I watch a recording if I miss the live session?</span><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-plus size-4 shrink-0 text-mute\" aria-hidden=\"true\"><path d=\"M5 12h14\"></path><path d=\"M12 5v14\"></path></svg></button></h3></div></div></div></section>\n<section class=\"py-16 lg:py-20\"><div class=\"mx-auto max-w-5xl px-4 sm:px-6 lg:px-8\"><div class=\"relative overflow-hidden rounded-3xl border border-accent/20 bg-gradient-to-br from-accent/10 via-card to-card p-8 text-center shadow-xl sm:p-12\"><div class=\"relative z-10 mx-auto max-w-2xl\"><span class=\"rounded-full bg-accent/15 px-3 py-1 text-xs font-semibold text-accent\">RESERVE YOUR FREE SPOT</span><h2 class=\"rt-h mt-4 text-2xl font-bold tracking-tight text-ink sm:text-4xl\">Ready to Level Up Your Trading Game?</h2><p class=\"mt-3 text-sm text-mute sm:text-base\">Seats for the live Zoom room are strictly limited to maintain high audio/video clarity and interactive Q&amp;A. Claim your pass now before registration closes.</p><div class=\"mt-8 flex justify-center\"><button type=\"button\" class=\"rt-btn px-8 py-4 text-base\">Claim My Free Pass Now<!-- --> <svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-arrow-right size-4\" aria-hidden=\"true\"><path d=\"M5 12h14\"></path><path d=\"m12 5 7 7-7 7\"></path></svg></button></div></div></div></div></section>\n<footer class=\"border-t border-hairline bg-bg-alt/80 py-12 text-xs text-mute\"><div class=\"mx-auto max-w-7xl px-4 sm:px-6 lg:px-8\"><div class=\"flex flex-col items-center justify-between gap-4 sm:flex-row\"><div class=\"flex items-center gap-2\"><span class=\"font-bold text-ink\">Arjun Mehta</span><span>·</span><span>Trading Education &amp; Mentorship</span></div><div>© <!-- -->2026<!-- --> <!-- -->Arjun Mehta<!-- -->. All rights reserved.</div></div><div class=\"mt-8\"><div class=\"rounded-2xl border border-hairline bg-card/60 p-4 text-[11px] leading-relaxed text-faint\"><b class=\"font-semibold text-mute\">Risk Disclaimer: </b>Trading financial instruments involves significant risk of loss and is not suitable for everyone. All content provided is strictly for educational and informational purposes only. No guaranteed returns or investment advice.</div></div></div></footer>"
+}

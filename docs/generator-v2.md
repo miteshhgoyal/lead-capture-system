@@ -22,7 +22,7 @@ Before any section variant is selected, `pickArtDirection()` resolves an `ArtDir
 - **Contrast & Accent Budget**: `accentSpend` keeps accent-colored elements low (`<= 8%` median), while `contrastPlan` guarantees at least one non-adjacent full-bleed inverted band (`data-band-inverted="true"`).
 
 ## 3. Component Variant System (`lib/page-builder/variants.ts`, `pro-registry.ts`)
-Every Pro component and backdrop exposes multiple orthogonal visual axes (65+ exposed axes in total).
+Every Pro component and backdrop exposes multiple orthogonal visual axes (79 exposed axes in total).
 - Each component declares its `weight` (`light | medium | heavy`), `footprint` (`inline | section | bleed`), `attention` (`quiet | normal | moment`), global `unique` lock, and capability `needs` (`variableFont`, `pointer`).
 - **Adding a component or axis**:
   1. Add/extend the entry in `COMPONENT_VARIANT_SPECS` (`lib/page-builder/variants.ts`) with a `defaultValue` matching the baseline visual.
@@ -30,7 +30,7 @@ Every Pro component and backdrop exposes multiple orthogonal visual axes (65+ ex
   3. Register structural rules or conflict tags in `PRO_REGISTRY` / `STRUCTURAL_META_OVERRIDES` (`lib/page-builder/pro-registry.ts`).
 
 ## 4. Rhythm Grammar & Solver Rules (`lib/page-builder/rhythm.ts`, `compatibility.ts`, `generate.ts`)
-Each archetype defines 4 curated `SkeletonTemplate` sequences varying band height (`compact | standard | tall | bleed`). `generateProPartnerPage()` solves slots in up to 64 deterministic attempts and verifies via `validatePage()`:
+Each archetype defines 6 curated `SkeletonTemplate` sequences (36 total) varying band height (`compact | standard | tall | bleed`). `generateProPartnerPage()` solves slots in up to 64 deterministic attempts and verifies via `validatePage()`:
 1. **Attention Budget**: Max 1 `"heroic"` moment in the above-fold hero viewport; when `hero_pro2` or `hero_pro4` conflicts with a heroic headline treatment, the solver re-draws a calmer headline rather than dropping the visual deck/ring. No two heavy or moment sections are adjacent.
 2. **Single Marquee Limit**: At most one marquee across `hero_pro5`, `cta_pro3`, and `footer_pro2` (enforced in both solver and renderer).
 3. **Global Uniqueness**: `ScrollExpandFrame`, `OrbitCardRing`, `ModuleCardDeck`, `WorkshopTicketPass`, `DeliverablesStack`, `FlashcardReviewDeck`, `MentorStickerBoard`, and `AsciiMonogram` appear at most once per page. `ScrollExpandFrame` never appears in the first two sections or alongside a hero deck/ring.

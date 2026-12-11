@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { BookOpen, CheckCircle2, FileSpreadsheet, Video } from "lucide-react";
+import { NEUTRAL_WIDGET_DEFAULTS } from "@/lib/page-builder/archetype-data";
 
 export interface DeliverableItem {
   id: string;
@@ -10,12 +11,6 @@ export interface DeliverableItem {
   kind: "live" | "sheet" | "guide";
 }
 
-const DEFAULT_DELIVERABLES: DeliverableItem[] = [
-  { id: "d1", kind: "live", title: "Live Masterclass Seat", detail: "Interactive Zoom session + chart Q&A" },
-  { id: "d2", kind: "sheet", title: "Position Sizing Worksheet", detail: "Simple risk-per-setup reference" },
-  { id: "d3", kind: "guide", title: "Pre-Market Review Checklist", detail: "Step-by-step routine template" },
-];
-
 const ICONS = {
   live: Video,
   sheet: FileSpreadsheet,
@@ -23,28 +18,37 @@ const ICONS = {
 };
 
 /**
- * Adapted from ToastStack: static session deliverables arranged in a 3-card depth stack
+ * Adapted from ToastStack: static deliverables arranged in a 3-card depth stack
  * that fans open cleanly on hover, focus, or tap. Zero fake notifications.
  */
 export function DeliverablesStack({
-  items = DEFAULT_DELIVERABLES,
+  items = NEUTRAL_WIDGET_DEFAULTS.deliverables.items,
+  badgeText = NEUTRAL_WIDGET_DEFAULTS.deliverables.badge,
+  peek = "compact",
+  gap = "tight",
   className = "",
 }: {
   items?: readonly DeliverableItem[];
+  badgeText?: string;
+  peek?: "compact" | "spread";
+  gap?: "tight" | "airy";
   className?: string;
 }) {
-  const list = (items.length ? items : DEFAULT_DELIVERABLES).slice(0, 3);
-  const [open, setOpen] = useState(false);
+  const list = (items.length ? items : NEUTRAL_WIDGET_DEFAULTS.deliverables.items).slice(0, 3);
+  const [open, setOpen] = useState(peek === "spread");
 
   return (
     <div
       className={`rounded-[var(--radius-2xl,1rem)] border border-hairline bg-card p-5 ${className}`.trim()}
       onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
+      onMouseLeave={() => peek !== "spread" && setOpen(false)}
     >
       <div className="mb-4 flex items-center justify-between gap-2">
-        <span className="pro-mono text-[11px] font-bold uppercase tracking-wider" style={{ color: "var(--accent-text, var(--accent))" }}>
-          INCLUDED FREE
+        <span
+          className="pro-mono text-[11px] font-bold uppercase tracking-wider"
+          style={{ color: "var(--accent-text, var(--accent))" }}
+        >
+          {badgeText}
         </span>
         <button
           type="button"
@@ -56,7 +60,7 @@ export function DeliverablesStack({
         </button>
       </div>
 
-      <div className="space-y-2.5">
+      <div className={gap === "airy" ? "space-y-3.5" : "space-y-2.5"}>
         {list.map((item, idx) => {
           const IconCmp = ICONS[item.kind] ?? CheckCircle2;
           const overlap = !open && idx > 0;
@@ -67,7 +71,7 @@ export function DeliverablesStack({
                 transform: overlap ? `translateY(${-idx * 6}px) scale(${1 - idx * 0.03})` : "none",
                 zIndex: list.length - idx,
               }}
-              className="relative flex items-center gap-3 rounded-xl border border-hairline bg-bg p-3.5 shadow-sm transition-transform duration-300"
+              className="relative flex items-center gap-3 rounded-xl border border-hairline bg-bg p-3.5 shadow-xs transition-transform duration-300"
             >
               <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent">
                 <IconCmp className="size-4" aria-hidden="true" />

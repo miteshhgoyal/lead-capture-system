@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { LegalPage } from "@/components/legal/LegalPage";
 
 export const metadata: Metadata = { title: "Privacy Policy" };
@@ -26,7 +27,7 @@ export default function PrivacyPage() {
       <p><strong>Sharing:</strong> data is shared only with Meta (to deliver messages) and the infrastructure providers that host this service. We do not sell personal data.</p>
 
       <h2>Your choices and deletion</h2>
-      <p>You can remove our access in your Instagram or Facebook settings (Apps and websites), which triggers automatic deletion of the data linked to your account. You can also follow the steps on our <a href="/data-deletion">data deletion page</a> or <a href="/contact">contact us</a>.</p>
+      <p>You can remove our access in your Instagram or Facebook settings (Apps and websites), which triggers automatic deletion of the data linked to your account. You can also follow the steps on our <Link href="/data-deletion">data deletion page</Link> or <Link href="/contact">contact us</Link>.</p>
 
       <h2>Security</h2>
       <p>We use encrypted connections, hashed passwords, encrypted access tokens, signed webhooks and access controls. No system is perfectly secure, but we work to protect your data.</p>

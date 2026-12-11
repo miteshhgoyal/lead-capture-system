@@ -1,25 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import dynamic from "next/dynamic";
 import type { CSSProperties } from "react";
 import type {
   AnimationStyle,
   Backdrop,
+  BandHeightRhythm,
   ButtonStyle,
+  ComponentVariantMap,
   LayoutConfig,
   SectionKey,
   Surface,
+  SurfaceMode,
   TypeStyle,
 } from "@/lib/page-builder/types";
 import { AnimationProvider, useAnimationPreset } from "./motion";
 import { PageBackdrop } from "./fx/PageBackdrop";
 import type { ResolvedPage } from "./page-context";
 import { RenderSection } from "./registry";
-
-const ProSectionAddon = dynamic(() =>
-  import("./pro/ProSectionAddon").then((m) => m.ProSectionAddon)
-);
 
 export interface LandingPageClientProps {
   resolved: Pick<ResolvedPage, "order" | "content" | "ctx" | "themeVars">;
@@ -31,7 +29,11 @@ export interface LandingPageClientProps {
   surface?: Surface;
   formMode?: "lead" | "partner";
   isPro?: boolean;
-  proWidgets?: Partial<Record<SectionKey, string>>;
+  styleId?: string;
+  surfaceMode?: SurfaceMode;
+  sectionRhythm?: Partial<Record<SectionKey, BandHeightRhythm>>;
+  invertedSections?: readonly SectionKey[];
+  variantConfig?: ComponentVariantMap;
 }
 
 function PageBody({
@@ -43,28 +45,43 @@ function PageBody({
   surface,
   formMode = "lead",
   isPro = false,
-  proWidgets,
+  styleId,
+  surfaceMode,
+  sectionRhythm,
+  invertedSections,
+  variantConfig,
 }: Omit<LandingPageClientProps, "animationStyle">) {
   const preset = useAnimationPreset();
   const style = resolved.themeVars as CSSProperties;
   const { order, content, ctx } = resolved;
+  const invertedSet = new Set(invertedSections ?? ctx.invertedSections ?? []);
+
   const render = (k: SectionKey) => {
     const vid = layoutConfig[k];
-    const addon = !vid?.includes("_pro") ? proWidgets?.[k] : undefined;
-    if (!addon) {
+    const isInverted = isPro && invertedSet.has(k) && k !== "navbar" && k !== "footer";
+    const rhythm = isPro ? sectionRhythm?.[k] : undefined;
+
+    if (!isInverted && !rhythm) {
       return <RenderSection key={k} name={k} variantId={vid} content={content[k]} ctx={ctx} />;
     }
+
     return (
-      <div key={k}>
+      <div
+        key={k}
+        data-band-inverted={isInverted ? "true" : undefined}
+        data-rhythm={rhythm}
+        className={isInverted ? "pro-band-inverted w-full" : undefined}
+      >
         <RenderSection name={k} variantId={vid} content={content[k]} ctx={ctx} />
-        <ProSectionAddon section={k} widgetId={addon} content={content[k]} ctx={ctx} />
       </div>
     );
   };
 
   return (
     <div
-      className="min-h-screen bg-bg text-ink transition-colors duration-300"
+      className={`min-h-screen bg-bg text-ink transition-colors duration-300 ${
+        surfaceMode === "dark" ? "dark" : ""
+      }`.trim()}
       style={style}
       data-btn={buttonStyle}
       data-type={typeStyle}
@@ -72,9 +89,10 @@ function PageBody({
       data-lift={String(preset.hoverLift)}
       data-surface={surface ?? "solid"}
       data-pro-theme={isPro ? "true" : undefined}
+      data-pro-style={isPro && styleId ? styleId : undefined}
+      data-surface-mode={isPro && surfaceMode ? surfaceMode : undefined}
     >
-      {/* One shared atmosphere under every section (themeConfig.backdrop; "blobs" = the original glow) */}
-      <PageBackdrop kind={backdrop} />
+      <PageBackdrop kind={backdrop} isPro={isPro} variantConfig={variantConfig} />
 
       {formMode === "partner" && (
         <div className="relative z-20 border-b border-hairline bg-card/80 px-4 py-2 text-center text-xs text-mute backdrop-blur">
@@ -86,7 +104,6 @@ function PageBody({
       )}
       {order.filter((k) => k === "navbar").map(render)}
       <main className="relative z-10">{order.filter((k) => k !== "navbar" && k !== "footer").map(render)}</main>
-      {/* Same stacking as <main>, so the fixed backdrop never paints over the footer */}
       <div className="relative z-10">{order.filter((k) => k === "footer").map(render)}</div>
     </div>
   );
@@ -105,7 +122,11 @@ export function LandingPageClient(props: LandingPageClientProps) {
         surface={props.surface}
         formMode={props.formMode}
         isPro={props.isPro}
-        proWidgets={props.proWidgets}
+        styleId={props.styleId}
+        surfaceMode={props.surfaceMode}
+        sectionRhythm={props.sectionRhythm}
+        invertedSections={props.invertedSections}
+        variantConfig={props.variantConfig}
       />
     </AnimationProvider>
   );

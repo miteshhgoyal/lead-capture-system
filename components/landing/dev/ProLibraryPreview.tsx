@@ -11,6 +11,7 @@ import { HeroHeadline } from "../pro/headlines/HeroHeadline";
 import { ModuleCardDeck } from "../pro/visuals/ModuleCardDeck";
 import { OrbitCardRing } from "../pro/visuals/OrbitCardRing";
 import { ScrollExpandFrame } from "../pro/visuals/ScrollExpandFrame";
+import { SessionFlowCanvas } from "../pro/visuals/SessionFlowCanvas";
 import { WorkshopTicketPass } from "../pro/visuals/WorkshopTicketPass";
 import { AsciiMonogramAccent } from "../pro/visuals/AsciiMonogramAccent";
 import { TestimonialReactions } from "../pro/proof/TestimonialReactions";
@@ -288,6 +289,7 @@ export function ProLibraryPreview({ initialStyleId }: { initialStyleId: string }
         <div className="overflow-x-auto pb-2">
           <div
             data-pro-theme="true"
+            data-pro-style={style.id}
             data-btn={style.buttonStyle}
             data-type={style.typeStyle}
             data-surface={style.surface}
@@ -334,6 +336,9 @@ export function ProLibraryPreview({ initialStyleId }: { initialStyleId: string }
             <div className="space-y-4">
               <WorkshopTicketPass brandName="Sample Academy" mentorName="Arjun Mehta" />
               <AsciiMonogramAccent label="OSA" />
+            </div>
+            <div className="lg:col-span-2">
+              <SessionFlowCanvas brandName="Sample Academy" />
             </div>
             <div className="lg:col-span-2">
               <OrbitCardRing />
@@ -398,6 +403,7 @@ export function ProLibraryPreview({ initialStyleId }: { initialStyleId: string }
           <h2 className="text-base font-bold">Pro Section Variants Preview (Group 5)</h2>
           <div
             data-pro-theme="true"
+            data-pro-style={style.id}
             data-btn={style.buttonStyle}
             data-type={style.typeStyle}
             data-surface={style.surface}

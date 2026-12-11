@@ -26,7 +26,9 @@ export function usePointerDrag(options: UsePointerDragOptions = {}) {
   const { disabled = false, rubberLimit = 160 } = options;
   const [dragging, setDragging] = useState(false);
   const optsRef = useRef(options);
-  optsRef.current = options;
+  useEffect(() => {
+    optsRef.current = options;
+  });
 
   const activeRef = useRef<{
     pid: number;

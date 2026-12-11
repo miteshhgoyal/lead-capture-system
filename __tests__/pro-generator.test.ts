@@ -43,7 +43,7 @@ describe("Pro Generator & Property Check", () => {
         layoutConfig: plan.layoutConfig,
         themeConfig: plan.themeConfig,
         primaryColor,
-        extraComponentIds: Object.values(plan.themeConfig.proWidgets ?? {}),
+        sectionOrder: plan.sectionOrder,
       });
 
       assert.equal(

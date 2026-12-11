@@ -21,7 +21,7 @@ export function EditorialSerifHeadline({
           </span>
         </div>
       ) : null}
-      <h1 className="rt-h text-3xl font-semibold tracking-tight text-ink sm:text-5xl lg:text-[54px] lg:leading-[1.08]">
+      <h1 className="rt-h pro-hero-display font-semibold text-ink">
         {text}
       </h1>
     </div>

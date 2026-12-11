@@ -18,6 +18,7 @@ export { AsciiMonogramAccent } from "./visuals/AsciiMonogramAccent";
 export { ModuleCardDeck } from "./visuals/ModuleCardDeck";
 export { OrbitCardRing } from "./visuals/OrbitCardRing";
 export { ScrollExpandFrame } from "./visuals/ScrollExpandFrame";
+export { SessionFlowCanvas } from "./visuals/SessionFlowCanvas";
 export { WorkshopTicketPass } from "./visuals/WorkshopTicketPass";
 
 // 12-15: Proof & Trust (EmojiReactions, Like, ToastStack, Stickers)

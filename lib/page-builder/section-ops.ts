@@ -311,6 +311,7 @@ export function applyStyleToLayout(
     fontPairing: style.fontPairing,
     headlineTreatment: style.headlineTreatments[0] ?? "headline_none",
     motionPreset: style.motionPreset,
+    mode: style.defaultMode,
   };
 
   const nextLayout: LayoutConfig = { ...state.layoutConfig };

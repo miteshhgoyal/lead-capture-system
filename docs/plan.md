@@ -137,9 +137,9 @@ Each entry includes: `id`, `slot`, `section` (optional `SectionKey`), `name`, `m
 - `generatePartnerPage(partner, options)`:
   - If `options.legacy` or `!isProLibraryEnabled()` (when `options.pro` is not explicitly true): runs **exact existing** `generatePartnerPage` logic unchanged.
   - When `isProLibraryEnabled()` (or `options.pro === true`):
-    1. **Stage 1**: Seeded draw (`mulberry32`) selects `styleId` from the 7 styles (respecting optional `niche` or explicit `styleId`), derives palette + accessible contrast tokens, backdrop, surface, button, radius, font pairing, motion preset.
-    2. **Stage 2**: Seeded draw picks one compatible variant per section (filtered by `style.moods` and `checkPageCompatibility`), plus compatible headline treatment and copy pool tagged by `niche`.
-    3. Post-check enforces all composition rules; property test verifies 10,000 seeds produce 0 violations.
+    1. **Stage 1 (Art Direction)**: Seeded draw (`mulberry32`) selects an aesthetic family (`12` families in `styles.ts` including dark-native options) and unbundles palette, font pairing, light/dark surface, backdrop, button, radius, motion preset, display scale, density, and contrast plan (`lib/page-builder/art-direction.ts`).
+    2. **Stage 2 (Rhythm & Constraint Solver)**: Selects a curated archetype skeleton template (`lib/page-builder/rhythm.ts`) and solves compatible section variants & component variant axes (`lib/page-builder/variants.ts`), with deterministic fallback (`lib/page-builder/generate.ts`).
+    3. See `docs/generator-v2.md` for full v2 rules, copy-lint, and verification thresholds.
 
 ---
 

@@ -2,7 +2,16 @@ import { getLuminance, getReadableTextColor, hexToHsl, hslToHex } from "../theme
 import { deriveAccessibleTokens } from "./contrast";
 import { getProMotionPreset } from "./motion-presets";
 import { FONT_PAIRINGS } from "./styles";
-import type { AnimationStyle, Backdrop, ButtonStyle, RadiusStyle, Surface, ThemeConfig, TypeStyle } from "./types";
+import type {
+  AnimationStyle,
+  Backdrop,
+  ButtonStyle,
+  DisplayScale,
+  RadiusStyle,
+  Surface,
+  ThemeConfig,
+  TypeStyle,
+} from "./types";
 
 /**
  * A palette recipe says how the gradient partner of the brand colour is derived from it.
@@ -64,6 +73,12 @@ const RADIUS_VALUES: Record<RadiusStyle, { xl: string; "2xl": string; "3xl": str
   sharp: { xl: "0.25rem", "2xl": "0.375rem", "3xl": "0.5rem" },
   soft: { xl: "0.75rem", "2xl": "1rem", "3xl": "1.5rem" },
   round: { xl: "1rem", "2xl": "1.5rem", "3xl": "2.25rem" },
+};
+
+const DISPLAY_SCALE_VARS: Record<DisplayScale, { size: string; track: string }> = {
+  standard: { size: "clamp(2.1rem, 3.6vw, 3.375rem)", track: "-0.025em" },
+  large: { size: "clamp(2.45rem, 6.2vw, 5.75rem)", track: "-0.04em" },
+  oversized: { size: "clamp(2.65rem, 9.2vw, 8.5rem)", track: "-0.045em" },
 };
 
 export function findPalette(id: string): PaletteRecipe {
@@ -139,6 +154,11 @@ export function buildThemeVars(primaryColor: string | undefined, theme: ThemeCon
       vars["--pro-font-body"] = pairing.bodyVar;
       if (pairing.monoVar) vars["--pro-font-mono"] = pairing.monoVar;
     }
+
+    const scaleSpec = DISPLAY_SCALE_VARS[theme.displayScale ?? "standard"] ?? DISPLAY_SCALE_VARS.standard;
+    vars["--pro-display-size"] = scaleSpec.size;
+    vars["--pro-display-track"] = scaleSpec.track;
+    vars["--pro-body-measure"] = theme.density === "airy" ? "50ch" : "56ch";
 
     const motion = getProMotionPreset(theme.motionPreset);
     if (motion) {

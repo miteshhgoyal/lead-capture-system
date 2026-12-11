@@ -1,15 +1,45 @@
 "use client";
 
-import type { Backdrop } from "@/lib/page-builder/types";
-import { Aurora, BlueprintGrid, DotGrid, DotMatrix, GraphPaper, Mesh, Noise, RuledPaper, Topographic } from "./backgrounds";
+import type { Backdrop, ComponentVariantMap } from "@/lib/page-builder/types";
+import { resolveVariant } from "@/lib/page-builder/variants";
+import {
+  Aurora,
+  Beams,
+  BlueprintGrid,
+  DotGrid,
+  DotMatrix,
+  GraphPaper,
+  Mesh,
+  Noise,
+  RuledPaper,
+  Topographic,
+} from "./backgrounds";
+
+interface CursorGridVariant {
+  gridStyle: "lines" | "dashed" | "dots" | "crosses";
+  highlight: "area" | "cell";
+  falloff: "linear" | "smooth" | "sharp";
+  ambient: boolean;
+}
 
 /**
  * The fixed atmosphere under every section of a page (themeConfig.backdrop). One shared backdrop
  * is what keeps differently-shuffled sections looking like parts of the same page.
  * `blobs` is the original look and the default for pages saved before backdrops existed.
  */
-export function PageBackdrop({ kind, fixed = true }: { kind?: Backdrop | null; fixed?: boolean }) {
+export function PageBackdrop({
+  kind,
+  fixed = true,
+  isPro = false,
+  variantConfig,
+}: {
+  kind?: Backdrop | null;
+  fixed?: boolean;
+  isPro?: boolean;
+  variantConfig?: ComponentVariantMap;
+}) {
   const k: Backdrop = kind ?? "blobs";
+  const cg = resolveVariant<CursorGridVariant>("backdrop_cursor-grid", variantConfig);
   const blobs = (
     <>
       <div className="f-blob a" />
@@ -39,9 +69,17 @@ export function PageBackdrop({ kind, fixed = true }: { kind?: Backdrop | null; f
           <DotGrid fade="none" interactive={false} />
         </>
       )}
-      {k === "beams" && blobs}
+      {k === "beams" && (isPro || variantConfig ? <Beams fade="none" /> : blobs)}
       {k === "mesh" && <Mesh fade="none" />}
-      {k === "graph-paper" && <GraphPaper fade="none" />}
+      {k === "graph-paper" && (
+        <GraphPaper
+          fade="none"
+          gridStyle={cg.gridStyle}
+          highlight={cg.highlight}
+          falloff={cg.falloff}
+          ambient={cg.ambient}
+        />
+      )}
       {k === "ruled-paper" && <RuledPaper fade="none" />}
       {k === "blueprint" && <BlueprintGrid fade="none" />}
       {k === "topographic" && <Topographic fade="none" />}

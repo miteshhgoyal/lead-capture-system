@@ -2,13 +2,26 @@
 
 import { useEffect, useRef, useState } from "react";
 
-const CHARSET = " .:-=+*#%@";
+const RAMP_A = " .:-=+*#%@";
+const RAMP_B = " ·:;+=xX$&";
 
 /**
- * Raw WebGL2 / 2D canvas ASCII emblem renderer (zero external deps like ogl/three).
- * Parks immediately when off-screen or hidden.
+ * Raw 2D canvas ASCII emblem renderer (zero external deps like ogl/three).
+ * Parks immediately when off-screen or hidden, follows CSS `--accent-text`/`--ink` surface polarity.
  */
-export default function AsciiMonogramCanvas({ label }: { label: string }) {
+export default function AsciiMonogramCanvas({
+  label,
+  charset = "rampA",
+  mode = "card",
+  waves = true,
+  scramble = false,
+}: {
+  label: string;
+  charset?: "rampA" | "rampB";
+  mode?: "card" | "hero";
+  waves?: boolean;
+  scramble?: boolean;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [failed, setFailed] = useState(false);
 
@@ -20,9 +33,10 @@ export default function AsciiMonogramCanvas({ label }: { label: string }) {
       return;
     }
 
+    const ramp = charset === "rampB" ? RAMP_B : RAMP_A;
     const scratch = document.createElement("canvas");
-    scratch.width = 160;
-    scratch.height = 90;
+    scratch.width = mode === "hero" ? 300 : 220;
+    scratch.height = mode === "hero" ? 110 : 90;
     const sctx = scratch.getContext("2d");
     if (!sctx) {
       setFailed(true);
@@ -35,13 +49,19 @@ export default function AsciiMonogramCanvas({ label }: { label: string }) {
     let mx = 0.5;
     let my = 0.5;
 
+    const cleanLabel = label.trim().toUpperCase().slice(0, 10) || "STUDIO";
     const renderSource = () => {
       sctx.clearRect(0, 0, scratch.width, scratch.height);
       sctx.fillStyle = "#ffffff";
-      sctx.font = "800 54px ui-monospace, monospace";
+      let size = mode === "hero" ? 64 : 52;
+      sctx.font = `800 ${size}px ui-monospace, monospace`;
+      while (size > 22 && sctx.measureText(cleanLabel).width > scratch.width * 0.88) {
+        size -= 4;
+        sctx.font = `800 ${size}px ui-monospace, monospace`;
+      }
       sctx.textAlign = "center";
       sctx.textBaseline = "middle";
-      sctx.fillText(label.slice(0, 4).toUpperCase(), scratch.width / 2, scratch.height / 2);
+      sctx.fillText(cleanLabel, scratch.width / 2, scratch.height / 2);
       return sctx.getImageData(0, 0, scratch.width, scratch.height).data;
     };
 
@@ -50,8 +70,8 @@ export default function AsciiMonogramCanvas({ label }: { label: string }) {
     const draw = () => {
       raf = 0;
       if (!visible || document.hidden) return;
-      const w = canvas.clientWidth || 260;
-      const h = canvas.clientHeight || 160;
+      const w = canvas.clientWidth || (mode === "hero" ? 560 : 260);
+      const h = canvas.clientHeight || (mode === "hero" ? 260 : 160);
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
         canvas.width = Math.round(w * dpr);
@@ -62,28 +82,36 @@ export default function AsciiMonogramCanvas({ label }: { label: string }) {
       ctx.clearRect(0, 0, w, h);
 
       const style = getComputedStyle(canvas);
-      const accent = style.getPropertyValue("--accent-text").trim() || style.getPropertyValue("--accent").trim() || "#3b36e0";
+      const accent =
+        style.getPropertyValue("--accent-text").trim() ||
+        style.getPropertyValue("--accent").trim() ||
+        "#3b36e0";
       ctx.fillStyle = accent;
-      ctx.font = "600 9px ui-monospace, monospace";
+      ctx.font = mode === "hero" ? "700 10px ui-monospace, monospace" : "600 9px ui-monospace, monospace";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
 
-      const cols = 32;
-      const rows = 16;
+      const cols = mode === "hero" ? 52 : 36;
+      const rows = mode === "hero" ? 22 : 16;
       const cw = w / cols;
       const ch = h / rows;
 
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
-          const sx = Math.floor((c / cols) * scratch.width);
-          const sy = Math.floor((r / rows) * scratch.height);
+          const waveShift = waves ? Math.sin(t * 2 + c * 0.25) * 0.025 : 0;
+          const sx = Math.min(scratch.width - 1, Math.max(0, Math.floor(((c / cols) + waveShift) * scratch.width)));
+          const sy = Math.min(scratch.height - 1, Math.max(0, Math.floor((r / rows) * scratch.height)));
           const alpha = pixels[(sy * scratch.width + sx) * 4 + 3] / 255;
           if (alpha < 0.08) continue;
           const dist = Math.hypot(c / cols - mx, r / rows - my);
           const shimmer = dist < 0.25 ? Math.sin(t * 4 + c + r) * 0.25 : 0;
-          const idx = Math.min(CHARSET.length - 1, Math.max(1, Math.round((alpha + shimmer) * (CHARSET.length - 1))));
-          ctx.globalAlpha = Math.min(1, 0.4 + alpha * 0.6);
-          ctx.fillText(CHARSET[idx], (c + 0.5) * cw, (r + 0.5) * ch);
+          const jitter = scramble && dist < 0.2 ? Math.floor(Math.abs(Math.sin(t * 11 + c * r)) * 3) : 0;
+          const idx = Math.min(
+            ramp.length - 1,
+            Math.max(1, Math.round((alpha + shimmer) * (ramp.length - 1)) + jitter) % ramp.length
+          );
+          ctx.globalAlpha = Math.min(1, 0.42 + alpha * 0.58);
+          ctx.fillText(ramp[idx], (c + 0.5) * cw, (r + 0.5) * ch);
         }
       }
       ctx.globalAlpha = 1;
@@ -111,8 +139,14 @@ export default function AsciiMonogramCanvas({ label }: { label: string }) {
       io.disconnect();
       canvas.removeEventListener("pointermove", onMove);
     };
-  }, [label]);
+  }, [label, charset, mode, waves, scramble]);
 
   if (failed) return null;
-  return <canvas ref={canvasRef} aria-hidden="true" className="h-40 w-full rounded-2xl" />;
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className={mode === "hero" ? "h-56 w-full sm:h-64" : "h-40 w-full rounded-2xl"}
+    />
+  );
 }

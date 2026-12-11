@@ -128,8 +128,22 @@ export function Mesh({ className = "", fade = "b" }: FxProps) {
   );
 }
 
-/** Graph paper grid with optional desktop pointer spotlight (static on touch/reduced motion). */
-export function GraphPaper({ className = "", fade = "b", interactive = true }: FxProps & { interactive?: boolean }) {
+/** Graph paper / CursorGrid with configurable gridStyle, highlight, falloff, and ambient wave. */
+export function GraphPaper({
+  className = "",
+  fade = "b",
+  interactive = true,
+  gridStyle = "lines",
+  highlight = "area",
+  falloff = "smooth",
+  ambient = false,
+}: FxProps & {
+  interactive?: boolean;
+  gridStyle?: "lines" | "dashed" | "dots" | "crosses";
+  highlight?: "area" | "cell";
+  falloff?: "linear" | "smooth" | "sharp";
+  ambient?: boolean;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const reduced = usePrefersReducedMotion();
   useEffect(() => {
@@ -140,18 +154,43 @@ export function GraphPaper({ className = "", fade = "b", interactive = true }: F
     const move = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
       const r = host.getBoundingClientRect();
-      el.style.setProperty("--mx", `${e.clientX - r.left}px`);
-      el.style.setProperty("--my", `${e.clientY - r.top}px`);
+      const rawX = e.clientX - r.left;
+      const rawY = e.clientY - r.top;
+      const x = highlight === "cell" ? Math.floor(rawX / 24) * 24 + 12 : rawX;
+      const y = highlight === "cell" ? Math.floor(rawY / 24) * 24 + 12 : rawY;
+      el.style.setProperty("--mx", `${x}px`);
+      el.style.setProperty("--my", `${y}px`);
     };
     host.addEventListener("pointermove", move, { passive: true });
     return () => host.removeEventListener("pointermove", move);
-  }, [interactive, reduced]);
+  }, [interactive, reduced, highlight]);
+  const radius = falloff === "sharp" ? "140px" : falloff === "linear" ? "260px" : "220px";
   return (
     <FxLayer fade={fade} className={className}>
       <div ref={ref} className="absolute inset-0">
-        <div className="pro-bd-graph" />
-        {interactive && !reduced ? <div className="pro-bd-graph-hot hidden md:block" /> : null}
+        <div
+          className={`pro-bd-graph ${ambient && !reduced ? "animate-pulse" : ""}`}
+          data-grid-style={gridStyle}
+        />
+        {interactive && !reduced ? (
+          <div
+            className="pro-bd-graph-hot hidden md:block"
+            style={{
+              WebkitMaskImage: `radial-gradient(${radius} circle at var(--mx, 50%) var(--my, 28%), #000, transparent 72%)`,
+              maskImage: `radial-gradient(${radius} circle at var(--mx, 50%) var(--my, 28%), #000, transparent 72%)`,
+            }}
+          />
+        ) : null}
       </div>
+    </FxLayer>
+  );
+}
+
+/** Directional architectural light beams rendered in CSS without heavy shader bundles. */
+export function Beams({ className = "", fade = "b" }: FxProps) {
+  return (
+    <FxLayer fade={fade} className={className}>
+      <div className="pro-bd-beams" />
     </FxLayer>
   );
 }

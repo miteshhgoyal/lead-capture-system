@@ -153,7 +153,11 @@ export async function POST(req: Request) {
       ...data,
       slug,
       createdBy: admin.email,
-      ...generatePartnerPage(data),
+      ...generatePartnerPage(data, {
+        pro: process.env.ENABLE_PRO_LIBRARY !== "false",
+        archetype: data.archetype ?? data.brief?.archetype ?? "webinar",
+        brief: data.brief,
+      }),
     });
 
     // On-demand revalidation for instant zero-redeploy updates

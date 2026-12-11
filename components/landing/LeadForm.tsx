@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect, useId, useTransition } from "react";
+import type { Archetype, CtaMode } from "@/lib/page-builder/types";
+import { ProLeadForm } from "./ProLeadForm";
 import {
   CAPITAL_OPTIONS,
   PROFESSION_OPTIONS,
@@ -15,6 +17,11 @@ interface LeadFormProps {
   partnerName?: string;
   telegramLink?: string;
   whatsappLink?: string;
+  archetype?: Archetype;
+  ctaMode?: CtaMode;
+  primaryCta?: string;
+  phoneNumber?: string;
+  ctaHref?: string;
   className?: string;
 }
 
@@ -22,15 +29,52 @@ interface LeadFormProps {
  * Mobile notes:
  *  - Controls use text-base on mobile (16px) so iOS Safari does not zoom the page on focus; sm:text-sm restores the compact size.
  *  - The phone row uses a fixed-width country select + min-w-0 input so it cannot overflow at 320px.
- *  - scroll-mt keeps the form clear of the sticky navbar when "Get Free Pass" scrolls to it.
+ *  - scroll-mt keeps the form clear of the sticky navbar when scrolling to `#lead-form`.
  */
 export function LeadForm({
   partnerSlug = "direct",
   partnerName: _partnerName = "Direct",
   telegramLink = "",
   whatsappLink = "",
+  archetype = "webinar",
+  ctaMode,
+  primaryCta,
+  phoneNumber,
+  ctaHref,
   className = "",
 }: LeadFormProps) {
+  const mode = ctaMode ?? (archetype === "webinar" ? "form" : "button");
+  if (archetype !== "webinar" || mode !== "form") {
+    return (
+      <ProLeadForm
+        partnerSlug={partnerSlug}
+        telegramLink={telegramLink}
+        whatsappLink={whatsappLink}
+        archetype={archetype}
+        ctaMode={mode}
+        primaryCta={primaryCta}
+        phoneNumber={phoneNumber}
+        ctaHref={ctaHref}
+        className={className}
+      />
+    );
+  }
+  return (
+    <WebinarLeadFormInner
+      partnerSlug={partnerSlug}
+      telegramLink={telegramLink}
+      whatsappLink={whatsappLink}
+      className={className}
+    />
+  );
+}
+
+function WebinarLeadFormInner({
+  partnerSlug = "direct",
+  telegramLink = "",
+  whatsappLink = "",
+  className = "",
+}: Pick<LeadFormProps, "partnerSlug" | "telegramLink" | "whatsappLink" | "className">) {
   const [name, setName] = useState("");
   const [selectedCountry, setSelectedCountry] = useState<CountryOption>(COUNTRIES[0]);
   const [phone, setPhone] = useState("");

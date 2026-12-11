@@ -1,7 +1,11 @@
 import type { SiteSettingsData } from "@/lib/defaults";
+import { getArchetypeWidgetBundle } from "@/lib/page-builder/archetype-data";
 import { fillString, resolveSectionContent, type PlaceholderVars } from "@/lib/page-builder/resolve";
 import { buildThemeVars } from "@/lib/page-builder/theme";
 import type {
+  Archetype,
+  ArtDirectionSpec,
+  ComponentVariantMap,
   ContentConfig,
   LayoutConfig,
   NavLinkKey,
@@ -34,6 +38,10 @@ export interface PagePlan {
   contentConfig: ContentConfig;
   themeConfig: ThemeConfig;
   sectionOrder: SectionKey[];
+  archetype?: Archetype;
+  templateId?: string;
+  artDirection?: ArtDirectionSpec;
+  variantConfig?: ComponentVariantMap;
 }
 
 export interface ResolvedPage {
@@ -69,53 +77,107 @@ export function resolvePage({
   preview?: boolean;
   formMode?: "lead" | "partner";
 }): ResolvedPage {
-  const brandName = isCustomPartner && partner?.name ? partner.name : settings.brandName;
-  const tagline = isCustomPartner && partner?.tagline ? partner.tagline : undefined;
+  const archetype: Archetype =
+    plan.archetype ?? plan.themeConfig.archetype ?? "webinar";
+  const niche = plan.themeConfig.niche ?? "general";
+  const bundle = getArchetypeWidgetBundle(archetype);
+  const brief = plan.themeConfig.brief;
+
+  const brandName =
+    brief?.brandName ||
+    (isCustomPartner && partner?.name ? partner.name : archetype === "webinar" ? settings.brandName : "Studio Craft");
+  const tagline =
+    brief?.tagline || (isCustomPartner && partner?.tagline ? partner.tagline : undefined);
   const testimonials = isCustomPartner ? (partner?.testimonials ?? []) : [];
 
+  const isTradingWebinar = archetype === "webinar" && niche === "trading";
+  const defaultHeadline =
+    archetype === "webinar" ? settings.headline : plan.contentConfig.hero.headline;
+  const defaultSubheadline =
+    archetype === "webinar" ? settings.subheadline : plan.contentConfig.hero.subheadline;
+  const defaultTrustLine =
+    brief?.proof?.[0] ||
+    (archetype === "webinar"
+      ? settings.trustLine || bundle.trustLine
+      : bundle.trustLine);
+
   const vars: PlaceholderVars = {
-    partnerName: partner?.name || settings.defaultMentorName,
+    partnerName: brief?.brandName || partner?.name || (archetype === "webinar" ? settings.defaultMentorName : brandName),
     brand: brandName,
-    headline: tagline ?? settings.headline,
-    subheadline: settings.subheadline,
-    trustLine: settings.trustLine || "100% Free · Join 60,000+ Enrolled Students",
-    tagline: tagline ?? settings.subheadline,
+    headline: tagline ?? defaultHeadline,
+    subheadline: defaultSubheadline,
+    trustLine: defaultTrustLine,
+    tagline: tagline ?? defaultSubheadline,
   };
 
-  const order = plan.sectionOrder.filter((k) => k !== "testimonials" || testimonials.length > 0);
+  const order = plan.sectionOrder.filter(
+    (k) => k !== "testimonials" || testimonials.length > 0
+  );
 
   const content = Object.fromEntries(
     order.map((k) => [k, resolveSectionContent(k, plan.contentConfig[k], vars, { tagline })])
   ) as ResolvedPage["content"];
 
-  const navLabels = (content.navbar ?? resolveSectionContent("navbar", plan.contentConfig.navbar, vars)).links;
+  const navLabels = (
+    content.navbar ?? resolveSectionContent("navbar", plan.contentConfig.navbar, vars)
+  ).links;
   const navLinks = order.flatMap((k) => {
     const navKey = NAV_KEYS[k];
     const anchor = SECTION_ANCHORS[k];
     return navKey && anchor ? [{ id: anchor, label: fillString(navLabels[navKey], vars) }] : [];
   });
 
+  // Trading disclaimer (defaults.ts:92) is shown only when archetype is "webinar" AND niche is "trading" (or legacy pages).
+  const isLegacyTrading = !plan.themeConfig.styleId && archetype === "webinar";
+  const disclaimer =
+    (isTradingWebinar || isLegacyTrading) && formMode !== "partner"
+      ? settings.disclaimer || bundle.disclaimer
+      : `${brandName} · ${bundle.disclaimer}`;
+
+  const heroHasMarquee = plan.layoutConfig.hero === "hero_pro5";
+  const ctaHasMarquee = plan.layoutConfig.cta === "cta_pro3" && !heroHasMarquee;
+
+  const variantConfig = plan.variantConfig ?? plan.themeConfig.variantConfig;
+  const invertedSections =
+    plan.themeConfig.invertedSections ?? plan.artDirection?.invertedSections;
+  const surfaceMode = plan.themeConfig.mode ?? plan.artDirection?.mode;
+
   const ctx: PageContext = {
     brandName,
-    // A partner page only ever shows the partner's own logo (none uploaded = the name in caps).
-    // The root page shows the logo the admin uploaded, else the site logo from /public (light/dark pair).
     logoUrl: isCustomPartner
       ? partner?.logoUrl || ""
       : settings.logoUrl && settings.logoUrl !== "/tp-logo-light.png"
         ? settings.logoUrl
         : "/logo-light.png",
-    mentorName: partner?.name || settings.defaultMentorName,
-    mentorBio: partner?.mentorBio || settings.defaultMentorBio,
+    mentorName: vars.partnerName,
+    mentorBio:
+      partner?.mentorBio ||
+      (archetype === "webinar"
+        ? settings.defaultMentorBio
+        : fillString(plan.contentConfig.mentor.body, vars)),
     telegramLink: (isCustomPartner ? partner?.telegramLink : "") || settings.defaultTelegramLink || "",
     whatsappLink: (isCustomPartner ? partner?.whatsappLink : "") || settings.defaultWhatsappLink || "",
     partnerSlug: partner?.slug || "direct",
     trustLine: vars.trustLine,
-    disclaimer: settings.disclaimer || "Trading involves risk. Educational purposes only. No guaranteed returns.",
-    faqs: settings.faqs || [],
+    disclaimer,
+    faqs:
+      archetype === "webinar"
+        ? settings.faqs || []
+        : bundle.faqs.map((f) => ({ q: fillString(f.q, vars), a: fillString(f.a, vars) })),
     testimonials,
     navLinks,
     preview,
     formMode,
+    archetype,
+    ctaMode: brief?.ctaMode ?? (archetype === "webinar" ? "form" : bundle.ctaMode),
+    primaryCta: brief?.primaryCta,
+    ctaHref: brief?.ctaHref,
+    phone: brief?.phone,
+    surfaceMode,
+    variantConfig,
+    invertedSections,
+    disableCtaMarquee: heroHasMarquee,
+    disableFooterMarquee: heroHasMarquee || ctaHasMarquee,
     ...(plan.themeConfig.styleId ? { styleId: plan.themeConfig.styleId } : {}),
     ...(plan.themeConfig.headlineTreatment ? { headlineTreatment: plan.themeConfig.headlineTreatment } : {}),
     ...(isCustomPartner && partner?.introVideoUrl ? { introVideoUrl: partner.introVideoUrl } : {}),

@@ -3,18 +3,41 @@
 import { useState } from "react";
 import { SmilePlus } from "lucide-react";
 
-const REACTIONS = [
-  { id: "insightful", emoji: "💡", label: "Insightful" },
-  { id: "helpful", emoji: "👏", label: "Helpful" },
-  { id: "clear", emoji: "🎯", label: "Clear" },
-  { id: "bookmark", emoji: "🔖", label: "Saved" },
-] as const;
+const SETS = {
+  Work: [
+    { id: "insightful", emoji: "💡", label: "Insightful" },
+    { id: "helpful", emoji: "👏", label: "Helpful" },
+    { id: "clear", emoji: "🎯", label: "Clear" },
+    { id: "bookmark", emoji: "🔖", label: "Saved" },
+  ],
+  Classic: [
+    { id: "plus", emoji: "✓", label: "Noted" },
+    { id: "star", emoji: "★", label: "Key" },
+    { id: "up", emoji: "↑", label: "Upvote" },
+    { id: "pin", emoji: "•", label: "Pinned" },
+  ],
+  Hearts: [
+    { id: "warm", emoji: "❤️", label: "Love" },
+    { id: "spark", emoji: "✨", label: "Resonates" },
+    { id: "raised", emoji: "🙌", label: "Agreed" },
+    { id: "note", emoji: "📝", label: "Bookmarked" },
+  ],
+} as const;
 
 /**
- * Adapted from EmojiReactions: crisp interactive reaction pill under real partner testimonials.
- * Hard Rule 3: displays ONLY the visitor's own local reaction state — zero fabricated counts.
+ * Adapted from EmojiReactions: crisp interactive reaction pill under real testimonials.
+ * Displays ONLY the visitor's own local reaction state — zero fabricated counts.
  */
-export function TestimonialReactions({ className = "" }: { className?: string }) {
+export function TestimonialReactions({
+  set: reactionSet = "Work",
+  pillStyle = "outline",
+  className = "",
+}: {
+  set?: "Work" | "Classic" | "Hearts";
+  pillStyle?: "outline" | "soft";
+  className?: string;
+}) {
+  const reactions = SETS[reactionSet] ?? SETS.Work;
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
 
@@ -26,7 +49,7 @@ export function TestimonialReactions({ className = "" }: { className?: string })
   return (
     <div className={`relative flex flex-wrap items-center gap-2 ${className}`.trim()}>
       {selected.map((id) => {
-        const item = REACTIONS.find((r) => r.id === id);
+        const item = reactions.find((r) => r.id === id);
         if (!item) return null;
         return (
           <button
@@ -34,7 +57,11 @@ export function TestimonialReactions({ className = "" }: { className?: string })
             type="button"
             aria-pressed="true"
             onClick={() => toggle(item.id)}
-            className="pro-rxn-pop inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-accent bg-accent/10 px-3 py-1 text-xs font-semibold text-ink transition hover:bg-accent/15"
+            className={`pro-rxn-pop inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold text-ink transition ${
+              pillStyle === "soft"
+                ? "border-transparent bg-accent/12 hover:bg-accent/18"
+                : "border-accent bg-accent/10 hover:bg-accent/15"
+            }`}
           >
             <span aria-hidden="true">{item.emoji}</span>
             <span>{item.label}</span>
@@ -48,7 +75,9 @@ export function TestimonialReactions({ className = "" }: { className?: string })
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           aria-label="React to this review"
-          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-hairline bg-card px-3 py-1 text-xs font-medium text-mute transition hover:border-hairline-strong hover:text-ink"
+          className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium text-mute transition hover:text-ink ${
+            pillStyle === "soft" ? "border-transparent bg-bg-alt" : "border-hairline bg-card hover:border-hairline-strong"
+          }`}
         >
           <SmilePlus className="size-3.5" aria-hidden="true" />
           <span>{selected.length === 0 ? "React" : "Add"}</span>
@@ -59,7 +88,7 @@ export function TestimonialReactions({ className = "" }: { className?: string })
             role="menu"
             className="absolute bottom-full left-0 z-20 mb-2 flex items-center gap-1 rounded-full border border-hairline-strong bg-card p-1.5 shadow-lg"
           >
-            {REACTIONS.map((item) => {
+            {reactions.map((item) => {
               const active = selected.includes(item.id);
               return (
                 <button

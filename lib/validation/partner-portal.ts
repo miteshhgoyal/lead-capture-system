@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { HexColorRegex, PartnerSchema } from "./partner";
+import { ARCHETYPES } from "../page-builder/types";
+import { HexColorRegex, PartnerSchema, BriefSchema } from "./partner";
 import { dialCodeSchema, emailSchema, phoneNumberSchema } from "./contact";
 import { IntroVideoUrlSchema, SocialLinksSchema, TestimonialsSchema } from "../page-builder/section-ops";
 
@@ -61,6 +62,8 @@ export const PartnerSignupSchema = z.object({
   phoneNumber: phoneNumberSchema,
   ...profileFields,
   primaryColor: profileFields.primaryColor.default("#3b36e0"),
+  archetype: z.enum(ARCHETYPES).optional(),
+  brief: BriefSchema.optional(),
   hp_company: z.string().optional(), // honeypot
 });
 

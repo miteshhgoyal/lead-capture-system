@@ -1,26 +1,22 @@
 "use client";
 
+import { NEUTRAL_WIDGET_DEFAULTS } from "@/lib/page-builder/archetype-data";
 import { usePrefersReducedMotion } from "../../motion/hooks";
 
-const DEFAULT_TOOLS = [
-  "Market Structure",
-  "Fixed Risk Sizing",
-  "Invalidation Levels",
-  "Session Journaling",
-  "Checklist Templates",
-  "Live Case Reviews",
-  "Open Q&A",
-] as const;
-
 /**
- * Pure CSS marquee strip inspired by CurvedLoop + TextLoop (samples.txt):
- * pauses cleanly on hover/focus-within and flattens to a static flex-wrap strip under reduced motion.
+ * Pure CSS marquee strip supporting `direction`, `outline`, and `speed` variants.
  */
 export function WorkflowToolsMarquee({
-  items = DEFAULT_TOOLS,
+  items = NEUTRAL_WIDGET_DEFAULTS.marqueeItems,
+  direction = "left",
+  outline = false,
+  speed = "normal",
   className = "",
 }: {
   items?: readonly string[];
+  direction?: "left" | "right";
+  outline?: boolean;
+  speed?: "normal" | "slow";
   className?: string;
 }) {
   const reduced = usePrefersReducedMotion();
@@ -40,14 +36,27 @@ export function WorkflowToolsMarquee({
     );
   }
 
+  const dur = speed === "slow" ? "40s" : "28s";
+  const dir = direction === "right" ? "reverse" : "normal";
+
   return (
     <div className={`group relative overflow-hidden py-2 ${className}`.trim()}>
-      <div className="flex w-max gap-3 [animation:rt-marquee_28s_linear_infinite] group-hover:[animation-play-state:paused]">
+      <div
+        className="flex w-max gap-3 group-hover:[animation-play-state:paused]"
+        style={{
+          animation: `rt-marquee ${dur} linear infinite`,
+          animationDirection: dir,
+        }}
+      >
         {[...items, ...items].map((item, idx) => (
           <span
             key={`${item}-${idx}`}
             aria-hidden={idx >= items.length}
-            className="inline-flex shrink-0 items-center gap-2 rounded-full border border-hairline bg-card px-3.5 py-1.5 text-xs font-semibold text-ink shadow-2xs"
+            className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold ${
+              outline
+                ? "border-hairline-strong bg-transparent text-ink"
+                : "border-hairline bg-card text-ink shadow-2xs"
+            }`}
           >
             <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
             {item}

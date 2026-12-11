@@ -1,56 +1,95 @@
-import { Calendar, Check, Clock, Video } from "lucide-react";
+import { Check, Layers, ShieldCheck, Sparkles } from "lucide-react";
+import { NEUTRAL_WIDGET_DEFAULTS } from "@/lib/page-builder/archetype-data";
 
 /**
- * Tactile perforated pass card for live free sessions (pure CSS/SVG, zero fabricated counts).
+ * Tactile perforated or ruled specification card (pure CSS/SVG, zero fabricated counts).
  */
 export function WorkshopTicketPass({
   brandName,
   mentorName,
-  highlights = ["Live Zoom Walkthrough", "Risk Sizing Framework", "Open Q&A Session"],
-  ctaLabel = "Free VIP Pass",
+  highlights = NEUTRAL_WIDGET_DEFAULTS.deliverables.items.map((i) => i.title),
+  ctaLabel = NEUTRAL_WIDGET_DEFAULTS.ticketCta,
+  headerLabel = NEUTRAL_WIDGET_DEFAULTS.ticketHeader,
+  subtitlePrefix = NEUTRAL_WIDGET_DEFAULTS.ticketSubtitlePrefix,
+  specs = NEUTRAL_WIDGET_DEFAULTS.ticketSpecs,
+  notch = "perforated",
+  specDensity = "3-col",
   className = "",
 }: {
   brandName: string;
   mentorName: string;
   highlights?: readonly string[];
   ctaLabel?: string;
+  headerLabel?: string;
+  subtitlePrefix?: string;
+  specs?: readonly { label: string; kind: "a" | "b" | "c" }[];
+  notch?: "perforated" | "ruled";
+  specDensity?: "3-col" | "minimal";
   className?: string;
 }) {
+  const specIcons = { a: Layers, b: ShieldCheck, c: Sparkles };
+
   return (
-    <div className={`overflow-hidden rounded-[var(--radius-2xl,1rem)] border border-hairline-strong bg-card shadow-md ${className}`.trim()}>
-      <div className="border-b border-dashed border-hairline-strong bg-gradient-to-r from-accent/12 via-card to-accent-2/12 px-5 py-4">
+    <div
+      className={`pro-sheen relative overflow-hidden rounded-[var(--radius-2xl,1rem)] border border-hairline-strong bg-card shadow-[var(--shadow)] ${className}`.trim()}
+    >
+      <div
+        className={`relative border-b px-5 py-4 sm:px-6 ${
+          notch === "perforated" ? "border-dashed border-hairline-strong bg-bg-alt/65" : "border-hairline bg-bg-alt/40"
+        }`}
+      >
+        {notch === "perforated" ? (
+          <>
+            <span aria-hidden="true" className="absolute -bottom-2.5 -left-2.5 size-5 rounded-full border border-hairline-strong bg-bg" />
+            <span aria-hidden="true" className="absolute -bottom-2.5 -right-2.5 size-5 rounded-full border border-hairline-strong bg-bg" />
+          </>
+        ) : null}
+
         <div className="flex items-center justify-between gap-2">
-          <span className="pro-mono text-[10px] font-bold uppercase tracking-widest" style={{ color: "var(--accent-text, var(--accent))" }}>
-            ADMIT ONE · LIVE CLASS
+          <span
+            className="pro-mono text-[10px] font-bold uppercase tracking-[0.14em]"
+            style={{ color: "var(--accent-text, var(--accent))" }}
+          >
+            {headerLabel}
           </span>
-          <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-[10px] font-bold" style={{ color: "var(--accent-text, var(--accent))" }}>
+          <span
+            className="pro-mono rounded-full border border-accent/30 bg-accent/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+            style={{ color: "var(--accent-text, var(--accent))" }}
+          >
             {ctaLabel}
           </span>
         </div>
-        <div className="mt-2 text-base font-bold text-ink">{brandName}</div>
-        <div className="text-xs text-mute">Hosted live by {mentorName}</div>
+        <div className="rt-h mt-2 text-lg font-bold tracking-tight text-ink">{brandName}</div>
+        <div className="mt-0.5 text-xs text-mute">
+          {subtitlePrefix} {mentorName}
+        </div>
       </div>
 
-      <div className="space-y-3 p-5">
-        <div className="flex flex-wrap gap-3 text-xs text-mute">
-          <span className="inline-flex items-center gap-1.5">
-            <Video className="size-3.5 text-accent" aria-hidden="true" /> Live on Zoom
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Clock className="size-3.5 text-accent" aria-hidden="true" /> Interactive Q&amp;A
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Calendar className="size-3.5 text-accent" aria-hidden="true" /> Free Entry
-          </span>
-        </div>
+      <div className="space-y-4 p-5 sm:p-6">
+        {specDensity === "3-col" ? (
+          <div className="grid grid-cols-3 divide-x divide-hairline border border-hairline bg-bg/60 text-center">
+            {specs.slice(0, 3).map((spec) => {
+              const SpecIcon = specIcons[spec.kind] ?? Sparkles;
+              return (
+                <div key={spec.label} className="px-2 py-2.5">
+                  <SpecIcon className="mx-auto size-3.5 text-accent" aria-hidden="true" />
+                  <div className="pro-mono mt-1 text-[10px] font-semibold uppercase tracking-wider text-ink">
+                    {spec.label}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : null}
 
-        <ul className="space-y-2 border-t border-hairline pt-3">
-          {highlights.slice(0, 3).map((item) => (
-            <li key={item} className="flex items-center gap-2 text-xs text-ink">
-              <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-accent/12 text-accent">
-                <Check className="size-2.5" strokeWidth={3} aria-hidden="true" />
+        <ul className="space-y-2.5">
+          {highlights.slice(0, 3).map((item, idx) => (
+            <li key={item} className="flex items-center gap-2.5 text-xs text-ink sm:text-sm">
+              <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-accent/12 text-accent">
+                <Check className="size-3" strokeWidth={2.5} aria-hidden="true" />
               </span>
-              {item}
+              <span className="flex-1">{item}</span>
+              <span className="pro-mono text-[10px] text-mute">0{idx + 1}</span>
             </li>
           ))}
         </ul>

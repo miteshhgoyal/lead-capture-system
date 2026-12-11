@@ -49,7 +49,11 @@ export function LandingPage({
       surface={plan.themeConfig.surface}
       formMode={formMode}
       isPro={Boolean(plan.themeConfig.styleId)}
-      proWidgets={plan.themeConfig.proWidgets}
+      styleId={plan.themeConfig.styleId}
+      surfaceMode={plan.themeConfig.mode ?? plan.artDirection?.mode}
+      sectionRhythm={plan.themeConfig.sectionRhythm ?? plan.artDirection?.sectionRhythm}
+      invertedSections={plan.themeConfig.invertedSections ?? plan.artDirection?.invertedSections}
+      variantConfig={plan.variantConfig ?? plan.themeConfig.variantConfig}
     />
   );
 }

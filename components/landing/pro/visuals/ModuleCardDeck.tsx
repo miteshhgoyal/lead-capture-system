@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { NEUTRAL_WIDGET_DEFAULTS } from "@/lib/page-builder/archetype-data";
 import { usePrefersReducedMotion } from "../../motion/hooks";
 import { usePointerDrag } from "../hooks/usePointerDrag";
 
@@ -12,25 +13,22 @@ export interface ModuleDeckCard {
   summary: string;
 }
 
-const DEFAULT_CARDS: ModuleDeckCard[] = [
-  { id: "m1", tag: "MODULE 01", title: "Market Structure & Liquidity", summary: "Spot key levels and clean trend structure without indicator clutter." },
-  { id: "m2", tag: "MODULE 02", title: "Position Sizing & Risk Rules", summary: "Cap downside per setup so one losing session never derails your month." },
-  { id: "m3", tag: "MODULE 03", title: "Live Chart Walkthrough", summary: "Watch real entries, invalidation points, and target planning step by step." },
-  { id: "m4", tag: "MODULE 04", title: "Interactive Q&A", summary: "Bring your own questions and review charts live with your mentor." },
-];
-
 /**
  * Adapted from CardSwap: slot-index depth stacking without preserve-3d,
  * pointer-capture rubber-band drag on the front card, and accessible button controls.
  */
 export function ModuleCardDeck({
-  cards = DEFAULT_CARDS,
+  cards = NEUTRAL_WIDGET_DEFAULTS.deckCards,
+  auto = false,
+  skew = "subtle",
   className = "",
 }: {
   cards?: readonly ModuleDeckCard[];
+  auto?: boolean;
+  skew?: "subtle" | "dramatic" | "flat";
   className?: string;
 }) {
-  const items = cards.length >= 2 ? cards : DEFAULT_CARDS;
+  const items = cards.length >= 2 ? cards : NEUTRAL_WIDGET_DEFAULTS.deckCards;
   const [order, setOrder] = useState<string[]>(() => items.map((c) => c.id));
   const [dragOffset, setDragOffset] = useState<{ x: number; y: number } | null>(null);
   const reduced = usePrefersReducedMotion();
@@ -51,17 +49,30 @@ export function ModuleCardDeck({
     },
   });
 
+  useEffect(() => {
+    if (!auto || reduced || dragging) return;
+    const id = window.setInterval(() => {
+      setOrder((prev) => [...prev.slice(1), prev[0]]);
+    }, 4500);
+    return () => window.clearInterval(id);
+  }, [auto, reduced, dragging]);
+
   const frontId = order[0];
-  const activeIdx = items.findIndex((c) => c.id === frontId);
+  const activeIdx = Math.max(0, items.findIndex((c) => c.id === frontId));
+  const xMult = skew === "flat" ? 0 : skew === "dramatic" ? 20 : 14;
+  const yMult = skew === "flat" ? 4 : skew === "dramatic" ? 15 : 11;
 
   return (
     <div className={`select-none ${className}`.trim()}>
-      <div className="relative mx-auto h-[250px] w-full max-w-[330px] sm:h-[270px] sm:max-w-[360px]" style={{ perspective: "900px" }}>
+      <div
+        className="relative mx-auto h-[250px] w-full max-w-[330px] sm:h-[270px] sm:max-w-[360px]"
+        style={{ perspective: "900px" }}
+      >
         {items.map((card) => {
           const slotIdx = order.indexOf(card.id);
           const isFront = slotIdx === 0;
-          const stepX = slotIdx * 14;
-          const stepY = -slotIdx * 11;
+          const stepX = slotIdx * xMult;
+          const stepY = -slotIdx * yMult;
           const scale = Math.max(0.84, 1 - slotIdx * 0.055);
           const dragTransform =
             isFront && dragOffset
@@ -75,29 +86,41 @@ export function ModuleCardDeck({
               style={{
                 zIndex: items.length - slotIdx,
                 transform: dragTransform,
-                transition: isFront && dragging ? "none" : reduced ? "none" : "transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease",
+                transition:
+                  isFront && dragging
+                    ? "none"
+                    : reduced
+                      ? "none"
+                      : "transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease",
                 opacity: slotIdx > 3 ? 0 : 1 - slotIdx * 0.12,
                 touchAction: isFront ? "none" : "auto",
               } as CSSProperties}
-              className={`absolute inset-x-0 bottom-0 top-6 flex flex-col justify-between rounded-[var(--radius-2xl,1rem)] border border-hairline-strong bg-card p-5 shadow-lg ${
+              className={`pro-sheen absolute inset-x-0 bottom-0 top-6 flex flex-col justify-between rounded-[var(--radius-2xl,1rem)] border border-hairline-strong bg-card p-5 pl-6 shadow-[var(--shadow)] ${
                 isFront ? "cursor-grab active:cursor-grabbing" : "pointer-events-none"
               }`}
               aria-hidden={!isFront}
             >
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-0 left-2.5 top-0 w-px bg-hairline-strong/70"
+              />
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="pro-mono rounded-md bg-accent/10 px-2 py-0.5 text-[10px] font-bold tracking-wider" style={{ color: "var(--accent-text, var(--accent))" }}>
+                  <span
+                    className="pro-mono rounded-md bg-accent/10 px-2 py-0.5 text-[10px] font-bold tracking-wider"
+                    style={{ color: "var(--accent-text, var(--accent))" }}
+                  >
                     {card.tag}
                   </span>
-                  <span className="text-[11px] font-medium text-mute">
-                    {slotIdx + 1}/{items.length}
+                  <span className="pro-mono text-[11px] font-medium tabular-nums text-mute">
+                    0{slotIdx + 1}/0{items.length}
                   </span>
                 </div>
-                <h3 className="rt-h mt-3 text-lg font-bold leading-snug text-ink">{card.title}</h3>
+                <h3 className="rt-h mt-3.5 text-lg font-bold leading-snug tracking-tight text-ink">{card.title}</h3>
                 <p className="mt-2 text-xs leading-relaxed text-mute sm:text-sm">{card.summary}</p>
               </div>
               <div className="flex items-center justify-between border-t border-hairline pt-3 text-[11px] text-mute">
-                <span>Drag or tap next</span>
+                <span className="pro-mono text-[10px] uppercase tracking-wider">Drag or tap next</span>
                 <span className="h-1.5 w-16 overflow-hidden rounded-full bg-hairline">
                   <span
                     className="block h-full rounded-full bg-accent transition-all duration-300"
@@ -114,18 +137,18 @@ export function ModuleCardDeck({
         <button
           type="button"
           onClick={retreat}
-          aria-label="Previous module card"
+          aria-label="Previous card"
           className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-hairline bg-card text-ink transition hover:border-accent"
         >
           <ChevronLeft className="size-4" aria-hidden="true" />
         </button>
         <span className="text-xs font-medium tabular-nums text-mute">
-          Module {activeIdx + 1} of {items.length}
+          {activeIdx + 1} of {items.length}
         </span>
         <button
           type="button"
           onClick={advance}
-          aria-label="Next module card"
+          aria-label="Next card"
           className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-hairline bg-card text-ink transition hover:border-accent"
         >
           <ChevronRight className="size-4" aria-hidden="true" />

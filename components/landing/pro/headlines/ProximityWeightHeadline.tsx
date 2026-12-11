@@ -11,10 +11,16 @@ import { usePointerFine } from "../hooks/usePointerFine";
 export function ProximityWeightHeadline({
   text,
   radius = 120,
+  falloff = "exponential",
+  idleWave = false,
+  lift = false,
   className = "",
 }: {
   text: string;
   radius?: number;
+  falloff?: "linear" | "exponential" | "gaussian";
+  idleWave?: boolean;
+  lift?: boolean;
   className?: string;
 }) {
   const reduced = usePrefersReducedMotion();
@@ -30,13 +36,17 @@ export function ProximityWeightHeadline({
 
     let raf = 0;
     let active = false;
+    let visible = true;
     let px = 0;
     let py = 0;
+    let phase = 0;
     const levels = new Float32Array(letterRefs.current.length);
 
     const tick = () => {
       raf = 0;
+      if (!visible || document.hidden) return;
       let moving = false;
+      phase += 0.05;
       const letters = letterRefs.current;
 
       for (let i = 0; i < letters.length; i++) {
@@ -50,8 +60,15 @@ export function ProximityWeightHeadline({
           const dist = Math.hypot(px - cx, py - cy);
           if (dist < radius) {
             const norm = 1 - dist / radius;
-            target = norm * norm;
+            target =
+              falloff === "linear"
+                ? norm
+                : falloff === "gaussian"
+                  ? Math.exp(-((dist / (radius * 0.5)) ** 2))
+                  : norm * norm;
           }
+        } else if (idleWave) {
+          target = (Math.sin(phase - i * 0.35) + 1) * 0.16;
         }
         const cur = levels[i] ?? 0;
         const next = cur + (target - cur) * 0.22;
@@ -60,23 +77,32 @@ export function ProximityWeightHeadline({
         else moving = true;
         levels[i] = settled;
 
-        const w = Math.round(550 + settled * 350);
+        const w = Math.round(520 + settled * 360);
         el.style.fontWeight = String(w);
         el.style.fontVariationSettings = `'wght' ${w}`;
+        if (lift) {
+          el.style.transform = settled > 0.03 ? `translateY(${(-settled * 4).toFixed(1)}px)` : "";
+        }
         el.style.color =
           settled > 0.04
             ? `color-mix(in oklab, var(--ink) ${((1 - settled * 0.65) * 100).toFixed(0)}%, var(--accent-text, var(--accent)))`
             : "";
       }
 
-      if (moving || active) {
+      if (moving || active || idleWave) {
         raf = requestAnimationFrame(tick);
       }
     };
 
     const wake = () => {
-      if (!raf) raf = requestAnimationFrame(tick);
+      if (!raf && visible) raf = requestAnimationFrame(tick);
     };
+
+    const io = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible && idleWave) wake();
+    });
+    io.observe(root);
 
     const onMove = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
@@ -93,48 +119,50 @@ export function ProximityWeightHeadline({
 
     window.addEventListener("pointermove", onMove, { passive: true });
     document.documentElement.addEventListener("pointerleave", onLeave);
+    if (idleWave) wake();
 
     return () => {
       if (raf) cancelAnimationFrame(raf);
+      io.disconnect();
       window.removeEventListener("pointermove", onMove);
       document.documentElement.removeEventListener("pointerleave", onLeave);
     };
-  }, [interactive, radius, text]);
+  }, [interactive, radius, falloff, idleWave, lift]);
 
   if (!interactive) {
     return (
-      <h1 className={`rt-h text-3xl font-extrabold tracking-tight text-ink sm:text-5xl lg:text-[54px] lg:leading-[1.08] ${className}`.trim()}>
+      <h1 className={`rt-h pro-hero-display font-bold text-ink ${className}`.trim()}>
         {text}
       </h1>
     );
   }
 
+  let charCounter = 0;
   const words = text.split(" ");
-  let cursor = 0;
-
   return (
     <h1
       ref={rootRef}
-      className={`rt-h text-3xl font-semibold tracking-tight text-ink sm:text-5xl lg:text-[54px] lg:leading-[1.08] ${className}`.trim()}
+      aria-label={text}
+      className={`rt-h pro-hero-display font-semibold text-ink ${className}`.trim()}
     >
-      <span className="sr-only">{text}</span>
-      {words.map((word, wi) => (
-        <span key={wi} aria-hidden="true" className="inline-block whitespace-nowrap">
-          {Array.from(word).map((ch) => {
-            const idx = cursor++;
+      {words.map((word, wIdx) => (
+        <span key={`${word}-${wIdx}`} className="inline-block whitespace-nowrap">
+          {word.split("").map((ch) => {
+            const idx = charCounter++;
             return (
               <span
                 key={idx}
                 ref={(el) => {
                   letterRefs.current[idx] = el;
                 }}
+                aria-hidden="true"
                 className="inline-block transition-colors duration-75"
               >
                 {ch}
               </span>
             );
           })}
-          {wi < words.length - 1 ? <span>&nbsp;</span> : null}
+          {wIdx < words.length - 1 ? <span>&nbsp;</span> : null}
         </span>
       ))}
     </h1>

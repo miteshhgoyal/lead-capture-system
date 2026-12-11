@@ -14,7 +14,11 @@ export const dynamic = "force-dynamic";
  */
 async function loadPlan() {
   const saved = await getRootPage();
-  return saved && isProgramPage(saved) ? saved : generateProgramPage({ legacy: true, seed: 0 });
+  if (saved && isProgramPage(saved)) return saved;
+  return generateProgramPage({
+    pro: process.env.ENABLE_PRO_LIBRARY !== "false",
+    seed: 101,
+  });
 }
 
 export async function generateMetadata(): Promise<Metadata> {

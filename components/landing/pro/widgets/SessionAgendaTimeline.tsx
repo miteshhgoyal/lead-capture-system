@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { NEUTRAL_WIDGET_DEFAULTS } from "@/lib/page-builder/archetype-data";
 
 export interface AgendaBlock {
   slot: string;
@@ -8,43 +9,44 @@ export interface AgendaBlock {
   detail: string;
 }
 
-const DEFAULT_AGENDA: readonly AgendaBlock[] = [
-  { slot: "MIN 00–20", title: "Core Mental Model & Clean Setup", detail: "Strip out noisy guesswork and frame key principles from zero." },
-  { slot: "MIN 20–50", title: "Live Historical Walkthrough", detail: "Watch step-by-step decisions unfold cleanly on real charts and examples." },
-  { slot: "MIN 50–70", title: "Checklist & Risk Parameters", detail: "Apply predefined limits and export the structured session worksheet." },
-  { slot: "MIN 70–90", title: "Open Mentor Q&A", detail: "Bring your specific questions for direct live answers before wrapping up." },
-];
-
-/** Expandable ruled workshop agenda timeline with active time-block rail. */
+/** Expandable ruled timeline with density and index-badge style axes. */
 export function SessionAgendaTimeline({
-  blocks = DEFAULT_AGENDA,
+  blocks = NEUTRAL_WIDGET_DEFAULTS.agenda,
+  density = "compact",
+  indexStyle = "badge",
   className = "",
 }: {
   blocks?: readonly AgendaBlock[];
+  density?: "compact" | "spacious";
+  indexStyle?: "badge" | "plain";
   className?: string;
 }) {
   const [active, setActive] = useState(0);
 
   return (
-    <div className={`space-y-2.5 ${className}`.trim()}>
+    <div className={`${density === "spacious" ? "space-y-4" : "space-y-2.5"} ${className}`.trim()}>
       {blocks.map((b, i) => {
         const isOpen = active === i;
         return (
           <div
             key={b.slot}
             className={`rounded-[var(--radius-xl,0.75rem)] border transition-colors ${
-              isOpen ? "border-accent/50 bg-card shadow-xs" : "border-hairline bg-card/60"
+              isOpen ? "border-accent/50 bg-card shadow-2xs" : "border-hairline bg-card/60"
             }`}
           >
             <button
               type="button"
               aria-expanded={isOpen}
               onClick={() => setActive(i)}
-              className="flex min-h-[52px] w-full items-center justify-between gap-3 px-4 py-3 text-left"
+              className={`flex w-full items-center justify-between gap-3 px-4 text-left ${
+                density === "spacious" ? "min-h-[60px] py-4" : "min-h-[52px] py-3"
+              }`}
             >
               <div className="flex items-center gap-3">
                 <span
-                  className="pro-mono shrink-0 rounded-md bg-bg-alt px-2 py-1 text-[11px] font-bold"
+                  className={`pro-mono shrink-0 text-[11px] font-bold ${
+                    indexStyle === "badge" ? "rounded-md bg-bg-alt px-2 py-1" : "text-mute"
+                  }`}
                   style={{ color: isOpen ? "var(--accent-text, var(--accent))" : undefined }}
                 >
                   {b.slot}

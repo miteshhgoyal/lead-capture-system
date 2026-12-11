@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * Place-indexed digit display: digits are keyed from the right so unchanged places stay still
@@ -13,11 +13,15 @@ export function RollingDigits({
   value: string;
   className?: string;
 }) {
-  const [dirState, setDirState] = useState<{ prev: string; up: boolean }>({ prev: value, up: true });
-  if (dirState.prev !== value) {
-    setDirState({ prev: value, up: value >= dirState.prev });
-  }
-  const up = dirState.up;
+  const prevRef = useRef<string>(value);
+  const [up, setUp] = useState(true);
+
+  useEffect(() => {
+    if (prevRef.current !== value) {
+      setUp(value >= prevRef.current);
+      prevRef.current = value;
+    }
+  }, [value]);
 
   const chars = value.split("");
   return (

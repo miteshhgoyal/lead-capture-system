@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { NEUTRAL_WIDGET_DEFAULTS } from "@/lib/page-builder/archetype-data";
 import { usePrefersReducedMotion } from "../../motion/hooks";
 import { useInView } from "../hooks/useInView";
 import { useParkedSpring } from "../hooks/useParkedSpring";
@@ -14,26 +15,24 @@ export interface OrbitCardItem {
   detail: string;
 }
 
-const DEFAULT_ORBIT_ITEMS: OrbitCardItem[] = [
-  { id: "o1", label: "01 · CLARITY", title: "Clean Chart Framework", detail: "Strip away noisy overlays and read price levels directly." },
-  { id: "o2", label: "02 · RISK", title: "Fixed-Risk Sizing", detail: "Know your exact stop and position size before every entry." },
-  { id: "o3", label: "03 · LIVE", title: "Real Session Reviews", detail: "Walk through live examples with open mentor Q&A." },
-  { id: "o4", label: "04 · ROUTINE", title: "Repeatable Checklist", detail: "Leave with a simple pre-session checklist you can apply daily." },
-  { id: "o5", label: "05 · COMMUNITY", title: "Notes & Templates", detail: "Access shared chart templates and follow-up recaps." },
-];
-
 /**
  * Adapted from Carousel: continuous non-modulo turn index + vertical depth lift
  * on desktop, parking when off-screen, with a clean scrollable grid fallback on mobile/reduced-motion.
  */
 export function OrbitCardRing({
-  items = DEFAULT_ORBIT_ITEMS,
+  items = NEUTRAL_WIDGET_DEFAULTS.orbitItems,
+  spin = "manual",
+  float = false,
+  depth: depthMode = "deep",
   className = "",
 }: {
   items?: readonly OrbitCardItem[];
+  spin?: "manual" | "slow";
+  float?: boolean;
+  depth?: "deep" | "flat";
   className?: string;
 }) {
-  const list = items.length >= 3 ? items : DEFAULT_ORBIT_ITEMS;
+  const list = items.length >= 3 ? items : NEUTRAL_WIDGET_DEFAULTS.orbitItems;
   const hostRef = useRef<HTMLDivElement>(null);
   const inView = useInView(hostRef);
   const reduced = usePrefersReducedMotion();
@@ -50,6 +49,14 @@ export function OrbitCardRing({
       }
     },
   });
+
+  useEffect(() => {
+    if (spin !== "slow" || reduced || !inView || dragging) return;
+    const id = window.setInterval(() => {
+      setTurn((t) => t + 1);
+    }, 5200);
+    return () => window.clearInterval(id);
+  }, [spin, reduced, inView, dragging]);
 
   const stepDeg = 360 / list.length;
 
@@ -80,12 +87,13 @@ export function OrbitCardRing({
           {list.map((item, i) => {
             const angleDeg = (i - smoothTurn) * stepDeg;
             const rad = (angleDeg * Math.PI) / 180;
-            const depth = (Math.cos(rad) + 1) / 2; // 1 at front, 0 at back
+            const depthVal = (Math.cos(rad) + 1) / 2;
             const x = Math.sin(rad) * 165;
-            const y = (1 - depth) * -28; // recedes upward
-            const scale = 0.62 + depth * 0.38;
-            const zIndex = Math.round(depth * 100);
-            const opacity = 0.35 + depth * 0.65;
+            const yOffset = float ? Math.sin(rad * 2) * 6 : 0;
+            const y = (1 - depthVal) * (depthMode === "flat" ? -12 : -28) + yOffset;
+            const scale = (depthMode === "flat" ? 0.78 : 0.62) + depthVal * (depthMode === "flat" ? 0.22 : 0.38);
+            const zIndex = Math.round(depthVal * 100);
+            const opacity = 0.35 + depthVal * 0.65;
 
             return (
               <div

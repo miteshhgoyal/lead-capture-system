@@ -1,6 +1,20 @@
 import { z } from "zod";
 import { dialCodeSchema, emailSchema, phoneNumberSchema } from "./contact";
+import { ARCHETYPES, CTA_MODES, TONES } from "../page-builder/types";
 import { IntroVideoUrlSchema, SocialLinksSchema, TestimonialsSchema } from "../page-builder/section-ops";
+
+export const BriefSchema = z.object({
+  archetype: z.enum(ARCHETYPES).default("webinar"),
+  brandName: z.string().trim().max(120).optional(),
+  tagline: z.string().trim().max(200).optional(),
+  offer: z.string().trim().max(400).optional(),
+  audience: z.string().trim().max(200).optional(),
+  primaryCta: z.string().trim().max(80).optional(),
+  ctaMode: z.enum(CTA_MODES).default("form"),
+  proof: z.array(z.string().trim().max(160)).max(6).optional(),
+  keywords: z.array(z.string().trim().max(60)).max(10).optional(),
+  tone: z.enum(TONES).optional(),
+});
 
 export const RESERVED_SLUGS = new Set([
   "admin",
@@ -91,6 +105,8 @@ export const PartnerSchema = z.object({
   socialLinks: SocialLinksSchema.optional(),
   tagline: z.string().trim().max(200).optional(),
   mentorBio: z.string().trim().max(1000).optional(),
+  archetype: z.enum(ARCHETYPES).optional(),
+  brief: BriefSchema.optional(),
   logoUrl: z.string().trim().optional(),
   faviconUrl: z.string().trim().optional(),
   theme: z

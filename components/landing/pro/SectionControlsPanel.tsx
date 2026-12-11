@@ -463,6 +463,7 @@ export function SectionControlsPanel(props: Props) {
 
           <div
             data-pro-theme={themeConfig.styleId ? "true" : undefined}
+            data-pro-style={themeConfig.styleId || undefined}
             data-btn={themeConfig.buttonStyle}
             data-type={themeConfig.typeStyle}
             data-surface={themeConfig.surface}

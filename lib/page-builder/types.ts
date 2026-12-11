@@ -102,6 +102,70 @@ export type Backdrop = (typeof BACKDROPS)[number];
 export const SURFACES = ["solid", "glass", "glow", "outline"] as const;
 export type Surface = (typeof SURFACES)[number];
 
+export const ARCHETYPES = [
+  "webinar",
+  "dev-tool",
+  "consumer-app",
+  "portfolio",
+  "local-service",
+  "editorial-luxury",
+] as const;
+export type Archetype = (typeof ARCHETYPES)[number];
+
+export const CTA_MODES = ["form", "button", "call", "email"] as const;
+export type CtaMode = (typeof CTA_MODES)[number];
+
+export const TONES = ["technical", "warm", "editorial", "playful"] as const;
+export type Tone = (typeof TONES)[number];
+
+export type SurfaceMode = "light" | "dark";
+export type DisplayScale = "standard" | "large" | "oversized";
+export type DensityScale = "airy" | "balanced" | "dense";
+export type AccentSpend = "rare" | "measured";
+export type ContrastPlan = "none-after-hero" | "proof-strip" | "mid-invert" | "closing-invert" | "double";
+export type BandHeightRhythm = "compact" | "standard" | "tall" | "bleed";
+export type AttentionTag = "quiet" | "normal" | "moment";
+
+export interface Brief {
+  archetype: Archetype;
+  brandName?: string;
+  tagline?: string;
+  offer?: string;
+  audience?: string;
+  primaryCta?: string;
+  ctaMode: CtaMode;
+  proof?: string[];
+  keywords?: string[];
+  tone?: Tone;
+  phone?: string;
+  email?: string;
+  ctaHref?: string;
+}
+
+export type VariantValue = string | number | boolean;
+export type ComponentVariantMap = Record<string, Record<string, VariantValue>>;
+
+export interface ArtDirectionSpec {
+  family: string;
+  mode: SurfaceMode;
+  paletteId: string;
+  fontPairing: FontPairingId;
+  displayScale: DisplayScale;
+  density: DensityScale;
+  radius: RadiusStyle;
+  buttonStyle: ButtonStyle;
+  surface: Surface;
+  typeStyle: TypeStyle;
+  backdrop: Backdrop;
+  motionPreset: ProMotionPresetId;
+  accentSpend: AccentSpend;
+  contrastPlan: ContrastPlan;
+  moment: SectionKey;
+  quietSlots: SectionKey[];
+  invertedSections: SectionKey[];
+  sectionRhythm: Partial<Record<SectionKey, BandHeightRhythm>>;
+}
+
 export type NicheTag = "trading" | "coding" | "exams" | "design" | "creator" | "general";
 export type MoodTag = "editorial" | "playful" | "technical" | "cinematic" | "minimal" | "warm" | "bold";
 
@@ -136,8 +200,19 @@ export interface ThemeConfig {
   headlineTreatment?: string;
   motionPreset?: ProMotionPresetId;
   niche?: NicheTag;
-  /** Optional dynamically paired sample components for non-pro structural layouts. */
-  proWidgets?: Partial<Record<SectionKey, string>>;
+  /** Optional Generator v2 art-direction, variant & archetype metadata (absent on legacy pages). */
+  archetype?: Archetype;
+  mode?: SurfaceMode;
+  displayScale?: DisplayScale;
+  density?: DensityScale;
+  accentSpend?: AccentSpend;
+  contrastPlan?: ContrastPlan;
+  templateId?: string;
+  invertedSections?: SectionKey[];
+  sectionRhythm?: Partial<Record<SectionKey, BandHeightRhythm>>;
+  artDirection?: ArtDirectionSpec;
+  variantConfig?: ComponentVariantMap;
+  brief?: Partial<Brief>;
 }
 
 /* ── Content (one shape per section; every variant of a section shares it) ───── */
@@ -279,6 +354,10 @@ export interface PartnerPageConfig {
   contentConfig: ContentConfig;
   themeConfig: ThemeConfig;
   sectionOrder: SectionKey[];
+  archetype?: Archetype;
+  templateId?: string;
+  artDirection?: ArtDirectionSpec;
+  variantConfig?: ComponentVariantMap;
 }
 
 export interface PartnerTestimonial {

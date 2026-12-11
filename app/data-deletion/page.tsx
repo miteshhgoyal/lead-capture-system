@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { LegalPage } from "@/components/legal/LegalPage";
 
 export const metadata: Metadata = { title: "Data Deletion Instructions" };
@@ -16,7 +17,7 @@ export default function DataDeletionPage() {
       <p>When you remove the app, Meta notifies us and we automatically delete the data linked to your account (leads, conversations, messages and stored tokens). You will receive a confirmation code, and you can check progress at <code>/autodm/data-deletion-status/&lt;your code&gt;</code>.</p>
 
       <h2>Option 2: ask us directly</h2>
-      <p>Send a request through our <a href="/contact">contact page</a> with your Instagram or Facebook username. We will verify the request and delete the data within 30 days.</p>
+      <p>Send a request through our <Link href="/contact">contact page</Link> with your Instagram or Facebook username. We will verify the request and delete the data within 30 days.</p>
 
       <h2>What is deleted</h2>
       <ul>

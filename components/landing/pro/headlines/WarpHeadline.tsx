@@ -12,10 +12,16 @@ import { usePointerFine } from "../hooks/usePointerFine";
 export function WarpHeadline({
   text,
   eyebrow,
+  lens = "bulge",
+  chromatic = false,
+  idleDrift = false,
   className = "",
 }: {
   text: string;
   eyebrow?: string;
+  lens?: "bulge" | "pinch" | "swirl";
+  chromatic?: boolean;
+  idleDrift?: boolean;
   className?: string;
 }) {
   const reduced = usePrefersReducedMotion();
@@ -26,6 +32,19 @@ export function WarpHeadline({
   const tailIndex = Math.max(0, words.length - Math.min(2, Math.floor(words.length / 3)));
   const lead = words.slice(0, tailIndex).join(" ");
   const accentTail = words.slice(tailIndex).join(" ");
+
+  const warpTransform = () => {
+    if (!fine || reduced) return undefined;
+    if (shift === 0 && !idleDrift) return undefined;
+    const s = shift !== 0 ? shift : 0.14;
+    if (lens === "pinch") {
+      return `perspective(600px) scaleX(${(1 - Math.abs(s) * 0.06).toFixed(3)}) skewX(${(s * 5).toFixed(2)}deg)`;
+    }
+    if (lens === "swirl") {
+      return `perspective(600px) rotateZ(${(s * -3.5).toFixed(2)}deg) rotateY(${(s * 7).toFixed(2)}deg)`;
+    }
+    return `perspective(600px) rotateY(${(s * 6).toFixed(2)}deg) skewX(${(s * -3).toFixed(2)}deg)`;
+  };
 
   return (
     <div
@@ -49,15 +68,16 @@ export function WarpHeadline({
           {eyebrow}
         </span>
       ) : null}
-      <h1 className="rt-h text-3xl font-extrabold tracking-tight text-ink sm:text-5xl lg:text-[52px] lg:leading-[1.08]">
+      <h1 className="rt-h pro-hero-display font-extrabold text-ink">
         {lead ? <span>{lead} </span> : null}
         <span
           className="relative inline-block transition-transform duration-200 ease-out"
           style={{
             color: "var(--accent-text, var(--accent))",
-            transform:
-              fine && !reduced
-                ? `perspective(600px) rotateY(${(shift * 6).toFixed(2)}deg) skewX(${(shift * -3).toFixed(2)}deg)`
+            transform: warpTransform(),
+            textShadow:
+              chromatic && !reduced
+                ? "1px 0 0 color-mix(in oklab, var(--accent-2, var(--accent)) 45%, transparent), -1px 0 0 color-mix(in oklab, var(--ink) 25%, transparent)"
                 : undefined,
           }}
         >
@@ -69,7 +89,7 @@ export function WarpHeadline({
             className="mt-1 block h-2.5 w-full overflow-visible"
           >
             <path
-              d="M 2 7 Q 55 1, 110 7 T 218 7"
+              d={lens === "pinch" ? "M 2 9 Q 110 2, 218 9" : "M 2 7 Q 55 1, 110 7 T 218 7"}
               fill="none"
               stroke="var(--accent)"
               strokeWidth="2.4"

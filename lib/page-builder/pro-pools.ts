@@ -1,5 +1,14 @@
+import { ARCHETYPE_CONTENT_POOLS, pickArchetypeEntry } from "./archetype-pools";
 import { pick, type Rng } from "./prng";
-import type { ContentConfig, NicheTag, SectionContentMap, SectionKey, StoredContent } from "./types";
+import type {
+  Archetype,
+  Brief,
+  ContentConfig,
+  NicheTag,
+  SectionContentMap,
+  SectionKey,
+  StoredContent,
+} from "./types";
 
 export interface NichePoolEntry<T> {
   id: string;
@@ -432,15 +441,54 @@ function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
-/** Filters a section pool to entries matching `niche`, falling back cleanly to general entries. */
-export function buildProContent(rng: Rng, niche: NicheTag = "general"): ContentConfig {
+/**
+ * Builds cohesive Pro copy scoped by `archetype` ("webinar" uses curated niche pools;
+ * other archetypes draw from dedicated non-webinar pools with zero cross-domain leakage).
+ * Optional `brief` fields cleanly override tagline, offer, CTA label, and proof.
+ */
+export function buildProContent(
+  rng: Rng,
+  niche: NicheTag = "general",
+  archetype: Archetype = "webinar",
+  brief?: Partial<Brief>
+): ContentConfig {
   const out: Record<string, unknown> = {};
-  for (const key of [...Object.keys(PRO_CONTENT_POOLS)] as (SectionKey | "meta")[]) {
-    const all = PRO_CONTENT_POOLS[key] as readonly NichePoolEntry<unknown>[];
-    const matching = all.filter((entry) => entry.niches.includes(niche));
-    const pool = matching.length > 0 ? matching : all;
-    const chosen = pick(rng, pool);
-    out[key] = { id: chosen.id, ...(clone(chosen.content) as object) } as StoredContent<unknown>;
+
+  if (archetype === "webinar") {
+    for (const key of [...Object.keys(PRO_CONTENT_POOLS)] as (SectionKey | "meta")[]) {
+      const all = PRO_CONTENT_POOLS[key] as readonly NichePoolEntry<unknown>[];
+      const matching = all.filter((entry) => entry.niches.includes(niche));
+      const pool = matching.length > 0 ? matching : all;
+      const chosen = pick(rng, pool);
+      out[key] = { id: chosen.id, ...(clone(chosen.content) as object) } as StoredContent<unknown>;
+    }
+  } else {
+    for (const key of [...Object.keys(ARCHETYPE_CONTENT_POOLS)] as (SectionKey | "meta")[]) {
+      const chosen = pickArchetypeEntry(ARCHETYPE_CONTENT_POOLS[key] as readonly any[], archetype, (arr) =>
+        pick(rng, arr)
+      );
+      out[key] = { id: chosen.id, ...(clone(chosen.content) as object) } as StoredContent<unknown>;
+    }
   }
-  return out as unknown as ContentConfig;
+
+  const content = out as unknown as ContentConfig;
+
+  if (brief?.tagline) {
+    content.hero.headline = brief.tagline;
+  }
+  if (brief?.offer) {
+    content.hero.subheadline = brief.offer;
+    content.offer.subtitle = brief.offer;
+  }
+  if (brief?.primaryCta) {
+    content.navbar.ctaLabel = brief.primaryCta;
+    content.hero.mobileCta = brief.primaryCta;
+    content.offer.ctaLabel = brief.primaryCta;
+    content.cta.button = brief.primaryCta;
+  }
+  if (brief?.proof && brief.proof.length > 0) {
+    content.hero.badge = brief.proof[0];
+  }
+
+  return content;
 }

@@ -32,7 +32,7 @@ export function Features5({ content }: FeaturesProps) {
               >
                 <div>
                   <IconTile icon={item.icon} index={i} className="size-12 rounded-2xl" iconClass="size-6" />
-                  <h3 className="rt-h mt-4 text-xl font-bold text-ink sm:text-2xl">{item.title}</h3>
+                  <h3 className="rt-h mt-4 text-xl font-semibold text-ink sm:text-2xl">{item.title}</h3>
                   <p className="mt-2 max-w-xl text-sm leading-relaxed text-mute">{item.body}</p>
                 </div>
                 {item.visual && wide ? <FeatureVisualBlock visual={item.visual} /> : null}
@@ -74,7 +74,7 @@ export function Features6({ content }: FeaturesProps) {
             ))}
           </div>
           <div id="feat-panel" role="tabpanel" aria-labelledby={`feat-tab-${active}`} className="min-w-0 rounded-3xl border border-hairline bg-card p-5 shadow-sm sm:p-8 lg:col-span-8">
-            <h3 className="rt-h text-2xl font-bold tracking-tight text-ink">{item.title}</h3>
+            <h3 className="rt-h text-2xl font-semibold tracking-tight text-ink">{item.title}</h3>
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-mute sm:text-base">{item.body}</p>
             <div className="mt-6">
               {item.visual ? (
@@ -102,13 +102,13 @@ export function Features7({ content }: FeaturesProps) {
         <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {content.items.map((item, i) => (
             <Reveal key={item.title} index={i} className="rt-lift relative flex flex-col overflow-hidden rounded-3xl border border-hairline bg-card p-6 shadow-sm lg:min-h-[17rem]">
-              <span aria-hidden className="rt-outline-text pointer-events-none absolute -right-1 -top-3 text-7xl font-extrabold tabular-nums">
+              <span aria-hidden className="absolute right-6 top-6 text-sm font-medium tabular-nums text-faint">
                 {String(i + 1).padStart(2, "0")}
               </span>
               <span className="relative flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br from-accent to-accent-2 text-accent-ink shadow-lg shadow-accent/25">
                 <Icon name={item.icon} className="size-6" />
               </span>
-              <h3 className="rt-h relative mt-auto pt-10 text-lg font-bold text-ink">{item.title}</h3>
+              <h3 className="rt-h relative mt-auto pt-10 text-lg font-semibold text-ink">{item.title}</h3>
               <p className="relative mt-2 text-sm leading-relaxed text-mute">{item.body}</p>
             </Reveal>
           ))}
@@ -131,7 +131,7 @@ export function Features8({ content }: FeaturesProps) {
           {cards.map((item, i) => (
             <div key={i} className="w-[18rem] shrink-0 rounded-3xl border border-hairline bg-card p-6 shadow-sm sm:w-[21rem]">
               <IconTile icon={item.icon} index={i} className="size-11 rounded-xl" />
-              <h3 className="rt-h mt-4 text-lg font-bold text-ink">{item.title}</h3>
+              <h3 className="rt-h mt-4 text-lg font-semibold text-ink">{item.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-mute">{item.body}</p>
             </div>
           ))}
@@ -154,9 +154,9 @@ export function Features9({ content }: FeaturesProps) {
                 <div>
                   <div className="flex items-center gap-3">
                     <IconTile icon={item.icon} index={i} className="size-11 rounded-xl" />
-                    <span className="text-sm font-bold tabular-nums text-accent/60">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="text-sm font-semibold tabular-nums text-accent/60">{String(i + 1).padStart(2, "0")}</span>
                   </div>
-                  <h3 className="rt-h mt-4 text-2xl font-bold tracking-tight text-ink">{item.title}</h3>
+                  <h3 className="rt-h mt-4 text-2xl font-semibold tracking-tight text-ink">{item.title}</h3>
                   <p className="mt-3 text-sm leading-relaxed text-mute sm:text-base">{item.body}</p>
                 </div>
                 <div className="min-w-0">
@@ -196,7 +196,7 @@ export function Features10({ content }: FeaturesProps) {
                     <Check className="size-3.5" strokeWidth={3} aria-hidden />
                   </span>
                   <span>
-                    <span className="rt-h block text-base font-bold text-ink">{item.title}</span>
+                    <span className="rt-h block text-base font-semibold text-ink">{item.title}</span>
                     <span className="mt-1 block text-sm leading-relaxed text-mute">{item.body}</span>
                   </span>
                 </Reveal>
@@ -219,8 +219,8 @@ export function Features11({ content }: FeaturesProps) {
           {content.items.map((item, i) => (
             <Reveal key={item.title} as="li" index={i} className="group border-b border-hairline transition-colors hover:bg-accent/5">
               <div className="grid grid-cols-12 items-center gap-x-4 gap-y-2 px-2 py-7 sm:px-4 lg:py-9">
-                <span className="rt-outline-text col-span-3 text-5xl font-extrabold tabular-nums sm:col-span-2 lg:text-7xl">{String(i + 1).padStart(2, "0")}</span>
-                <h3 className="rt-h col-span-9 text-xl font-bold text-ink sm:col-span-4 lg:text-2xl">{item.title}</h3>
+                <span className="col-span-3 text-xl font-medium tabular-nums text-accent sm:col-span-2 lg:text-2xl">{String(i + 1).padStart(2, "0")}</span>
+                <h3 className="rt-h col-span-9 text-xl font-semibold text-ink sm:col-span-4 lg:text-2xl">{item.title}</h3>
                 <p className="col-span-12 text-sm leading-relaxed text-mute sm:col-span-5 sm:pl-0">{item.body}</p>
                 <span className="col-span-1 hidden justify-end text-accent opacity-0 transition-opacity group-hover:opacity-100 sm:flex">
                   <ArrowUpRight className="size-6" aria-hidden />
@@ -248,7 +248,7 @@ export function Features12({ content }: FeaturesProps) {
                 <span className={`mx-auto flex size-14 items-center justify-center rounded-full shadow-lg shadow-accent/25 ${tone(i)}`}>
                   <Icon name={item.icon} className="size-6" />
                 </span>
-                <h3 className="rt-h mt-5 text-base font-bold text-ink">{item.title}</h3>
+                <h3 className="rt-h mt-5 text-base font-semibold text-ink">{item.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-mute">{item.body}</p>
               </Reveal>
             </TiltCard>

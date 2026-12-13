@@ -9,6 +9,7 @@ import { describeVariant, getAvailableVariantsForSection, type PartnerLayoutStat
 import { PRO_STYLES } from "@/lib/page-builder/styles";
 import { buildThemeVars, LEGACY_THEME } from "@/lib/page-builder/theme";
 import {
+  ALL_SECTION_KEYS,
   SECTION_KEYS,
   type ContentConfig,
   type LayoutConfig,
@@ -45,6 +46,11 @@ interface Props {
 const DEFAULT_LAYOUT: LayoutConfig = Object.fromEntries(SECTION_KEYS.map((k) => [k, `${k}_1`])) as LayoutConfig;
 
 const SECTION_TITLE: Record<SectionKey, string> = {
+  topics: "Topic Strip",
+  audience: "Who It Is For",
+  outcomes: "Outcomes",
+  compare: "Before and After",
+  agenda: "Agenda",
   navbar: "Navigation Bar",
   hero: "Hero & Form",
   features: "What You'll Learn",
@@ -105,7 +111,7 @@ export function SectionControlsPanel(props: Props) {
 
   const orderedSections = useMemo(() => {
     const order = props.sectionOrder && props.sectionOrder.length > 0 ? props.sectionOrder : LEGACY_SECTION_ORDER;
-    return order.filter((k) => SECTION_KEYS.includes(k));
+    return order.filter((k) => (ALL_SECTION_KEYS as readonly string[]).includes(k));
   }, [props.sectionOrder]);
 
   const previewResolved = useMemo(() => {
@@ -355,7 +361,7 @@ export function SectionControlsPanel(props: Props) {
     <div className="space-y-6 rounded-xl border border-hairline bg-card p-5">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-4">
         <div>
-          <h3 className="text-base font-bold text-ink">Page Style &amp; Section Layout Controls</h3>
+          <h3 className="text-base font-semibold text-ink">Page Style &amp; Section Layout Controls</h3>
           <p className="text-xs text-mute">
             Shuffle or pick individual section variants safely without disturbing your other sections or copy.
           </p>
@@ -406,7 +412,7 @@ export function SectionControlsPanel(props: Props) {
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-ink">{s.name}</span>
+                  <span className="text-xs font-semibold text-ink">{s.name}</span>
                   {active && <span className="rounded bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-accent-ink">Active</span>}
                 </div>
                 <p className="mt-1 line-clamp-2 text-[11px] text-mute">{s.summary}</p>
@@ -429,7 +435,7 @@ export function SectionControlsPanel(props: Props) {
               <span className="text-[11px] font-semibold uppercase tracking-wider text-accent">
                 Live Preview · {SECTION_TITLE[preview.section]}
               </span>
-              <h4 className="text-sm font-bold text-ink">
+              <h4 className="text-sm font-semibold text-ink">
                 {preview.label} ({preview.variantId})
               </h4>
               <p className="text-xs text-mute">{preview.description}</p>

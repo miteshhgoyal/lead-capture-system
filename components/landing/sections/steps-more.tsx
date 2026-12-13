@@ -17,11 +17,11 @@ export function Steps4({ content }: StepsProps) {
       <Container>
         <SectionHeader eyebrow={content.eyebrow} title={content.title} subtitle={content.subtitle} />
         <div className="relative mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
-          <span aria-hidden className="absolute left-[10%] right-[10%] top-12 hidden border-t-2 border-dashed border-accent/30 md:block" />
+          <span aria-hidden className="absolute left-[10%] right-[10%] top-[3.25rem] hidden border-t-0 border-dashed border-accent/30 md:block" />
           {content.items.map((step, i) => (
             <Reveal key={step.title} index={i} spot className="rt-lift relative rounded-3xl border border-hairline bg-card p-6 shadow-sm sm:p-8">
-              <span className="rt-outline-text block text-7xl font-extrabold leading-none tabular-nums">{pad(i)}</span>
-              <h3 className="rt-h mt-5 text-lg font-bold text-ink sm:text-xl">{step.title}</h3>
+              <span className="block text-3xl font-medium leading-none tabular-nums text-accent">{pad(i)}</span>
+              <h3 className="rt-h mt-5 text-lg font-semibold text-ink sm:text-xl">{step.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-mute">{step.body}</p>
             </Reveal>
           ))}
@@ -42,9 +42,9 @@ export function Steps5({ content }: StepsProps) {
             const right = i % 2 === 1;
             return (
               <Reveal key={step.title} as="li" index={i} className="relative pl-14 md:grid md:grid-cols-2 md:gap-16 md:pl-0">
-                <span className="absolute left-0 top-0 flex size-10 items-center justify-center rounded-full bg-accent text-sm font-bold text-accent-ink ring-4 ring-bg md:left-1/2 md:-translate-x-1/2">{i + 1}</span>
+                <span className="absolute left-0 top-0 flex size-10 items-center justify-center rounded-full bg-accent text-sm font-semibold text-accent-ink ring-4 ring-bg md:left-1/2 md:-translate-x-1/2">{i + 1}</span>
                 <div className={`rounded-3xl border border-hairline bg-card p-5 shadow-sm sm:p-6 ${right ? "md:col-start-2" : "md:col-start-1 md:text-right"}`}>
-                  <h3 className="rt-h text-lg font-bold text-ink">{step.title}</h3>
+                  <h3 className="rt-h text-lg font-semibold text-ink">{step.title}</h3>
                   <p className="mt-1.5 text-sm leading-relaxed text-mute">{step.body}</p>
                 </div>
               </Reveal>
@@ -69,11 +69,11 @@ export function Steps6({ content }: StepsProps) {
             <Reveal key={step.title} as="li" index={i} className="relative overflow-hidden rounded-3xl border border-hairline bg-card shadow-sm">
               <div style={{ minHeight: `${9 + rise(i) * 8}rem` }} className="flex flex-col justify-between p-6 sm:p-7 max-md:!min-h-0">
                 <div className="flex items-start justify-between">
-                  <span className="flex size-11 items-center justify-center rounded-2xl bg-accent text-base font-bold text-accent-ink">{i + 1}</span>
+                  <span className="flex size-11 items-center justify-center rounded-2xl bg-accent text-base font-semibold text-accent-ink">{i + 1}</span>
                   <ArrowUpRight className="size-6 text-accent" aria-hidden style={{ opacity: 0.35 + rise(i) * 0.65 }} />
                 </div>
                 <div className="mt-6">
-                  <h3 className="rt-h text-lg font-bold text-ink sm:text-xl">{step.title}</h3>
+                  <h3 className="rt-h text-lg font-semibold text-ink sm:text-xl">{step.title}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-mute">{step.body}</p>
                 </div>
               </div>
@@ -101,17 +101,17 @@ export function Steps7({ content }: StepsProps) {
           <div role="tablist" aria-label={content.title} className="relative grid" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
             {content.items.map((s, i) => (
               <button key={s.title} type="button" role="tab" aria-selected={i === active} aria-controls="step-panel" onClick={() => setActive(i)} className="group flex flex-col items-center gap-2 px-1 text-center">
-                <span className={`flex size-10 items-center justify-center rounded-full text-sm font-bold ring-4 ring-bg transition ${i <= active ? "bg-accent text-accent-ink" : "bg-card text-mute ring-offset-0 border border-hairline-strong"}`}>{i + 1}</span>
+                <span className={`flex size-10 items-center justify-center rounded-full text-sm font-semibold ring-4 ring-bg transition ${i <= active ? "bg-accent text-accent-ink" : "bg-card text-mute ring-offset-0 border border-hairline-strong"}`}>{i + 1}</span>
                 <span className={`hidden text-xs font-semibold transition sm:block ${i === active ? "text-ink" : "text-mute group-hover:text-ink"}`}>{s.title}</span>
               </button>
             ))}
           </div>
         </div>
         <div id="step-panel" role="tabpanel" className="mx-auto mt-10 max-w-2xl rounded-3xl border border-hairline bg-card p-6 text-center shadow-sm sm:p-9">
-          <span className="text-xs font-bold uppercase tracking-widest text-accent">
+          <span className="text-xs font-semibold uppercase tracking-widest text-accent">
             {active + 1} / {n}
           </span>
-          <h3 className="rt-h mt-2 text-xl font-bold text-ink sm:text-2xl">{step.title}</h3>
+          <h3 className="rt-h mt-2 text-xl font-semibold text-ink sm:text-2xl">{step.title}</h3>
           <p className="mt-3 text-sm leading-relaxed text-mute sm:text-base">{step.body}</p>
           {active < n - 1 ? (
             <button type="button" onClick={() => setActive(active + 1)} className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:underline">
@@ -136,9 +136,9 @@ export function Steps8({ content }: StepsProps) {
           </svg>
           {content.items.map((step, i) => (
             <Reveal key={step.title} as="li" index={i} className="relative flex flex-col items-center text-center">
-              <span className="relative flex size-12 items-center justify-center rounded-full bg-gradient-to-br from-accent to-accent-2 text-lg font-bold text-accent-ink shadow-lg shadow-accent/30 ring-8 ring-bg">{i + 1}</span>
+              <span className="relative flex size-12 items-center justify-center rounded-full bg-gradient-to-br from-accent to-accent-2 text-lg font-semibold text-accent-ink shadow-lg shadow-accent/30 ring-8 ring-bg">{i + 1}</span>
               <div className="mt-5 w-full rounded-3xl border border-hairline bg-card/80 p-5 shadow-sm backdrop-blur-sm">
-                <h3 className="rt-h text-base font-bold text-ink sm:text-lg">{step.title}</h3>
+                <h3 className="rt-h text-base font-semibold text-ink sm:text-lg">{step.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-mute">{step.body}</p>
               </div>
             </Reveal>
@@ -158,9 +158,9 @@ export function Steps9({ content }: StepsProps) {
         <ol className="mt-10 space-y-3">
           {content.items.map((step, i) => (
             <Reveal key={step.title} as="li" index={i} spot className="flex items-center gap-4 overflow-hidden rounded-2xl border border-hairline bg-card p-4 shadow-sm sm:gap-6 sm:p-6">
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-lg font-extrabold tabular-nums text-accent">{pad(i)}</span>
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-lg font-semibold tabular-nums text-accent">{pad(i)}</span>
               <div className="min-w-0 flex-1">
-                <h3 className="rt-h text-base font-bold text-ink sm:text-lg">{step.title}</h3>
+                <h3 className="rt-h text-base font-semibold text-ink sm:text-lg">{step.title}</h3>
                 <p className="mt-1 text-sm leading-relaxed text-mute">{step.body}</p>
               </div>
               <ArrowRight className="hidden size-5 shrink-0 text-accent/60 sm:block" aria-hidden />

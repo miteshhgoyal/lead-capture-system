@@ -45,7 +45,7 @@ export function KeywordCascade({
         const tilt = ((idx % 5) - 2) * (split === "letters" ? 0.5 : 1.4);
         const pillCls =
           variant === "text"
-            ? "px-1.5 py-0.5 text-sm font-bold tracking-tight text-ink border-transparent bg-transparent"
+            ? "px-1.5 py-0.5 text-sm font-semibold tracking-tight text-ink border-transparent bg-transparent"
             : idx % 3 === 0
               ? "rounded-full border border-accent/40 bg-accent/10 px-3.5 py-1.5 text-xs font-semibold text-ink shadow-xs"
               : "rounded-full border border-hairline bg-card px-3.5 py-1.5 text-xs font-semibold text-mute shadow-xs";

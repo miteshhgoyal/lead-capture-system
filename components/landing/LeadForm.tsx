@@ -203,7 +203,7 @@ function WebinarLeadFormInner({
             PASS CONFIRMED
           </span>
 
-          <h3 className="mt-3 max-w-full break-words text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+          <h3 className="mt-3 max-w-full break-words text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
             You&apos;re In, {name.split(" ")[0]}!
           </h3>
 
@@ -296,7 +296,7 @@ function WebinarLeadFormInner({
               LIMITED SEATS AVAILABLE<span className="hidden sm:inline"> · LIVE WEBINAR</span>
             </span>
           </div>
-          <h3 className="mt-2.5 text-xl font-bold tracking-tight text-ink sm:text-2xl">
+          <h3 className="mt-2.5 text-xl font-semibold tracking-tight text-ink sm:text-2xl">
             Claim Your Free VIP Pass
           </h3>
           <p className="mt-1 text-xs text-mute sm:text-sm">

@@ -63,14 +63,14 @@ export function RotatingClassSeal({
         {ring === "double" ? (
           <circle cx="60" cy="60" r="32" fill="none" stroke="currentColor" strokeOpacity="0.14" strokeWidth="1" />
         ) : null}
-        <text fill="currentColor" className="text-[10.5px] font-bold uppercase tracking-[0.22em] text-ink">
+        <text fill="currentColor" className="text-[10.5px] font-semibold uppercase tracking-[0.22em] text-ink">
           <textPath href={`#${pathId}`} startOffset="0%">
             {text}
           </textPath>
         </text>
       </svg>
       <span
-        className="absolute flex size-9 items-center justify-center rounded-full text-[10px] font-extrabold tracking-wider"
+        className="absolute flex size-9 items-center justify-center rounded-full text-[10px] font-semibold tracking-wider"
         style={centerStyle}
       >
         {centerLabel}

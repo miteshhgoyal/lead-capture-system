@@ -41,7 +41,7 @@ function AccordionRow({
           className="flex w-full items-center justify-between gap-4 p-5 text-left text-sm font-semibold text-ink sm:text-base"
         >
           <span className="flex items-center gap-3">
-            {numbered ? <span className="text-xs font-bold tabular-nums text-accent">{String(index + 1).padStart(2, "0")}</span> : null}
+            {numbered ? <span className="text-xs font-semibold tabular-nums text-accent">{String(index + 1).padStart(2, "0")}</span> : null}
             {qa.q}
           </span>
           {open ? <Minus className="size-4 shrink-0 text-mute" aria-hidden /> : <Plus className="size-4 shrink-0 text-mute" aria-hidden />}
@@ -88,7 +88,7 @@ export function Faq2(props: FaqProps) {
     <Section id="faq" className="py-16 lg:py-24">
       <Container size="lg">
         <SectionHeader eyebrow={content.eyebrow} title={content.title} subtitle={content.subtitle} />
-        <dl className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2">
+        <dl className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2 md:[&>*:last-child:nth-child(odd)]:col-span-2">
           {itemsOf(props).map((qa, i) => (
             <Reveal key={i} index={i % 2} className="rt-lift rounded-2xl border border-hairline bg-card p-6 shadow-sm">
               <dt className="text-sm font-semibold text-ink sm:text-base">{qa.q}</dt>

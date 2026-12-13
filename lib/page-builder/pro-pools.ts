@@ -1,4 +1,5 @@
 import { ARCHETYPE_CONTENT_POOLS, pickArchetypeEntry } from "./archetype-pools";
+import { buildExtraContent } from "./extra-pools";
 import { pick, type Rng } from "./prng";
 import type {
   Archetype,
@@ -6,7 +7,7 @@ import type {
   ContentConfig,
   NicheTag,
   SectionContentMap,
-  SectionKey,
+  CoreSectionKey,
   StoredContent,
 } from "./types";
 
@@ -17,7 +18,7 @@ export interface NichePoolEntry<T> {
 }
 
 type PoolMap = {
-  [K in SectionKey]: readonly NichePoolEntry<SectionContentMap[K]>[];
+  [K in CoreSectionKey]: readonly NichePoolEntry<SectionContentMap[K]>[];
 } & {
   meta: readonly NichePoolEntry<{ title: string; description: string }>[];
 };
@@ -455,7 +456,7 @@ export function buildProContent(
   const out: Record<string, unknown> = {};
 
   if (archetype === "webinar") {
-    for (const key of [...Object.keys(PRO_CONTENT_POOLS)] as (SectionKey | "meta")[]) {
+    for (const key of [...Object.keys(PRO_CONTENT_POOLS)] as (CoreSectionKey | "meta")[]) {
       const all = PRO_CONTENT_POOLS[key] as readonly NichePoolEntry<unknown>[];
       const matching = all.filter((entry) => entry.niches.includes(niche));
       const pool = matching.length > 0 ? matching : all;
@@ -463,13 +464,15 @@ export function buildProContent(
       out[key] = { id: chosen.id, ...(clone(chosen.content) as object) } as StoredContent<unknown>;
     }
   } else {
-    for (const key of [...Object.keys(ARCHETYPE_CONTENT_POOLS)] as (SectionKey | "meta")[]) {
+    for (const key of [...Object.keys(ARCHETYPE_CONTENT_POOLS)] as (CoreSectionKey | "meta")[]) {
       const chosen = pickArchetypeEntry(ARCHETYPE_CONTENT_POOLS[key] as readonly any[], archetype, (arr) =>
         pick(rng, arr)
       );
       out[key] = { id: chosen.id, ...(clone(chosen.content) as object) } as StoredContent<unknown>;
     }
   }
+
+  Object.assign(out, buildExtraContent(archetype, niche));
 
   const content = out as unknown as ContentConfig;
 

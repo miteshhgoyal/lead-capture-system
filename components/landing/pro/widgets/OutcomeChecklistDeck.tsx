@@ -38,12 +38,12 @@ export function OutcomeChecklistDeck({
       <div className="mb-4 flex items-center justify-between gap-2">
         <div>
           <span
-            className="pro-mono text-[10px] font-bold uppercase tracking-widest"
+            className="pro-mono text-[10px] font-semibold uppercase tracking-widest"
             style={{ color: "var(--accent-text, var(--accent))" }}
           >
             {eyebrow}
           </span>
-          <h3 className="rt-h mt-0.5 text-base font-bold text-ink">
+          <h3 className="rt-h mt-0.5 text-base font-semibold text-ink">
             {heading} ({checked.length}/{list.length})
           </h3>
         </div>

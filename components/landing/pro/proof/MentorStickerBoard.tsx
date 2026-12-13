@@ -24,7 +24,7 @@ export function MentorStickerBoard({
         return (
           <span
             key={st.text}
-            className={`inline-flex min-h-[38px] items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-bold shadow-2xs transition-transform duration-200 hover:-translate-y-0.5 ${
+            className={`inline-flex min-h-[38px] items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold shadow-2xs transition-transform duration-200 hover:-translate-y-0.5 ${
               useAccent
                 ? "border-accent bg-accent text-accent-ink"
                 : "border-hairline-strong bg-card text-ink"

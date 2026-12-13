@@ -45,7 +45,7 @@ export function DeliverablesStack({
     >
       <div className="mb-4 flex items-center justify-between gap-2">
         <span
-          className="pro-mono text-[11px] font-bold uppercase tracking-wider"
+          className="pro-mono text-[11px] font-semibold uppercase tracking-wider"
           style={{ color: "var(--accent-text, var(--accent))" }}
         >
           {badgeText}

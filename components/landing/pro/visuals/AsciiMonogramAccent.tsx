@@ -72,7 +72,7 @@ export function AsciiMonogramAccent({
       ) : (
         <div aria-hidden="true" className="flex flex-col items-center justify-center text-center">
           <span
-            className={`pro-mono font-extrabold tracking-widest ${mode === "hero" ? "text-4xl sm:text-5xl" : "text-3xl sm:text-4xl"}`}
+            className={`pro-mono font-semibold tracking-widest ${mode === "hero" ? "text-4xl sm:text-5xl" : "text-3xl sm:text-4xl"}`}
             style={{ color: "var(--accent-text, var(--accent))" }}
           >
             {displayLabel}

@@ -13,12 +13,12 @@ export function DisciplinePanel() {
     <div className="rounded-2xl border border-hairline bg-card p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs font-semibold text-mute">
         <span>Trader Discipline Score</span>
-        <span className="font-bold text-up">94% Target Compliance</span>
+        <span className="font-semibold text-up">Illustration only</span>
       </div>
       <div className="mt-3 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-x-3 text-xs">
           <span className="text-mute">Zero Revenge Trades</span>
-          <span className="font-semibold text-ink">100% Enforced</span>
+          <span className="font-semibold text-ink">Planned first</span>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-3 text-xs">
           <span className="text-mute">Max Daily Loss Cutoff</span>
@@ -60,7 +60,7 @@ export function MentorAvatar({ ctx, className = "size-24 rounded-2xl" }: { ctx: 
     );
   }
   return (
-    <span className={`flex items-center justify-center bg-gradient-to-br from-accent to-accent-2 text-2xl font-bold text-accent-ink shadow-sm ${className}`} aria-label={ctx.mentorName}>
+    <span className={`flex items-center justify-center bg-gradient-to-br from-accent to-accent-2 text-2xl font-semibold text-accent-ink shadow-sm ${className}`} aria-label={ctx.mentorName}>
       {initials(ctx.mentorName) || "?"}
     </span>
   );
@@ -68,7 +68,7 @@ export function MentorAvatar({ ctx, className = "size-24 rounded-2xl" }: { ctx: 
 
 export function Avatar({ name, className = "size-10" }: { name: string; className?: string }) {
   return (
-    <span className={`flex shrink-0 items-center justify-center rounded-full bg-accent/10 text-xs font-bold text-accent ${className}`} aria-hidden>
+    <span className={`flex shrink-0 items-center justify-center rounded-full bg-accent/10 text-xs font-semibold text-accent ${className}`} aria-hidden>
       {initials(name)}
     </span>
   );

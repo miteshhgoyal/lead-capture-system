@@ -48,7 +48,7 @@ export function MobileJump({ label }: { label: string }) {
   );
 }
 
-export const H1 = "rt-h mt-5 text-3xl font-extrabold tracking-tight text-ink sm:text-5xl";
+export const H1 = "rt-h mt-5 text-[2rem] font-semibold leading-[1.15] tracking-tight text-ink sm:text-[2.5rem]";
 
 /** Variant 1: the original split hero (copy left, sticky form right). */
 export function Hero1({ content, ctx }: HeroProps) {
@@ -60,7 +60,7 @@ export function Hero1({ content, ctx }: HeroProps) {
             <Reveal eager>
               <TrustBadge text={content.badge || ctx.trustLine} />
             </Reveal>
-            <AnimatedText as="h1" eager text={content.headline} className={`${H1} lg:text-[54px] lg:leading-[1.12]`} />
+            <AnimatedText as="h1" eager text={content.headline} className={`${H1} lg:text-[44px] lg:leading-[1.12]`} />
             <Reveal eager delay={200} as="p" className="mt-4 max-w-2xl text-base text-mute sm:text-lg">
               {content.subheadline}
             </Reveal>
@@ -88,7 +88,7 @@ export function Hero2({ content, ctx }: HeroProps) {
         <Reveal eager>
           <TrustBadge text={content.badge || ctx.trustLine} />
         </Reveal>
-        <AnimatedText as="h1" eager text={content.headline} className={`${H1} lg:text-6xl lg:leading-[1.08]`} />
+        <AnimatedText as="h1" eager text={content.headline} className={`${H1} lg:text-[46px] lg:leading-[1.12]`} />
         <Reveal eager delay={200} as="p" className="mx-auto mt-4 max-w-2xl text-base text-mute sm:text-lg">
           {content.subheadline}
         </Reveal>
@@ -125,7 +125,7 @@ export function Hero3({ content, ctx }: HeroProps) {
             <Reveal eager>
               <TrustBadge text={content.badge || ctx.trustLine} />
             </Reveal>
-            <AnimatedText as="h1" eager text={content.headline} className={`${H1} lg:text-[50px] lg:leading-[1.1]`} />
+            <AnimatedText as="h1" eager text={content.headline} className={`${H1} lg:text-[42px] lg:leading-[1.1]`} />
             <Reveal eager delay={200} as="p" className="mt-4 max-w-xl text-base text-mute sm:text-lg">
               {content.subheadline}
             </Reveal>
@@ -171,7 +171,7 @@ export function Hero4({ content, ctx }: HeroProps) {
             <Reveal eager className="text-sm font-semibold">
               <GradientText>{content.badge || ctx.trustLine}</GradientText>
             </Reveal>
-            <AnimatedText as="h1" eager text={content.headline} className={`${H1} lg:text-[56px] lg:leading-[1.08]`} />
+            <AnimatedText as="h1" eager text={content.headline} className={`${H1} lg:text-[44px] lg:leading-[1.08]`} />
             <Reveal eager delay={200} as="p" className="mt-4 max-w-xl text-base text-mute sm:text-lg">
               {content.subheadline}
             </Reveal>

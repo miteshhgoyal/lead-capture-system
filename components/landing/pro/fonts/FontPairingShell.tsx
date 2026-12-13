@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { fontHrefs, isRuntimePairing } from "@/lib/page-builder/fonts";
 import type { FontPairingId } from "@/lib/page-builder/types";
 
 /**
@@ -12,6 +13,17 @@ export async function FontPairingShell({
   pairing?: FontPairingId;
   children: ReactNode;
 }) {
+  if (isRuntimePairing(pairing)) {
+    return (
+      <div className="pro-font-active">
+        {fontHrefs(pairing).map((href) => (
+          <link key={href} rel="stylesheet" href={href} precedence="default" />
+        ))}
+        {children}
+      </div>
+    );
+  }
+
   switch (pairing) {
     case "fraunces-jakarta": {
       const { FrauncesJakartaFont } = await import("./pairings/FrauncesJakarta");

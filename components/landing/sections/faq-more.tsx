@@ -77,7 +77,7 @@ export function Faq5(props: FaqProps) {
     <Section id="faq" className="rt-tint py-16 lg:py-24">
       <Container>
         <SectionHeader eyebrow={content.eyebrow} title={content.title} subtitle={content.subtitle} />
-        <div className="mt-12 grid grid-cols-1 items-start gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-12 mx-auto grid max-w-5xl grid-cols-1 items-start gap-4 md:grid-cols-2 md:[&>*:last-child:nth-child(odd)]:col-span-2">
           {itemsOf(props).map((qa, i) => (
             <Disclosure key={i} qa={qa} index={i % 3} spot open={open.has(i)} onToggle={() => toggle(i)} className="overflow-hidden rounded-3xl border border-hairline bg-card shadow-sm" />
           ))}
@@ -158,14 +158,14 @@ export function Faq8(props: FaqProps) {
                 onClick={() => setActive(i)}
                 className={`flex w-full items-center gap-3 rounded-2xl border px-4 py-3.5 text-left text-sm font-semibold transition ${i === active ? "border-accent/40 bg-accent/10 text-ink" : "border-hairline bg-card text-mute hover:text-ink"}`}
               >
-                <span className={`text-xs font-bold tabular-nums ${i === active ? "text-accent" : "text-faint"}`}>{String(i + 1).padStart(2, "0")}</span>
+                <span className={`text-xs font-semibold tabular-nums ${i === active ? "text-accent" : "text-faint"}`}>{String(i + 1).padStart(2, "0")}</span>
                 {it.q}
               </button>
             ))}
           </div>
           {qa ? (
             <div id="faq-answer" role="tabpanel" className="rounded-3xl border border-hairline bg-card p-6 shadow-sm sm:p-9 lg:col-span-7">
-              <h3 className="rt-h text-xl font-bold text-ink sm:text-2xl">{qa.q}</h3>
+              <h3 className="rt-h text-xl font-semibold text-ink sm:text-2xl">{qa.q}</h3>
               <p className="mt-4 text-sm leading-relaxed text-mute sm:text-base">{qa.a}</p>
             </div>
           ) : null}
@@ -185,7 +185,7 @@ export function Faq9(props: FaqProps) {
         <dl className="mt-12 grid grid-cols-1 gap-x-10 gap-y-8 md:grid-cols-2">
           {itemsOf(props).map((qa, i) => (
             <Reveal key={i} index={i % 2} className="flex gap-5">
-              <span className="rt-gradient-text text-4xl font-extrabold leading-none tabular-nums">{String(i + 1).padStart(2, "0")}</span>
+              <span className="rt-gradient-text text-4xl font-semibold leading-none tabular-nums">{String(i + 1).padStart(2, "0")}</span>
               <div className="min-w-0 border-t border-hairline pt-3">
                 <dt className="text-sm font-semibold text-ink sm:text-base">{qa.q}</dt>
                 <dd className="mt-2 text-sm leading-relaxed text-mute">{qa.a}</dd>

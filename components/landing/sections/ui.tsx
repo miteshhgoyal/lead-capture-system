@@ -74,7 +74,7 @@ export function SectionHeader({
           <Eyebrow>{eyebrow}</Eyebrow>
         </Reveal>
       ) : null}
-      <AnimatedText as="h2" text={title} className="rt-h mt-3 text-2xl font-bold tracking-tight text-ink sm:text-4xl" />
+      <AnimatedText as="h2" text={title} className="rt-h mt-3 text-2xl font-semibold tracking-tight text-ink sm:text-[2rem]" />
       {subtitle ? (
         <Reveal as="p" delay={120} className="mt-3 text-sm text-mute sm:text-base">
           {subtitle}
@@ -117,7 +117,7 @@ export function BrandLogo({ ctx, className = "h-9" }: { ctx: Pick<PageContext, "
   const { logoUrl, brandName } = ctx;
   if (!logoUrl) {
     return (
-      <span className="block max-w-[220px] truncate text-lg font-extrabold uppercase leading-8 tracking-wide text-ink" title={brandName}>
+      <span className="block max-w-[220px] truncate text-base font-semibold leading-8 tracking-tight text-ink" title={brandName}>
         {brandName}
       </span>
     );

@@ -25,14 +25,14 @@ export function Mentor1({ content, ctx }: MentorProps) {
           <div className="grid grid-cols-1 items-center gap-8 p-8 sm:p-12 lg:grid-cols-12 lg:gap-12">
             <div className="flex flex-col items-center text-center lg:col-span-4 lg:items-start lg:text-left">
               <MentorLogo ctx={ctx} className="mb-4 size-24 rounded-2xl" />
-              <h3 className="rt-h text-2xl font-bold text-ink">{ctx.mentorName}</h3>
+              <h3 className="rt-h text-2xl font-semibold text-ink">{ctx.mentorName}</h3>
               <p className="text-sm font-medium text-accent">{content.role}</p>
               <div className="mt-4 flex items-center gap-2 rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">
                 <span>{content.badge}</span>
               </div>
             </div>
             <div className="lg:col-span-8">
-              <h4 className="rt-h text-lg font-bold text-ink sm:text-xl">{content.title}</h4>
+              <h4 className="rt-h text-lg font-semibold text-ink sm:text-xl">{content.title}</h4>
               <p className="mt-3 text-sm leading-relaxed text-mute sm:text-base">{ctx.mentorBio}</p>
               <p className="mt-3 text-sm leading-relaxed text-mute sm:text-base">{content.body}</p>
             </div>
@@ -50,7 +50,7 @@ export function Mentor2({ content, ctx }: MentorProps) {
       <Container size="md">
         <Reveal className="text-center">
           <MentorLogo ctx={ctx} className="mx-auto size-28 rounded-full" />
-          <h3 className="rt-h mt-5 text-2xl font-bold text-ink sm:text-3xl">{ctx.mentorName}</h3>
+          <h3 className="rt-h mt-5 text-2xl font-semibold text-ink sm:text-3xl">{ctx.mentorName}</h3>
           <p className="mt-1 text-sm font-medium text-accent">{content.role}</p>
           <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">
             <BadgeCheck className="size-3.5" aria-hidden /> {content.badge}
@@ -72,14 +72,14 @@ export function Mentor3({ content, ctx }: MentorProps) {
         <Reveal className="grid overflow-hidden rounded-3xl border border-hairline bg-card shadow-lg md:grid-cols-5">
           <div className="flex flex-col items-center justify-center bg-gradient-to-br from-accent to-accent-2 p-8 text-center text-accent-ink md:col-span-2">
             <MentorLogo ctx={ctx} className="size-24 rounded-2xl bg-white/90" />
-            <h3 className="rt-h mt-4 text-xl font-bold">{ctx.mentorName}</h3>
+            <h3 className="rt-h mt-4 text-xl font-semibold">{ctx.mentorName}</h3>
             <p className="mt-1 text-sm opacity-90">{content.role}</p>
             <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-semibold">
               <BadgeCheck className="size-3.5" aria-hidden /> {content.badge}
             </span>
           </div>
           <div className="p-8 sm:p-10 md:col-span-3">
-            <h4 className="rt-h text-xl font-bold text-ink">{content.title}</h4>
+            <h4 className="rt-h text-xl font-semibold text-ink">{content.title}</h4>
             <p className="mt-3 text-sm leading-relaxed text-mute sm:text-base">{ctx.mentorBio}</p>
             <p className="mt-3 text-sm leading-relaxed text-mute">{content.body}</p>
           </div>

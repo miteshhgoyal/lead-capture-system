@@ -68,13 +68,13 @@ export function SyllabusCoverageMeter({
       <div className="flex items-center justify-between gap-3">
         <div>
           <span
-            className="pro-mono text-[10px] font-bold uppercase tracking-widest"
+            className="pro-mono text-[10px] font-semibold uppercase tracking-widest"
             style={{ color: "var(--accent-text, var(--accent))" }}
           >
             {eyebrow}
           </span>
           <div className="mt-1 flex items-baseline gap-2">
-            <RollingDigits value={`${shownPct}%`} className="text-2xl font-extrabold text-ink sm:text-3xl" />
+            <RollingDigits value={`${shownPct}%`} className="text-2xl font-semibold text-ink sm:text-3xl" />
             <span className="text-xs font-medium text-mute">
               {activeSlice ? activeSlice.name : summaryLabel}
             </span>

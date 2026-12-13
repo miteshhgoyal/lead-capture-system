@@ -2,7 +2,8 @@
 
 import { createElement } from "react";
 import dynamic from "next/dynamic";
-import type { SectionContentMap, SectionKey } from "@/lib/page-builder/types";
+import type { SectionContentMap, CoreSectionKey,
+  SectionKey } from "@/lib/page-builder/types";
 import { Hero1, Hero2, Hero3, Hero4 } from "./sections/hero";
 import { Navbar1, Navbar2, Navbar3 } from "./sections/navbar";
 import type { PageContext, SectionComponent } from "./sections/types";
@@ -20,7 +21,7 @@ const loading = () => <SectionSkeleton />;
  * `sections/<name>-more.tsx` so a page only downloads the file holding the variants it uses.
  * All variants of a section share one props type, so they are interchangeable.
  */
-export const SECTION_VARIANTS: { [K in SectionKey]: Record<string, SectionComponent<K>> } = {
+export const SECTION_VARIANTS: { [K in CoreSectionKey]: Record<string, SectionComponent<K>> } = {
   navbar: {
     navbar_1: Navbar1,
     navbar_2: Navbar2,
@@ -155,6 +156,15 @@ export const PRO_SECTION_VARIANTS: { [K in SectionKey]: Record<string, SectionCo
   navbar: {
     navbar_pro1: dynamic(() => import("./pro/sections/navbar-pro").then((m) => m.NavbarPro1), { loading }),
     navbar_pro2: dynamic(() => import("./pro/sections/navbar-pro").then((m) => m.NavbarPro2), { loading }),
+    navbar_pro3: dynamic(() => import("./pro/sections/close-pro-plus").then((m) => m.NavbarPro3), { loading }),
+    navbar_pro4: dynamic(() => import("./pro/sections/close-pro-plus").then((m) => m.NavbarPro4), { loading }),
+    navbar_pro5: dynamic(() => import("./pro/sections/close-pro-plus").then((m) => m.NavbarPro5), { loading }),
+    navbar_pro6: dynamic(() => import("./pro/sections/navbar-creative").then((m) => m.NavbarPro6), { loading }),
+    navbar_pro7: dynamic(() => import("./pro/sections/navbar-creative").then((m) => m.NavbarPro7), { loading }),
+    navbar_pro8: dynamic(() => import("./pro/sections/navbar-creative").then((m) => m.NavbarPro8), { loading }),
+    navbar_pro9: dynamic(() => import("./pro/sections/navbar-creative").then((m) => m.NavbarPro9), { loading }),
+    navbar_pro10: dynamic(() => import("./pro/sections/navbar-creative").then((m) => m.NavbarPro10), { loading }),
+    navbar_pro11: dynamic(() => import("./pro/sections/navbar-creative").then((m) => m.NavbarPro11), { loading }),
   },
   hero: {
     hero_pro1: dynamic(() => import("./pro/sections/hero-pro").then((m) => m.HeroPro1), { loading }),
@@ -164,63 +174,151 @@ export const PRO_SECTION_VARIANTS: { [K in SectionKey]: Record<string, SectionCo
     hero_pro5: dynamic(() => import("./pro/sections/hero-pro").then((m) => m.HeroPro5), { loading }),
     hero_pro6: dynamic(() => import("./pro/sections/hero-pro").then((m) => m.HeroPro6), { loading }),
     hero_pro7: dynamic(() => import("./pro/sections/hero-pro").then((m) => m.HeroPro7), { loading }),
+    hero_pro8: dynamic(() => import("./pro/sections/hero-pro").then((m) => m.HeroPro8), { loading }),
+    hero_pro9: dynamic(() => import("./pro/sections/hero-pro").then((m) => m.HeroPro9), { loading }),
+    hero_pro10: dynamic(() => import("./pro/sections/hero-pro-plus").then((m) => m.HeroPro10), { loading }),
+    hero_pro11: dynamic(() => import("./pro/sections/hero-pro-plus").then((m) => m.HeroPro11), { loading }),
+    hero_pro12: dynamic(() => import("./pro/sections/hero-pro-plus").then((m) => m.HeroPro12), { loading }),
+    hero_pro13: dynamic(() => import("./pro/sections/hero-pro-plus").then((m) => m.HeroPro13), { loading }),
+    hero_pro14: dynamic(() => import("./pro/sections/hero-pro-plus").then((m) => m.HeroPro14), { loading }),
+    hero_pro15: dynamic(() => import("./pro/sections/hero-pro-plus").then((m) => m.HeroPro15), { loading }),
+    hero_pro16: dynamic(() => import("./pro/sections/hero-pro-plus").then((m) => m.HeroPro16), { loading }),
   },
   features: {
     features_pro1: dynamic(() => import("./pro/sections/features-pro").then((m) => m.FeaturesPro1), { loading }),
     features_pro2: dynamic(() => import("./pro/sections/features-pro").then((m) => m.FeaturesPro2), { loading }),
     features_pro3: dynamic(() => import("./pro/sections/features-pro").then((m) => m.FeaturesPro3), { loading }),
     features_pro4: dynamic(() => import("./pro/sections/features-pro").then((m) => m.FeaturesPro4), { loading }),
+    features_pro5: dynamic(() => import("./pro/sections/features-pro").then((m) => m.FeaturesPro5), { loading }),
+    features_pro6: dynamic(() => import("./pro/sections/features-pro").then((m) => m.FeaturesPro6), { loading }),
+    features_pro7: dynamic(() => import("./pro/sections/body-pro-plus").then((m) => m.FeaturesPro7), { loading }),
+    features_pro8: dynamic(() => import("./pro/sections/body-pro-plus").then((m) => m.FeaturesPro8), { loading }),
+    features_pro9: dynamic(() => import("./pro/sections/body-pro-plus").then((m) => m.FeaturesPro9), { loading }),
+    features_pro10: dynamic(() => import("./pro/sections/body-pro-plus").then((m) => m.FeaturesPro10), { loading }),
+    features_pro11: dynamic(() => import("./pro/sections/body-pro-plus").then((m) => m.FeaturesPro11), { loading }),
+    features_pro12: dynamic(() => import("./pro/sections/body-pro-plus").then((m) => m.FeaturesPro12), { loading }),
   },
   steps: {
     steps_pro1: dynamic(() => import("./pro/sections/steps-pro").then((m) => m.StepsPro1), { loading }),
     steps_pro2: dynamic(() => import("./pro/sections/steps-pro").then((m) => m.StepsPro2), { loading }),
     steps_pro3: dynamic(() => import("./pro/sections/steps-pro").then((m) => m.StepsPro3), { loading }),
     steps_pro4: dynamic(() => import("./pro/sections/steps-pro").then((m) => m.StepsPro4), { loading }),
+    steps_pro5: dynamic(() => import("./pro/sections/steps-pro").then((m) => m.StepsPro5), { loading }),
+    steps_pro6: dynamic(() => import("./pro/sections/body-pro-plus").then((m) => m.StepsPro6), { loading }),
+    steps_pro7: dynamic(() => import("./pro/sections/body-pro-plus").then((m) => m.StepsPro7), { loading }),
+    steps_pro8: dynamic(() => import("./pro/sections/body-pro-plus").then((m) => m.StepsPro8), { loading }),
+    steps_pro9: dynamic(() => import("./pro/sections/body-pro-plus").then((m) => m.StepsPro9), { loading }),
+    steps_pro10: dynamic(() => import("./pro/sections/body-pro-plus").then((m) => m.StepsPro10), { loading }),
   },
   mentor: {
     mentor_pro1: dynamic(() => import("./pro/sections/mentor-pro").then((m) => m.MentorPro1), { loading }),
     mentor_pro2: dynamic(() => import("./pro/sections/mentor-pro").then((m) => m.MentorPro2), { loading }),
     mentor_pro3: dynamic(() => import("./pro/sections/mentor-pro").then((m) => m.MentorPro3), { loading }),
+    mentor_pro4: dynamic(() => import("./pro/sections/mentor-pro").then((m) => m.MentorPro4), { loading }),
+    mentor_pro5: dynamic(() => import("./pro/sections/body-pro-plus").then((m) => m.MentorPro5), { loading }),
+    mentor_pro6: dynamic(() => import("./pro/sections/body-pro-plus").then((m) => m.MentorPro6), { loading }),
+    mentor_pro7: dynamic(() => import("./pro/sections/body-pro-plus").then((m) => m.MentorPro7), { loading }),
+    mentor_pro8: dynamic(() => import("./pro/sections/body-pro-plus").then((m) => m.MentorPro8), { loading }),
   },
   stats: {
     stats_pro1: dynamic(() => import("./pro/sections/stats-pro").then((m) => m.StatsPro1), { loading }),
     stats_pro2: dynamic(() => import("./pro/sections/stats-pro").then((m) => m.StatsPro2), { loading }),
     stats_pro3: dynamic(() => import("./pro/sections/stats-pro").then((m) => m.StatsPro3), { loading }),
+    stats_pro4: dynamic(() => import("./pro/sections/stats-pro").then((m) => m.StatsPro4), { loading }),
+    stats_pro5: dynamic(() => import("./pro/sections/body-pro-plus").then((m) => m.StatsPro5), { loading }),
+    stats_pro6: dynamic(() => import("./pro/sections/body-pro-plus").then((m) => m.StatsPro6), { loading }),
+    stats_pro7: dynamic(() => import("./pro/sections/body-pro-plus").then((m) => m.StatsPro7), { loading }),
+    stats_pro8: dynamic(() => import("./pro/sections/body-pro-plus").then((m) => m.StatsPro8), { loading }),
   },
   testimonials: {
     testimonials_pro1: dynamic(() => import("./pro/sections/testimonials-pro").then((m) => m.TestimonialsPro1), { loading }),
     testimonials_pro2: dynamic(() => import("./pro/sections/testimonials-pro").then((m) => m.TestimonialsPro2), { loading }),
     testimonials_pro3: dynamic(() => import("./pro/sections/testimonials-pro").then((m) => m.TestimonialsPro3), { loading }),
     testimonials_pro4: dynamic(() => import("./pro/sections/testimonials-pro").then((m) => m.TestimonialsPro4), { loading }),
+    testimonials_pro5: dynamic(() => import("./pro/sections/testimonials-pro").then((m) => m.TestimonialsPro5), { loading }),
+    testimonials_pro6: dynamic(() => import("./pro/sections/close-pro-plus").then((m) => m.TestimonialsPro6), { loading }),
+    testimonials_pro7: dynamic(() => import("./pro/sections/close-pro-plus").then((m) => m.TestimonialsPro7), { loading }),
+    testimonials_pro8: dynamic(() => import("./pro/sections/close-pro-plus").then((m) => m.TestimonialsPro8), { loading }),
+    testimonials_pro9: dynamic(() => import("./pro/sections/close-pro-plus").then((m) => m.TestimonialsPro9), { loading }),
   },
   offer: {
     offer_pro1: dynamic(() => import("./pro/sections/offer-pro").then((m) => m.OfferPro1), { loading }),
     offer_pro2: dynamic(() => import("./pro/sections/offer-pro").then((m) => m.OfferPro2), { loading }),
     offer_pro3: dynamic(() => import("./pro/sections/offer-pro").then((m) => m.OfferPro3), { loading }),
     offer_pro4: dynamic(() => import("./pro/sections/offer-pro").then((m) => m.OfferPro4), { loading }),
+    offer_pro5: dynamic(() => import("./pro/sections/offer-pro").then((m) => m.OfferPro5), { loading }),
+    offer_pro6: dynamic(() => import("./pro/sections/close-pro-plus").then((m) => m.OfferPro6), { loading }),
+    offer_pro7: dynamic(() => import("./pro/sections/close-pro-plus").then((m) => m.OfferPro7), { loading }),
+    offer_pro8: dynamic(() => import("./pro/sections/close-pro-plus").then((m) => m.OfferPro8), { loading }),
+    offer_pro9: dynamic(() => import("./pro/sections/close-pro-plus").then((m) => m.OfferPro9), { loading }),
   },
   faq: {
     faq_pro1: dynamic(() => import("./pro/sections/faq-pro").then((m) => m.FaqPro1), { loading }),
     faq_pro2: dynamic(() => import("./pro/sections/faq-pro").then((m) => m.FaqPro2), { loading }),
     faq_pro3: dynamic(() => import("./pro/sections/faq-pro").then((m) => m.FaqPro3), { loading }),
     faq_pro4: dynamic(() => import("./pro/sections/faq-pro").then((m) => m.FaqPro4), { loading }),
+    faq_pro5: dynamic(() => import("./pro/sections/faq-pro").then((m) => m.FaqPro5), { loading }),
+    faq_pro6: dynamic(() => import("./pro/sections/close-pro-plus").then((m) => m.FaqPro6), { loading }),
+    faq_pro7: dynamic(() => import("./pro/sections/close-pro-plus").then((m) => m.FaqPro7), { loading }),
+    faq_pro8: dynamic(() => import("./pro/sections/close-pro-plus").then((m) => m.FaqPro8), { loading }),
   },
   cta: {
     cta_pro1: dynamic(() => import("./pro/sections/cta-pro").then((m) => m.CtaPro1), { loading }),
     cta_pro2: dynamic(() => import("./pro/sections/cta-pro").then((m) => m.CtaPro2), { loading }),
     cta_pro3: dynamic(() => import("./pro/sections/cta-pro").then((m) => m.CtaPro3), { loading }),
+    cta_pro4: dynamic(() => import("./pro/sections/cta-pro").then((m) => m.CtaPro4), { loading }),
+    cta_pro5: dynamic(() => import("./pro/sections/close-pro-plus").then((m) => m.CtaPro5), { loading }),
+    cta_pro6: dynamic(() => import("./pro/sections/close-pro-plus").then((m) => m.CtaPro6), { loading }),
+    cta_pro7: dynamic(() => import("./pro/sections/close-pro-plus").then((m) => m.CtaPro7), { loading }),
+    cta_pro8: dynamic(() => import("./pro/sections/close-pro-plus").then((m) => m.CtaPro8), { loading }),
   },
   footer: {
     footer_pro1: dynamic(() => import("./pro/sections/footer-pro").then((m) => m.FooterPro1), { loading }),
     footer_pro2: dynamic(() => import("./pro/sections/footer-pro").then((m) => m.FooterPro2), { loading }),
+    footer_pro3: dynamic(() => import("./pro/sections/footer-pro").then((m) => m.FooterPro3), { loading }),
+    footer_pro4: dynamic(() => import("./pro/sections/close-pro-plus").then((m) => m.FooterPro4), { loading }),
+    footer_pro5: dynamic(() => import("./pro/sections/close-pro-plus").then((m) => m.FooterPro5), { loading }),
+    footer_pro6: dynamic(() => import("./pro/sections/close-pro-plus").then((m) => m.FooterPro6), { loading }),
+  },
+  topics: {
+    topics_pro1: dynamic(() => import("./pro/sections/extras-pro").then((m) => m.TopicsPro1), { loading }),
+    topics_pro2: dynamic(() => import("./pro/sections/extras-pro").then((m) => m.TopicsPro2), { loading }),
+    topics_pro3: dynamic(() => import("./pro/sections/extras-pro").then((m) => m.TopicsPro3), { loading }),
+    topics_pro4: dynamic(() => import("./pro/sections/extras-pro").then((m) => m.TopicsPro4), { loading }),
+  },
+  audience: {
+    audience_pro1: dynamic(() => import("./pro/sections/extras-pro").then((m) => m.AudiencePro1), { loading }),
+    audience_pro2: dynamic(() => import("./pro/sections/extras-pro").then((m) => m.AudiencePro2), { loading }),
+    audience_pro3: dynamic(() => import("./pro/sections/extras-pro").then((m) => m.AudiencePro3), { loading }),
+    audience_pro4: dynamic(() => import("./pro/sections/extras-pro").then((m) => m.AudiencePro4), { loading }),
+  },
+  outcomes: {
+    outcomes_pro1: dynamic(() => import("./pro/sections/extras-pro").then((m) => m.OutcomesPro1), { loading }),
+    outcomes_pro2: dynamic(() => import("./pro/sections/extras-pro").then((m) => m.OutcomesPro2), { loading }),
+    outcomes_pro3: dynamic(() => import("./pro/sections/extras-pro").then((m) => m.OutcomesPro3), { loading }),
+    outcomes_pro4: dynamic(() => import("./pro/sections/extras-pro").then((m) => m.OutcomesPro4), { loading }),
+    outcomes_pro5: dynamic(() => import("./pro/sections/extras-pro").then((m) => m.OutcomesPro5), { loading }),
+  },
+  compare: {
+    compare_pro1: dynamic(() => import("./pro/sections/extras-pro").then((m) => m.ComparePro1), { loading }),
+    compare_pro2: dynamic(() => import("./pro/sections/extras-pro").then((m) => m.ComparePro2), { loading }),
+    compare_pro3: dynamic(() => import("./pro/sections/extras-pro").then((m) => m.ComparePro3), { loading }),
+    compare_pro4: dynamic(() => import("./pro/sections/extras-pro").then((m) => m.ComparePro4), { loading }),
+  },
+  agenda: {
+    agenda_pro1: dynamic(() => import("./pro/sections/extras-pro").then((m) => m.AgendaPro1), { loading }),
+    agenda_pro2: dynamic(() => import("./pro/sections/extras-pro").then((m) => m.AgendaPro2), { loading }),
+    agenda_pro3: dynamic(() => import("./pro/sections/extras-pro").then((m) => m.AgendaPro3), { loading }),
+    agenda_pro4: dynamic(() => import("./pro/sections/extras-pro").then((m) => m.AgendaPro4), { loading }),
+    agenda_pro5: dynamic(() => import("./pro/sections/extras-pro").then((m) => m.AgendaPro5), { loading }),
   },
 };
 
 export function getVariant<K extends SectionKey>(section: K, id: string | undefined): SectionComponent<K> {
   const proVariants = PRO_SECTION_VARIANTS[section] as Record<string, SectionComponent<K>>;
   if (id && proVariants[id]) return proVariants[id];
-  const variants = SECTION_VARIANTS[section] as Record<string, SectionComponent<K>>;
-  return (id && variants[id]) || variants[`${section}_1`];
+  const variants = ((SECTION_VARIANTS as Partial<Record<SectionKey, unknown>>)[section] ?? {}) as Record<string, SectionComponent<K>>;
+  return (id && variants[id]) || variants[`${section}_1`] || proVariants[`${section}_pro1`];
 }
 
 /** Renders one section through the registry (unknown ids fall back to variant 1). */

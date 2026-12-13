@@ -62,13 +62,13 @@ export function WarpHeadline({
     >
       {eyebrow ? (
         <span
-          className="pro-mono mb-3 inline-block rounded-full border border-hairline bg-card/90 px-3 py-1 text-[11px] font-bold uppercase tracking-wider"
+          className="pro-mono mb-3 inline-block rounded-full border border-hairline bg-card/90 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider"
           style={{ color: "var(--accent-text, var(--accent))" }}
         >
           {eyebrow}
         </span>
       ) : null}
-      <h1 className="rt-h pro-hero-display font-extrabold text-ink">
+      <h1 className="rt-h pro-hero-display font-semibold text-ink">
         {lead ? <span>{lead} </span> : null}
         <span
           className="relative inline-block transition-transform duration-200 ease-out"

@@ -6,7 +6,7 @@
  * from an old trading-masterclass page that was saved on `/` before.
  */
 import { generatePartnerPage, type GenerateOptions } from "./generate";
-import type { ContentConfig, PartnerPageConfig, SectionKey } from "./types";
+import type { ContentConfig, PartnerPageConfig, SectionKey, ExtraSectionKey } from "./types";
 
 export const PROGRAM_PREFIX = "program_";
 
@@ -131,6 +131,63 @@ export const PROGRAM_CONTENT: ContentConfig = {
   },
 };
 
+/** Later section kinds, worded for the partner program. */
+const PROGRAM_EXTRAS: Required<Pick<ContentConfig, ExtraSectionKey>> = {
+  topics: {
+    id: `${PROGRAM_PREFIX}_topics`,
+    title: "What you manage",
+    items: ["Your own page", "Your branding", "Lead capture", "Partner portal", "Telegram tools", "Revenue share", "Page shuffle", "Live tracking"],
+  },
+  audience: {
+    id: `${PROGRAM_PREFIX}_audience`,
+    eyebrow: "WHO IT IS FOR",
+    title: "Is The Program For You?",
+    subtitle: "A quick check before you create a page.",
+    fitLabel: "A good fit if",
+    notFitLabel: "Not for you if",
+    fit: ["You already share learning content with an audience", "You want a page without building one yourself", "You will follow up with the people who register", "You want to see your leads in one place"],
+    notFit: ["You expect income without any sharing", "You plan to promise returns to your audience", "You want to buy or scrape contact lists", "You cannot follow the program rules"],
+  },
+  outcomes: {
+    id: `${PROGRAM_PREFIX}_outcomes`,
+    eyebrow: "WHAT YOU GET",
+    title: "Tools In Your Account",
+    subtitle: "Everything sits in one partner portal.",
+    items: [
+      { icon: "target", title: "A branded page", body: "Your name, colour and logo on a ready layout." },
+      { icon: "users", title: "Lead list", body: "Registrations from your page, in one place." },
+      { icon: "chart", title: "Revenue view", body: "See your share as it is recorded." },
+      { icon: "send", title: "Telegram tools", body: "Connect your group and send updates." },
+    ],
+  },
+  compare: {
+    id: `${PROGRAM_PREFIX}_compare`,
+    eyebrow: "BEFORE AND AFTER",
+    title: "Less Setup, Clearer Tracking",
+    subtitle: "Doing it yourself compared with a partner page.",
+    beforeLabel: "On your own",
+    afterLabel: "As a partner",
+    rows: [
+      { topic: "Page", before: "Design and host it", after: "Created from your details" },
+      { topic: "Forms", before: "Wire up a form tool", after: "Built into the page" },
+      { topic: "Leads", before: "Spread across apps", after: "Listed in the portal" },
+      { topic: "Revenue", before: "Tracked by hand", after: "Shown in the portal" },
+    ],
+  },
+  agenda: {
+    id: `${PROGRAM_PREFIX}_agenda`,
+    eyebrow: "GETTING STARTED",
+    title: "Your First Four Steps",
+    subtitle: "From sign-up to your first registration.",
+    items: [
+      { label: "Step 1", title: "Create your account", body: "Add your name and contact details." },
+      { label: "Step 2", title: "Set up your page", body: "Choose your colour, logo and links." },
+      { label: "Step 3", title: "Share the link", body: "Post it where your audience already is." },
+      { label: "Step 4", title: "Follow up", body: "Use the portal to see who registered." },
+    ],
+  },
+};
+
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
 /** Sections that make no sense on the program page (they need a mentor profile or partner reviews). */
@@ -144,8 +201,12 @@ export function generateProgramPage(options: GenerateOptions = {}): PartnerPageC
   const base = generatePartnerPage({}, options);
   return {
     ...base,
-    contentConfig: clone(PROGRAM_CONTENT),
-    sectionOrder: base.sectionOrder.filter((k) => !HIDDEN.includes(k)),
+    contentConfig: clone({ ...PROGRAM_CONTENT, ...PROGRAM_EXTRAS }),
+    // The program page has its own copy, so it uses a fixed run of the sections that copy covers.
+    sectionOrder:
+      base.sectionOrder.length && base.themeConfig.styleId
+        ? ["navbar", "hero", "topics", "stats", "audience", "features", "compare", "steps", "outcomes", "offer", "agenda", "faq", "cta", "footer"]
+        : base.sectionOrder.filter((k) => !HIDDEN.includes(k)),
   };
 }
 

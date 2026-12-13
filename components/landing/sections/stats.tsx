@@ -1,6 +1,5 @@
 "use client";
 
-import { Marquee } from "../motion/Extras";
 import { Reveal } from "../motion/Reveal";
 import { StatValue, staticValue } from "./kit";
 import { Container, Section } from "./ui";
@@ -16,7 +15,7 @@ export function Stats1({ content }: StatsProps) {
         <div className="grid grid-cols-2 gap-4 text-center md:grid-cols-4 md:gap-8">
           {content.items.map((item, i) => (
             <Reveal key={item.label} index={i} className="rt-lift rounded-2xl border border-hairline bg-card p-6 shadow-sm">
-              <div className="text-2xl font-extrabold text-ink sm:text-4xl">
+              <div className="text-2xl font-semibold text-ink sm:text-4xl">
                 <StatValue item={item} />
               </div>
               <div className="mt-1 text-xs font-medium text-mute sm:text-sm">{item.label}</div>
@@ -36,7 +35,7 @@ export function Stats2({ content }: StatsProps) {
         <Reveal className="grid grid-cols-2 divide-accent-ink/15 overflow-hidden rounded-3xl bg-gradient-to-br from-accent to-accent-2 text-center text-accent-ink shadow-xl shadow-accent/20 md:grid-cols-4 md:divide-x">
           {content.items.map((item) => (
             <div key={item.label} className="p-6 sm:p-8">
-              <div className="text-3xl font-extrabold sm:text-4xl">
+              <div className="text-3xl font-semibold sm:text-4xl">
                 <StatValue item={item} />
               </div>
               <div className="mt-1 text-xs font-medium opacity-85 sm:text-sm">{item.label}</div>
@@ -48,18 +47,20 @@ export function Stats2({ content }: StatsProps) {
   );
 }
 
-/** Variant 3: scrolling ticker of stat pills. */
+/** Variant 3: a centred, wrapping row of stat pills. */
 export function Stats3({ content }: StatsProps) {
   return (
     <Section id="stats" className="py-10">
-      <Marquee gap={20} durationSeconds={28}>
-        {content.items.map((item) => (
-          <div key={item.label} className="flex items-baseline gap-3 whitespace-nowrap rounded-full border border-hairline bg-card px-6 py-3">
-            <span className="text-xl font-extrabold text-accent">{staticValue(item)}</span>
-            <span className="text-sm font-medium text-mute">{item.label}</span>
-          </div>
-        ))}
-      </Marquee>
+      <Container>
+        <div className="flex flex-wrap justify-center gap-3">
+          {content.items.map((item) => (
+            <div key={item.label} className="flex items-baseline gap-3 rounded-full border border-hairline bg-card px-6 py-3">
+              <span className="text-xl font-semibold text-accent">{staticValue(item)}</span>
+              <span className="text-sm font-medium text-mute">{item.label}</span>
+            </div>
+          ))}
+        </div>
+      </Container>
     </Section>
   );
 }

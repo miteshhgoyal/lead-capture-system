@@ -15,6 +15,9 @@ import {
   Topographic,
 } from "./backgrounds";
 
+/** Pure-CSS patterns (see `.pbg-*` in globals.css). */
+const PATTERNS = ["fine-grid", "cross-grid", "diagonal-lines", "pinstripes", "columns", "rings", "halftone", "spotlight", "horizon", "corner-glow", "waves", "isometric", "checker", "plus-field", "arches"] as const;
+
 interface CursorGridVariant {
   gridStyle: "lines" | "dashed" | "dots" | "crosses";
   highlight: "area" | "cell";
@@ -84,6 +87,7 @@ export function PageBackdrop({
       {k === "blueprint" && <BlueprintGrid fade="none" />}
       {k === "topographic" && <Topographic fade="none" />}
       {k === "dot-matrix" && <DotMatrix fade="none" />}
+      {(PATTERNS as readonly string[]).includes(k) && <div className={`pbg pbg-${k}`} />}
     </div>
   );
 }

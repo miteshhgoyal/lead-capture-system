@@ -1,3 +1,4 @@
+import { RUNTIME_PAIRINGS, RUNTIME_PAIRING_IDS, fontStack, headingTune } from "./fonts";
 import type {
   Archetype,
   Backdrop,
@@ -23,9 +24,12 @@ export interface FontPairingSpec {
   monoVar?: string;
   /** True when the display font ships with a variable `wght` axis (required for ProximityWeightHeadline). */
   hasVariableDisplayWeight: boolean;
+  /** Heading weight / tracking tuned to the display face. */
+  headingWeight?: number;
+  headingTrack?: string;
 }
 
-export const FONT_PAIRINGS: Record<FontPairingId, FontPairingSpec> = {
+const BUILT_IN_PAIRINGS: Record<Exclude<FontPairingId, keyof typeof RUNTIME_PAIRINGS>, FontPairingSpec> = {
   "inter-tight": {
     id: "inter-tight",
     label: "Inter + Inter Tight",
@@ -79,6 +83,59 @@ export const FONT_PAIRINGS: Record<FontPairingId, FontPairingSpec> = {
   },
 };
 
+export const FONT_PAIRINGS = {
+  ...BUILT_IN_PAIRINGS,
+  ...Object.fromEntries(
+    RUNTIME_PAIRING_IDS.map((id) => {
+      const { display, body } = RUNTIME_PAIRINGS[id];
+      const tune = headingTune(display);
+      return [
+        id,
+        {
+          id,
+          label: display.name === body.name ? display.name : `${display.name} + ${body.name}`,
+          displayVar: fontStack(display),
+          bodyVar: fontStack(body),
+          hasVariableDisplayWeight: false,
+          headingWeight: tune.weight,
+          headingTrack: tune.track,
+        } satisfies FontPairingSpec,
+      ];
+    })
+  ),
+} as Record<FontPairingId, FontPairingSpec>;
+
+/** A style keeps its hand-picked pairings and also draws from every new pairing that shares a mood. */
+const PATTERN_MOODS: Partial<Record<Backdrop, readonly MoodTag[]>> = {
+  "fine-grid": ["technical", "minimal", "editorial"],
+  "cross-grid": ["technical", "minimal", "bold"],
+  "diagonal-lines": ["editorial", "bold", "technical"],
+  "pinstripes": ["editorial", "warm", "minimal"],
+  "columns": ["editorial", "minimal", "cinematic"],
+  "rings": ["cinematic", "playful", "minimal"],
+  "halftone": ["playful", "bold", "warm"],
+  "spotlight": ["cinematic", "minimal", "bold"],
+  "horizon": ["warm", "cinematic", "editorial"],
+  "corner-glow": ["warm", "playful", "minimal"],
+  "waves": ["warm", "playful", "cinematic"],
+  "isometric": ["technical", "bold", "playful"],
+  "checker": ["playful", "warm", "editorial"],
+  "plus-field": ["technical", "playful", "minimal"],
+  "arches": ["editorial", "warm", "cinematic"],
+};
+
+const withRuntimeFonts = (style: StyleSpec): StyleSpec => ({
+  ...style,
+  allowedBackdrops: [
+    ...style.allowedBackdrops,
+    ...(Object.keys(PATTERN_MOODS) as Backdrop[]).filter((b) => PATTERN_MOODS[b]!.some((m) => style.moods.includes(m))),
+  ],
+  allowedFontPairings: [
+    ...style.allowedFontPairings,
+    ...RUNTIME_PAIRING_IDS.filter((id) => RUNTIME_PAIRINGS[id].moods.some((m) => style.moods.includes(m))),
+  ],
+});
+
 export interface StyleSpec {
   id: string;
   name: string;
@@ -110,7 +167,7 @@ export interface StyleSpec {
   headlineTreatments: readonly string[];
 }
 
-export const PRO_STYLES: readonly StyleSpec[] = [
+const BASE_STYLES: readonly StyleSpec[] = [
   {
     id: "editorial-journal",
     name: "Editorial Journal",
@@ -460,6 +517,8 @@ export const PRO_STYLES: readonly StyleSpec[] = [
     headlineTreatments: ["headline_editorial", "headline_seal", "headline_none", "headline_warp"],
   },
 ];
+
+export const PRO_STYLES: readonly StyleSpec[] = BASE_STYLES.map(withRuntimeFonts);
 
 export function findStyleSpec(id?: string | null): StyleSpec | null {
   if (!id) return null;

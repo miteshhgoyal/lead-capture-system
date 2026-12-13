@@ -47,19 +47,19 @@ export function WorkshopTicketPass({
 
         <div className="flex items-center justify-between gap-2">
           <span
-            className="pro-mono text-[10px] font-bold uppercase tracking-[0.14em]"
+            className="pro-mono text-[10px] font-semibold uppercase tracking-[0.14em]"
             style={{ color: "var(--accent-text, var(--accent))" }}
           >
             {headerLabel}
           </span>
           <span
-            className="pro-mono rounded-full border border-accent/30 bg-accent/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+            className="pro-mono rounded-full border border-accent/30 bg-accent/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider"
             style={{ color: "var(--accent-text, var(--accent))" }}
           >
             {ctaLabel}
           </span>
         </div>
-        <div className="rt-h mt-2 text-lg font-bold tracking-tight text-ink">{brandName}</div>
+        <div className="rt-h mt-2 text-lg font-semibold tracking-tight text-ink">{brandName}</div>
         <div className="mt-0.5 text-xs text-mute">
           {subtitlePrefix} {mentorName}
         </div>

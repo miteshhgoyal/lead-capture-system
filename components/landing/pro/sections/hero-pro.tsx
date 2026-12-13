@@ -1,518 +1,346 @@
 "use client";
 
-import { ArrowDown, ArrowRight, Phone } from "lucide-react";
+import { ArrowDown } from "lucide-react";
 import { Icon } from "@/components/ui/icons";
 import { getArchetypeWidgetBundle } from "@/lib/page-builder/archetype-data";
-import { resolveVariant } from "@/lib/page-builder/variants";
-import { GraphPaper } from "../../fx/backgrounds";
 import { Reveal } from "../../motion/Reveal";
 import type { SectionProps } from "../../sections/types";
 import { CtaButton, HeroForm } from "../../sections/ui";
 import { HeroHeadline } from "../headlines/HeroHeadline";
-import { MentorStickerBoard } from "../proof/MentorStickerBoard";
-import { AsciiMonogramAccent } from "../visuals/AsciiMonogramAccent";
-import { ModuleCardDeck } from "../visuals/ModuleCardDeck";
-import { OrbitCardRing, type OrbitCardItem } from "../visuals/OrbitCardRing";
-import { SessionFlowCanvas } from "../visuals/SessionFlowCanvas";
-import { WorkshopTicketPass } from "../visuals/WorkshopTicketPass";
-import { WorkflowToolsMarquee } from "../widgets/WorkflowToolsMarquee";
+import { ACCENT_TEXT, CARD, Monogram } from "./_shared";
 
 type HeroProps = SectionProps<"hero">;
 
-function HeroMetaStrip({
-  badge,
-  mentorName,
-  archetype,
-  rightText,
-}: {
-  badge: string;
-  mentorName: string;
-  archetype?: HeroProps["ctx"]["archetype"];
-  rightText: string;
-}) {
-  const byLabel = archetype === "webinar" || !archetype ? "MENTOR" : "BY";
+const SHELL = "mx-auto max-w-7xl px-4 sm:px-6 lg:px-8";
+const SECTION = "relative overflow-hidden pt-10 pb-16 lg:pt-16 lg:pb-24";
+
+export function Badge({ text }: { text: string }) {
   return (
-    <div className="pro-mono flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-y border-hairline py-2.5 text-[11px] uppercase tracking-[0.12em] text-mute">
-      <span className="inline-flex items-center gap-2 text-ink">
-        <span className="size-1.5 rounded-full bg-up" aria-hidden="true" />
-        {badge}
-      </span>
-      <span>
-        {byLabel} · {mentorName}
-      </span>
-      <span className="hidden sm:inline">{rightText}</span>
+    <span className="inline-flex items-center gap-2 rounded-full border border-hairline bg-card/80 px-3 py-1.5 text-xs font-medium text-mute">
+      <span className="size-1.5 rounded-full bg-up" aria-hidden="true" />
+      {text}
+    </span>
+  );
+}
+
+export function Headline({ content, ctx }: HeroProps) {
+  return (
+    <HeroHeadline
+      treatment={ctx.headlineTreatment}
+      headline={content.headline}
+      archetype={ctx.archetype}
+      variantConfig={ctx.variantConfig}
+    />
+  );
+}
+
+export function Lead({ text, className = "" }: { text: string; className?: string }) {
+  return <p className={`pro-measure text-base leading-relaxed text-mute sm:text-[1.0625rem] ${className}`.trim()}>{text}</p>;
+}
+
+export function Jump({ label }: { label: string }) {
+  return (
+    <div className="lg:hidden">
+      <CtaButton className="min-h-[48px] w-full px-6 text-sm">
+        {label} <ArrowDown className="size-4" aria-hidden="true" />
+      </CtaButton>
     </div>
   );
 }
 
-/** 1. Asymmetric 7/5 Editorial Split: meta rule + headline + WorkshopTicketPass left, HeroForm right. */
+export function IconChip({ name }: { name: HeroProps["content"]["highlights"][number]["icon"] }) {
+  return (
+    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent">
+      <Icon name={name} className="size-4" aria-hidden="true" />
+    </span>
+  );
+}
+
+function FormColumn({ ctx, className = "" }: { ctx: HeroProps["ctx"]; className?: string }) {
+  return (
+    <div className={`lg:sticky lg:top-24 ${className}`.trim()}>
+      <HeroForm ctx={ctx} />
+    </div>
+  );
+}
+
+/** 1. Split: copy with a 2x2 highlight grid, form on the right. */
 export function HeroPro1({ content, ctx }: HeroProps) {
-  const bundle = getArchetypeWidgetBundle(ctx.archetype);
-  const ticketVar = resolveVariant<{ notch: "perforated" | "ruled"; specDensity: "3-col" | "minimal" }>(
-    "visual_ticket-pass",
-    ctx.variantConfig
-  );
-
   return (
-    <section className="relative overflow-hidden pt-8 pb-14 lg:pt-12 lg:pb-20">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <HeroMetaStrip
-          badge={content.badge || ctx.trustLine}
-          mentorName={ctx.mentorName}
-          archetype={ctx.archetype}
-          rightText={bundle.heroMetaRight}
-        />
-
-        <div className="mt-8 grid grid-cols-1 items-start gap-10 lg:mt-10 lg:grid-cols-12 lg:gap-12">
-          <div className="space-y-6 lg:col-span-7">
-            <HeroHeadline
-              treatment={ctx.headlineTreatment ?? "headline_editorial"}
-              headline={content.headline}
-              eyebrow={content.badge || ctx.trustLine}
-              archetype={ctx.archetype}
-              variantConfig={ctx.variantConfig}
-            />
-            <Reveal eager delay={120} as="p" className="pro-measure text-base leading-relaxed text-mute sm:text-lg">
-              {content.subheadline}
-            </Reveal>
-
-            <WorkshopTicketPass
-              brandName={ctx.brandName}
-              mentorName={ctx.mentorName}
-              highlights={content.highlights.map((h) => h.title)}
-              ctaLabel={content.mobileCta || bundle.ticketCta}
-              headerLabel={bundle.ticketHeader}
-              subtitlePrefix={bundle.ticketSubtitlePrefix}
-              specs={bundle.ticketSpecs}
-              notch={ticketVar.notch}
-              specDensity={ticketVar.specDensity}
-            />
-
-            <div className="block lg:hidden">
-              <CtaButton className="min-h-[48px] w-full py-3.5 text-center text-sm">
-                {content.mobileCta} <ArrowDown className="size-4" aria-hidden="true" />
-              </CtaButton>
-            </div>
-          </div>
-
-          <div className="lg:sticky lg:top-24 lg:col-span-5">
-            <HeroForm ctx={ctx} />
-          </div>
+    <section className={SECTION}>
+      <div className={`${SHELL} grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-14`}>
+        <div className="space-y-6 lg:col-span-7">
+          <Badge text={content.badge || ctx.trustLine} />
+          <Headline content={content} ctx={ctx} />
+          <Lead text={content.subheadline} />
+          <ul className="grid grid-cols-1 gap-x-8 gap-y-5 border-t border-hairline pt-6 sm:grid-cols-2">
+            {content.highlights.map((h) => (
+              <li key={h.title} className="flex gap-3">
+                <IconChip name={h.icon} />
+                <div>
+                  <div className="text-sm font-semibold text-ink">{h.title}</div>
+                  <div className="mt-0.5 text-xs leading-relaxed text-mute">{h.body}</div>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <Jump label={content.mobileCta} />
         </div>
+        <FormColumn ctx={ctx} className="lg:col-span-5" />
       </div>
     </section>
   );
 }
 
-/** 2. Reversed Interactive Lab: Action panel on LEFT (5 cols), Headline + Draggable ModuleCardDeck on RIGHT (7 cols). */
+/** 2. Mirrored: form first, ruled highlight rows beside it. */
 export function HeroPro2({ content, ctx }: HeroProps) {
-  const deckVar = resolveVariant<{ auto: boolean; skew: "subtle" | "dramatic" | "flat" }>(
-    "visual_module-deck",
-    ctx.variantConfig
-  );
-  const deckCards = content.highlights.map((h, i) => ({
-    id: `h-${i}`,
-    tag: `HIGHLIGHT 0${i + 1}`,
-    title: h.title,
-    summary: h.body,
-  }));
-
   return (
-    <section className="relative overflow-hidden pt-8 pb-16 lg:pt-12 lg:pb-24">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-12">
-          <div className="order-2 lg:sticky lg:top-24 lg:order-1 lg:col-span-5">
-            <HeroForm ctx={ctx} />
-          </div>
-
-          <div className="order-1 space-y-6 lg:order-2 lg:col-span-7">
-            <div className="pro-mono inline-flex items-center gap-2 rounded-full border border-hairline-strong bg-card/85 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-mute">
-              <span className="size-2 rounded-full bg-up" aria-hidden="true" />
-              <span>{content.badge || ctx.trustLine}</span>
-            </div>
-
-            <HeroHeadline
-              treatment={ctx.headlineTreatment ?? "headline_blueprint"}
-              headline={content.headline}
-              eyebrow={ctx.brandName}
-              archetype={ctx.archetype}
-              variantConfig={ctx.variantConfig}
-            />
-
-            <p className="pro-measure text-base leading-relaxed text-mute sm:text-lg">{content.subheadline}</p>
-
-            <div className="pt-2">
-              <ModuleCardDeck cards={deckCards} auto={deckVar.auto} skew={deckVar.skew} />
-            </div>
-          </div>
+    <section className={SECTION}>
+      <div className={`${SHELL} grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-14`}>
+        <div className="order-1 space-y-6 lg:order-2 lg:col-span-7">
+          <Badge text={content.badge || ctx.trustLine} />
+          <Headline content={content} ctx={ctx} />
+          <Lead text={content.subheadline} />
+          <ul className="border-t border-hairline">
+            {content.highlights.map((h) => (
+              <li key={h.title} className="grid grid-cols-1 gap-1 border-b border-hairline py-4 sm:grid-cols-12 sm:gap-4">
+                <span className="text-sm font-semibold text-ink sm:col-span-5">{h.title}</span>
+                <span className="text-sm text-mute sm:col-span-7">{h.body}</span>
+              </li>
+            ))}
+          </ul>
+          <Jump label={content.mobileCta} />
         </div>
+        <FormColumn ctx={ctx} className="order-2 lg:order-1 lg:col-span-5" />
       </div>
     </section>
   );
 }
 
-/** 3. Centered Monument Layout: centered headline + 1px hairline lattice highlights -> action -> specimen strip. */
+/** 3. Centred headline, highlight lattice, then the form. */
 export function HeroPro3({ content, ctx }: HeroProps) {
-  const bundle = getArchetypeWidgetBundle(ctx.archetype);
-
   return (
-    <section className="relative overflow-hidden pt-10 pb-16 lg:pt-14 lg:pb-24">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-4xl space-y-5 text-center">
-          <div className="pro-mono inline-flex items-center gap-2 rounded-full border border-hairline-strong bg-card/85 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-mute">
-            <span className="size-1.5 rounded-full bg-up" aria-hidden="true" />
-            <span>{content.badge || ctx.trustLine}</span>
-          </div>
-
-          <HeroHeadline
-            treatment={ctx.headlineTreatment ?? "headline_rotating"}
-            headline={content.headline}
-            eyebrow={ctx.brandName}
-            archetype={ctx.archetype}
-            variantConfig={ctx.variantConfig}
-          />
-
-          <p className="pro-measure mx-auto text-base leading-relaxed text-mute sm:text-lg">{content.subheadline}</p>
+    <section className={SECTION}>
+      <div className={SHELL}>
+        <div className="mx-auto flex max-w-3xl flex-col items-center gap-5 text-center">
+          <Badge text={content.badge || ctx.trustLine} />
+          <Headline content={content} ctx={ctx} />
+          <Lead text={content.subheadline} />
         </div>
-
-        <div className="pro-lattice mx-auto mt-10 max-w-5xl grid-cols-2 sm:grid-cols-4">
-          {content.highlights.map((h, i) => (
-            <div key={h.title} className="pro-lattice-cell flex flex-col justify-between p-4 text-left sm:p-5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="flex size-8 items-center justify-center rounded-lg bg-accent/10 text-accent">
-                  <Icon name={h.icon} className="size-4" aria-hidden="true" />
-                </span>
-                <span className="pro-mono text-[10px] font-bold text-mute">0{i + 1}</span>
-              </div>
-              <div className="mt-4">
-                <div className="text-xs font-bold text-ink sm:text-sm">{h.title}</div>
-                <div className="mt-1 text-[11px] leading-relaxed text-mute">{h.body}</div>
-              </div>
-            </div>
-          ))}
-        </div>
-
         <div className="mx-auto mt-10 max-w-xl">
           <HeroForm ctx={ctx} />
         </div>
-
-        <div className="mt-10 rounded-[var(--radius-2xl,1rem)] border border-hairline-strong bg-card px-6 py-5 sm:px-8">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <span className="pro-mono text-[11px] font-bold uppercase tracking-[0.14em]" style={{ color: "var(--accent-text, var(--accent))" }}>
-              {bundle.scrollExpandBadge}
-            </span>
-            <div className="flex flex-wrap gap-2">
-              {bundle.scrollExpandTags.map((tag) => (
-                <span key={tag} className="rounded-lg border border-hairline bg-bg px-3 py-1 text-xs font-medium text-mute">
-                  {tag}
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
+        <ul className="pro-lattice mx-auto mt-10 max-w-5xl grid-cols-2 lg:grid-cols-4">
+          {content.highlights.map((h) => (
+            <li key={h.title} className="pro-lattice-cell p-5">
+              <IconChip name={h.icon} />
+              <div className="mt-4 text-sm font-semibold text-ink">{h.title}</div>
+              <div className="mt-1 text-xs leading-relaxed text-mute">{h.body}</div>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );
 }
 
-/** 4. Panoramic Top Band + Lower Orbit Showcase Stage (full-width headline top, OrbitCardRing + Action split below). */
+/** 4. Masthead: title and summary on a rule, numbered list and form underneath. */
 export function HeroPro4({ content, ctx }: HeroProps) {
-  const bundle = getArchetypeWidgetBundle(ctx.archetype);
-  const orbitVar = resolveVariant<{ spin: "manual" | "slow"; float: boolean; depth: "deep" | "flat" }>(
-    "visual_orbit-ring",
-    ctx.variantConfig
-  );
-  const orbitItems: OrbitCardItem[] = content.highlights.map((h, i) => ({
-    id: `ho-${i}`,
-    label: `0${i + 1} · FOCUS`,
-    title: h.title,
-    detail: h.body,
-  }));
-
   return (
-    <section className="relative overflow-hidden pt-8 pb-16 lg:pt-12 lg:pb-24">
-      <div className="mx-auto max-w-7xl space-y-10 px-4 sm:px-6 lg:px-8">
-        <div className="space-y-4 border-b border-hairline pb-8">
-          <HeroMetaStrip
-            badge={content.badge || ctx.trustLine}
-            mentorName={ctx.mentorName}
-            archetype={ctx.archetype}
-            rightText={bundle.heroMetaRight}
-          />
-          <div className="max-w-5xl pt-2">
-            <HeroHeadline
-              treatment={ctx.headlineTreatment ?? "headline_warp"}
-              headline={content.headline}
-              eyebrow={ctx.brandName}
-              archetype={ctx.archetype}
-              variantConfig={ctx.variantConfig}
-            />
-            <p className="pro-measure mt-4 text-base leading-relaxed text-mute sm:text-lg">{content.subheadline}</p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-10">
+    <section className={SECTION}>
+      <div className={SHELL}>
+        <Badge text={content.badge || ctx.trustLine} />
+        <div className="mt-6 grid grid-cols-1 items-end gap-5 border-b border-hairline pb-8 lg:grid-cols-12 lg:gap-14">
           <div className="lg:col-span-7">
-            <OrbitCardRing
-              items={orbitItems}
-              spin={orbitVar.spin}
-              float={orbitVar.float}
-              depth={orbitVar.depth}
-            />
+            <Headline content={content} ctx={ctx} />
           </div>
-          <div className="lg:col-span-5">
-            <HeroForm ctx={ctx} />
-          </div>
+          <Lead text={content.subheadline} className="lg:col-span-5" />
         </div>
-      </div>
-    </section>
-  );
-}
-
-/** 5. Framed Magazine Studio 6/6 Split: MentorStickerBoard + WorkflowToolsMarquee + Action. */
-export function HeroPro5({ content, ctx }: HeroProps) {
-  const bundle = getArchetypeWidgetBundle(ctx.archetype);
-  const stickerVar = resolveVariant<{ tilt: "organic" | "level"; badgeTone: "mixed" | "mono" }>(
-    "proof_sticker-board",
-    ctx.variantConfig
-  );
-  const marqueeVar = resolveVariant<{ direction: "left" | "right"; outline: boolean; speed: "normal" | "slow" }>(
-    "ambient_tools-marquee",
-    ctx.variantConfig
-  );
-
-  return (
-    <section className="relative overflow-hidden pt-6 pb-14 lg:pt-10 lg:pb-20">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="rounded-[var(--radius-3xl,1.5rem)] border border-hairline-strong bg-card/80 p-5 backdrop-blur-xs sm:p-8 lg:p-10">
-          <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
-            <div className="space-y-5 lg:col-span-6">
-              <HeroHeadline
-                treatment={ctx.headlineTreatment ?? "headline_rotating"}
-                headline={content.headline}
-                eyebrow={content.badge || ctx.trustLine}
-                archetype={ctx.archetype}
-                variantConfig={ctx.variantConfig}
-              />
-              <p className="pro-measure text-base leading-relaxed text-mute sm:text-lg">{content.subheadline}</p>
-              <MentorStickerBoard
-                items={bundle.stickers}
-                tilt={stickerVar.tilt}
-                badgeTone={stickerVar.badgeTone}
-              />
-              <WorkflowToolsMarquee
-                items={content.highlights.map((h) => h.title)}
-                direction={marqueeVar.direction}
-                outline={marqueeVar.outline}
-                speed={marqueeVar.speed}
-              />
-              <div className="block lg:hidden">
-                <CtaButton className="min-h-[48px] w-full py-3.5 text-center text-sm">
-                  {content.mobileCta} <ArrowDown className="size-4" aria-hidden="true" />
-                </CtaButton>
-              </div>
-            </div>
-            <div className="lg:col-span-6">
-              <HeroForm ctx={ctx} />
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/** 6. Studio Interactive Node-Flow Hero: meta bar, SessionFlowCanvas + sticky Action panel. */
-export function HeroPro6({ content, ctx }: HeroProps) {
-  const bundle = getArchetypeWidgetBundle(ctx.archetype);
-  const flowVar = resolveVariant<{ connector: "dashed" | "solid"; surface: "dots" | "plain" }>(
-    "visual_session-flow",
-    ctx.variantConfig
-  );
-  const nodes = content.highlights.slice(0, 3).map((h, i) => ({
-    id: `sf-${i}`,
-    step: `0${i + 1}`,
-    title: h.title,
-    detail: h.body,
-    tag: `STAGE 0${i + 1}`,
-  }));
-
-  return (
-    <section className="relative overflow-hidden pt-8 pb-14 lg:pt-12 lg:pb-20">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <HeroMetaStrip
-          badge={content.badge || ctx.trustLine}
-          mentorName={ctx.mentorName}
-          archetype={ctx.archetype}
-          rightText={bundle.heroMetaRight}
-        />
-
-        <div className="mt-8 grid grid-cols-1 items-start gap-10 lg:mt-10 lg:grid-cols-12 lg:gap-10">
-          <div className="space-y-6 lg:col-span-7">
-            <HeroHeadline
-              treatment={ctx.headlineTreatment ?? "headline_editorial"}
-              headline={content.headline}
-              eyebrow={ctx.brandName}
-              archetype={ctx.archetype}
-              variantConfig={ctx.variantConfig}
-            />
-            <Reveal eager delay={120} as="p" className="pro-measure text-base leading-relaxed text-mute sm:text-lg">
-              {content.subheadline}
-            </Reveal>
-
-            <SessionFlowCanvas
-              nodes={nodes}
-              brandName={ctx.brandName}
-              sectionBadge={bundle.ticketHeader}
-              connector={flowVar.connector}
-              surface={flowVar.surface}
-            />
-
-            <div className="block lg:hidden">
-              <CtaButton className="min-h-[48px] w-full py-3.5 text-center text-sm">
-                {content.mobileCta} <ArrowDown className="size-4" aria-hidden="true" />
-              </CtaButton>
-            </div>
-          </div>
-
-          <div className="lg:sticky lg:top-24 lg:col-span-5">
-            <HeroForm ctx={ctx} />
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/**
- * 7. Editorial Display / ASCII / CursorGrid Monument Hero:
- * Full-width oversized typography or live ASCII canvas with single clean primary action.
- */
-export function HeroPro7({ content, ctx }: HeroProps) {
-  const bundle = getArchetypeWidgetBundle(ctx.archetype);
-  const heroVar = resolveVariant<{
-    alignment: "left" | "split-right";
-    stageMode: "editorial-type" | "ascii-monogram" | "interactive-grid";
-    displayWeight: "bold" | "regular";
-  }>("hero_pro7", ctx.variantConfig);
-  const asciiVar = resolveVariant<{ charset: "rampA" | "rampB"; waves: boolean; scramble: boolean }>(
-    "visual_ascii-monogram",
-    ctx.variantConfig
-  );
-  const cgVar = resolveVariant<{
-    gridStyle: "lines" | "dashed" | "dots" | "crosses";
-    highlight: "area" | "cell";
-    falloff: "linear" | "smooth" | "sharp";
-    ambient: boolean;
-  }>("backdrop_cursor-grid", ctx.variantConfig);
-
-  const resolvedCtaMode = ctx.ctaMode ?? (ctx.archetype === "webinar" ? "form" : bundle.ctaMode);
-  const useAscii = heroVar.stageMode === "ascii-monogram";
-  const useGridBg = heroVar.stageMode === "interactive-grid";
-
-  return (
-    <section className="relative overflow-hidden pt-10 pb-16 lg:pt-16 lg:pb-28">
-      {useGridBg ? (
-        <GraphPaper
-          fade="b"
-          gridStyle={cgVar.gridStyle}
-          highlight={cgVar.highlight}
-          falloff={cgVar.falloff}
-          ambient={cgVar.ambient}
-        />
-      ) : null}
-
-      <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <HeroMetaStrip
-          badge={content.badge || ctx.trustLine}
-          mentorName={ctx.mentorName}
-          archetype={ctx.archetype}
-          rightText={bundle.heroMetaRight}
-        />
-
-        <div
-          className={`mt-10 grid grid-cols-1 gap-10 lg:mt-14 ${
-            heroVar.alignment === "split-right" || useAscii || resolvedCtaMode === "form"
-              ? "lg:grid-cols-12 lg:items-end"
-              : ""
-          }`}
-        >
-          <div
-            className={`space-y-6 ${
-              useAscii || resolvedCtaMode === "form"
-                ? "lg:col-span-7"
-                : heroVar.alignment === "split-right"
-                  ? "lg:col-span-8"
-                  : "max-w-5xl"
-            }`}
-          >
-            <div className={heroVar.displayWeight === "regular" ? "font-normal" : ""}>
-              <HeroHeadline
-                treatment={ctx.headlineTreatment ?? "headline_editorial"}
-                headline={content.headline}
-                eyebrow={ctx.brandName}
-                archetype={ctx.archetype}
-                variantConfig={ctx.variantConfig}
-              />
-            </div>
-
-            <p className="pro-measure text-base leading-relaxed text-mute sm:text-xl">
-              {content.subheadline}
-            </p>
-
-            {resolvedCtaMode === "button" || resolvedCtaMode === "call" ? (
-              <div className="flex flex-wrap items-center gap-4 pt-2">
-                {resolvedCtaMode === "call" ? (
-                  <a
-                    href={`tel:${(ctx.phone || bundle.form.callNumber).replace(/[^\d+]/g, "")}`}
-                    className="rt-btn inline-flex min-h-[48px] items-center gap-2 px-7 py-3.5 text-sm font-semibold sm:text-base"
-                  >
-                    <Phone className="size-4" aria-hidden="true" />
-                    {ctx.primaryCta || content.mobileCta || bundle.form.callLabel}
-                  </a>
-                ) : (
-                  <CtaButton
-                    href={ctx.ctaHref || "#offer"}
-                    className="min-h-[48px] px-7 py-3.5 text-sm sm:text-base"
-                  >
-                    {ctx.primaryCta || content.mobileCta} <ArrowRight className="size-4" aria-hidden="true" />
-                  </CtaButton>
-                )}
-                <span className="pro-mono text-[11px] uppercase tracking-wider text-mute">
-                  {bundle.form.trustNote}
+        <div className="mt-10 grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-14">
+          <ol className="space-y-7 lg:col-span-7">
+            {content.highlights.map((h, i) => (
+              <li key={h.title} className="flex gap-5">
+                <span className="w-6 shrink-0 text-sm font-medium tabular-nums" style={ACCENT_TEXT}>
+                  0{i + 1}
                 </span>
-              </div>
-            ) : null}
-          </div>
+                <div>
+                  <div className="rt-h text-lg font-semibold tracking-tight text-ink">{h.title}</div>
+                  <p className="pro-measure mt-1 text-sm leading-relaxed text-mute">{h.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <FormColumn ctx={ctx} className="lg:col-span-5" />
+        </div>
+      </div>
+    </section>
+  );
+}
 
-          {useAscii ? (
-            <div className="space-y-6 lg:col-span-5">
-              <AsciiMonogramAccent
-                label={ctx.brandName}
-                subtitle={bundle.headlineAnnotation}
-                mode="hero"
-                charset={asciiVar.charset}
-                waves={asciiVar.waves}
-                scramble={asciiVar.scramble}
-              />
-              {resolvedCtaMode === "form" || resolvedCtaMode === "email" ? <HeroForm ctx={ctx} /> : null}
+/** 5. Host-led: the mentor is introduced right under the headline. */
+export function HeroPro5({ content, ctx }: HeroProps) {
+  return (
+    <section className={SECTION}>
+      <div className={`${SHELL} grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-14`}>
+        <div className="space-y-6 lg:col-span-7">
+          <Badge text={content.badge || ctx.trustLine} />
+          <Headline content={content} ctx={ctx} />
+          <Lead text={content.subheadline} />
+          <div className={`${CARD} flex items-center gap-4 p-4 sm:max-w-md`}>
+            <Monogram name={ctx.mentorName} className="size-12 text-sm" />
+            <div className="min-w-0">
+              <div className="text-xs text-mute">Hosted by</div>
+              <div className="truncate text-sm font-semibold text-ink">{ctx.mentorName}</div>
             </div>
-          ) : resolvedCtaMode === "form" || resolvedCtaMode === "email" ? (
+          </div>
+          <ul className="flex flex-wrap gap-x-6 gap-y-3">
+            {content.highlights.map((h) => (
+              <li key={h.title} className="inline-flex items-center gap-2 text-sm text-ink">
+                <Icon name={h.icon} className="size-4 text-accent" aria-hidden="true" />
+                {h.title}
+              </li>
+            ))}
+          </ul>
+          <Jump label={content.mobileCta} />
+        </div>
+        <FormColumn ctx={ctx} className="lg:col-span-5" />
+      </div>
+    </section>
+  );
+}
+
+/** 6. Session outline: a connected timeline of highlights beside the form. */
+export function HeroPro6({ content, ctx }: HeroProps) {
+  return (
+    <section className={SECTION}>
+      <div className={`${SHELL} grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-14`}>
+        <div className="space-y-6 lg:col-span-7">
+          <Badge text={content.badge || ctx.trustLine} />
+          <Headline content={content} ctx={ctx} />
+          <Lead text={content.subheadline} />
+          <ol className="pt-2">
+            {content.highlights.map((h, i) => (
+              <li key={h.title} className="relative flex gap-4 pb-6 last:pb-0">
+                {i < content.highlights.length - 1 ? (
+                  <span className="absolute left-[17px] top-9 bottom-0 w-px bg-hairline-strong" aria-hidden="true" />
+                ) : null}
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-hairline-strong bg-card text-xs font-semibold tabular-nums text-ink">
+                  {i + 1}
+                </span>
+                <div className="pt-1.5">
+                  <div className="text-sm font-semibold text-ink">{h.title}</div>
+                  <div className="mt-0.5 text-sm text-mute">{h.body}</div>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <Jump label={content.mobileCta} />
+        </div>
+        <FormColumn ctx={ctx} className="lg:col-span-5" />
+      </div>
+    </section>
+  );
+}
+
+/** 7. One framed panel holding copy and form, with highlights as a footer row. */
+export function HeroPro7({ content, ctx }: HeroProps) {
+  return (
+    <section className={SECTION}>
+      <div className={SHELL}>
+        <div className="overflow-hidden rounded-[var(--radius-3xl,1.5rem)] border border-hairline bg-bg-alt/60">
+          <div className="grid grid-cols-1 items-center gap-10 p-6 sm:p-10 lg:grid-cols-12 lg:gap-14 lg:p-14">
+            <div className="space-y-6 lg:col-span-7">
+              <Badge text={content.badge || ctx.trustLine} />
+              <Headline content={content} ctx={ctx} />
+              <Lead text={content.subheadline} />
+              <Jump label={content.mobileCta} />
+            </div>
             <div className="lg:col-span-5">
               <HeroForm ctx={ctx} />
             </div>
-          ) : heroVar.alignment === "split-right" ? (
-            <div className="lg:col-span-4">
-              <dl className="divide-y divide-hairline border-y border-hairline text-xs">
-                {content.highlights.slice(0, 3).map((h, i) => (
-                  <div key={h.title} className="flex items-baseline justify-between gap-4 py-3">
-                    <dt className="pro-mono text-[10px] uppercase tracking-wider text-mute">0{i + 1}</dt>
-                    <dd className="text-right font-semibold text-ink">{h.title}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          ) : null}
+          </div>
+          <ul className="grid grid-cols-1 gap-px border-t border-hairline bg-hairline sm:grid-cols-2 lg:grid-cols-4">
+            {content.highlights.map((h) => (
+              <li key={h.title} className="flex gap-3 bg-card p-5">
+                <Icon name={h.icon} className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
+                <div>
+                  <div className="text-sm font-semibold text-ink">{h.title}</div>
+                  <div className="mt-0.5 text-xs leading-relaxed text-mute">{h.body}</div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** 8. Notebook: oversized margin, format table, form in a plain frame. */
+export function HeroPro8({ content, ctx }: HeroProps) {
+  const bundle = getArchetypeWidgetBundle(ctx.archetype);
+  return (
+    <section className={SECTION}>
+      <div className={`${SHELL} grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-14`}>
+        <div className="lg:col-span-7">
+          <Reveal eager className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/30 pb-3 text-xs text-mute">
+            <span>{content.badge || ctx.trustLine}</span>
+            <span>Hosted by {ctx.mentorName}</span>
+          </Reveal>
+          <div className="mt-8 space-y-5">
+            <Headline content={content} ctx={ctx} />
+            <Lead text={content.subheadline} />
+          </div>
+          <dl className="mt-8 grid grid-cols-3 border-y border-hairline">
+            {bundle.ticketSpecs.map((spec, i) => (
+              <div key={spec.label} className={`py-4 ${i > 0 ? "border-l border-hairline pl-4" : ""}`}>
+                <dt className="text-[11px] uppercase tracking-wider text-mute">{["Format", "Includes", "Entry"][i] ?? "Detail"}</dt>
+                <dd className="mt-1 text-sm font-semibold text-ink">{spec.label}</dd>
+              </div>
+            ))}
+          </dl>
+          <ul className="mt-6 space-y-2.5">
+            {content.highlights.map((h) => (
+              <li key={h.title} className="flex gap-3 text-sm text-mute">
+                <span className="mt-2 h-px w-4 shrink-0 bg-accent" aria-hidden="true" />
+                <span>
+                  <span className="font-semibold text-ink">{h.title}.</span> {h.body}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <FormColumn ctx={ctx} className="lg:col-span-5" />
+      </div>
+    </section>
+  );
+}
+
+/** 9. Compact centred intro above a two-column highlight list and form. */
+export function HeroPro9({ content, ctx }: HeroProps) {
+  return (
+    <section className={SECTION}>
+      <div className={SHELL}>
+        <div className="mx-auto flex max-w-3xl flex-col items-center gap-5 text-center">
+          <Badge text={content.badge || ctx.trustLine} />
+          <Headline content={content} ctx={ctx} />
+          <Lead text={content.subheadline} />
+        </div>
+        <div className="mx-auto mt-12 grid max-w-5xl grid-cols-1 items-start gap-8 lg:grid-cols-2 lg:gap-10">
+          <ul className="order-2 space-y-3 lg:order-1">
+            {content.highlights.map((h) => (
+              <li key={h.title} className={`${CARD} flex gap-4 p-4`}>
+                <IconChip name={h.icon} />
+                <div>
+                  <div className="text-sm font-semibold text-ink">{h.title}</div>
+                  <div className="mt-0.5 text-xs leading-relaxed text-mute">{h.body}</div>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="order-1 lg:order-2">
+            <HeroForm ctx={ctx} />
+          </div>
         </div>
       </div>
     </section>

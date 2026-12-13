@@ -91,10 +91,10 @@ export function ProLeadForm({
           data-solid
           className={`relative scroll-mt-24 overflow-hidden rounded-[var(--radius-2xl,1rem)] border border-hairline-strong bg-card p-5 shadow-[var(--shadow-lg)] sm:p-7 ${className}`.trim()}
         >
-          <span className="pro-mono text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: "var(--accent-text, var(--accent))" }}>
+          <span className="pro-mono text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--accent-text, var(--accent))" }}>
             {bundle.form.badge}
           </span>
-          <h3 className="rt-h mt-1.5 text-xl font-bold tracking-tight text-ink sm:text-2xl">
+          <h3 className="rt-h mt-1.5 text-xl font-semibold tracking-tight text-ink sm:text-2xl">
             {bundle.form.title}
           </h3>
           <p className="mt-2 text-sm text-mute">{bundle.form.subtitle}</p>
@@ -150,10 +150,10 @@ export function ProLeadForm({
         data-solid
         className={`relative scroll-mt-24 overflow-hidden rounded-[var(--radius-2xl,1rem)] border border-hairline-strong bg-card p-5 shadow-[var(--shadow-lg)] sm:p-7 ${className}`.trim()}
       >
-        <span className="pro-mono text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: "var(--accent-text, var(--accent))" }}>
+        <span className="pro-mono text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--accent-text, var(--accent))" }}>
           {bundle.form.badge}
         </span>
-        <h3 className="rt-h mt-1.5 text-xl font-bold tracking-tight text-ink sm:text-2xl">
+        <h3 className="rt-h mt-1.5 text-xl font-semibold tracking-tight text-ink sm:text-2xl">
           {bundle.form.title}
         </h3>
         <p className="mt-2 text-sm text-mute">{bundle.form.subtitle}</p>
@@ -243,7 +243,7 @@ export function ProLeadForm({
           <span className="flex size-14 items-center justify-center rounded-2xl bg-up/10 text-up">
             <Check className="size-7" strokeWidth={2.5} aria-hidden="true" />
           </span>
-          <h3 className="rt-h mt-4 text-2xl font-bold text-ink">You&apos;re Registered, {name.split(" ")[0]}!</h3>
+          <h3 className="rt-h mt-4 text-2xl font-semibold text-ink">You&apos;re Registered, {name.split(" ")[0]}!</h3>
           <p className="mt-2 text-sm text-mute">
             Your joining pass has been sent to{" "}
             <strong className="text-ink">
@@ -291,14 +291,14 @@ export function ProLeadForm({
     >
       <div className="mb-5 border-b border-hairline pb-4">
         <div className="flex items-center justify-between gap-2">
-          <span className="pro-mono text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: "var(--accent-text, var(--accent))" }}>
+          <span className="pro-mono text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--accent-text, var(--accent))" }}>
             01 · FREE PASS · LIVE WEBINAR
           </span>
           <span className="inline-flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-mute">
             <span className="size-1.5 rounded-full bg-up" aria-hidden="true" /> Open
           </span>
         </div>
-        <h3 className="rt-h mt-1.5 text-xl font-bold tracking-tight text-ink sm:text-2xl">
+        <h3 className="rt-h mt-1.5 text-xl font-semibold tracking-tight text-ink sm:text-2xl">
           Reserve Your Free Seat
         </h3>
       </div>

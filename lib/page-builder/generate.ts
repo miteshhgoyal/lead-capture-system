@@ -6,7 +6,7 @@ import { CONTENT_POOLS } from "./pools";
 import { buildProContent } from "./pro-pools";
 import { entriesForSection, findRegistryEntry } from "./pro-registry";
 import { mulberry32, pick, randomSeed, shuffle, type Rng } from "./prng";
-import { buildSectionRhythmMap, SKELETON_TEMPLATES, templateOrderForPartner } from "./rhythm";
+import { buildSectionRhythmMap, expandOrder, SKELETON_TEMPLATES, templateOrderForPartner } from "./rhythm";
 import { FONT_PAIRINGS } from "./styles";
 import {
   BUTTON_STYLES,
@@ -19,6 +19,9 @@ import {
   TYPE_STYLES,
 } from "./theme";
 import {
+  ALL_SECTION_KEYS,
+  defaultVariantId,
+  EXTRA_SECTION_KEYS,
   MIDDLE_SECTION_KEYS,
   SECTION_KEYS,
   VARIANT_COUNTS,
@@ -27,6 +30,7 @@ import {
   type Archetype,
   type Brief,
   type ContentConfig,
+  type CoreSectionKey,
   type LayoutConfig,
   type MiddleSectionKey,
   type NicheTag,
@@ -111,7 +115,7 @@ function clone<T>(value: T): T {
 }
 
 /** Builds a legacy ContentConfig by choosing a pool index per section. */
-export function buildContent(choose: <K extends SectionKey | "meta">(key: K) => number): ContentConfig {
+export function buildContent(choose: <K extends CoreSectionKey | "meta">(key: K) => number): ContentConfig {
   const out: Record<string, unknown> = {};
   for (const key of [...SECTION_KEYS, "meta"] as const) {
     const entries = CONTENT_POOLS[key] as { id: string; content: unknown }[];
@@ -168,13 +172,18 @@ export function generateProPartnerPage(partner: GenerateSubject = {}, options: G
     excludeStyleId: options.excludeStyleId,
   });
 
-  const niche: NicheTag = options.niche ?? pick(rng, style.niches);
+  // The draw always happens so seeds stay stable. Webinar pages are trading classes, so a style's other
+  // niches must not decide the copy (a price-action mentor was getting design or coding class text).
+  const styleNiche = pick(rng, style.niches);
+  const niche: NicheTag = options.niche ?? (archetype === "webinar" ? "trading" : styleNiche);
 
   const templates = SKELETON_TEMPLATES[archetype];
   const template = pick(rng, templates);
-  const sectionOrder = templateOrderForPartner(template, hasTestimonials);
+  const sectionOrder = expandOrder(rng, templateOrderForPartner(template, hasTestimonials));
 
-  const sectionRhythm = buildSectionRhythmMap(template.beats);
+  const sectionRhythm = buildSectionRhythmMap(
+    sectionOrder.map((section) => template.beats.find((b) => b.section === section) ?? { section, rhythm: "standard", role: "normal" })
+  );
   const invertedSections = invertedSectionsForPlan(artDirection.contrastPlan, sectionOrder);
   artDirection.sectionRhythm = sectionRhythm;
   artDirection.invertedSections = invertedSections;
@@ -237,7 +246,7 @@ export function generateProPartnerPage(partner: GenerateSubject = {}, options: G
       ...baseTheme,
       headlineTreatment: attempt === 0 ? baseTheme.headlineTreatment : pick(rng, headlinePool),
     };
-    const layoutConfig = Object.fromEntries(SECTION_KEYS.map((k) => [k, variantId(k, 1)])) as LayoutConfig;
+    const layoutConfig = Object.fromEntries(ALL_SECTION_KEYS.map((k) => [k, defaultVariantId(k)])) as LayoutConfig;
 
     // Solve hero first with Bug 5 fix: allow all style-compatible hero mechanisms (including hero_pro2 / hero_pro4)
     // and if heroic conflict occurs with headlineTreatment, re-draw a non-heroic headline treatment!
@@ -271,7 +280,7 @@ export function generateProPartnerPage(partner: GenerateSubject = {}, options: G
     // Fill remaining sections in template order, then any omitted SECTION_KEYS for complete LayoutConfig
     const solveOrder: SectionKey[] = [
       ...sectionOrder.filter((s) => s !== "hero"),
-      ...SECTION_KEYS.filter((s) => !sectionOrder.includes(s)),
+      ...ALL_SECTION_KEYS.filter((s) => !sectionOrder.includes(s)),
     ];
 
     for (const section of solveOrder) {
@@ -309,7 +318,7 @@ export function generateProPartnerPage(partner: GenerateSubject = {}, options: G
           : [];
 
       const finalPool = freshPool.length > 0 ? freshPool : legacyCompat;
-      layoutConfig[section] = finalPool.length > 0 ? pick(rng, finalPool) : variantId(section, 1);
+      layoutConfig[section] = finalPool.length > 0 ? pick(rng, finalPool) : defaultVariantId(section);
     }
 
     const report = validatePage({
@@ -344,6 +353,7 @@ export function generateProPartnerPage(partner: GenerateSubject = {}, options: G
       faq: "faq_pro2",
       cta: "cta_pro2",
       footer: "footer_pro1",
+      ...Object.fromEntries(EXTRA_SECTION_KEYS.map((k) => [k, defaultVariantId(k)])),
     };
   }
 

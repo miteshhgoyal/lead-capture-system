@@ -567,9 +567,54 @@ export function collectMarqueeSections(layoutConfig: LayoutConfig, sectionOrder:
   const marqueeSections: SectionKey[] = [];
   for (const k of sectionOrder) {
     const vid = layoutConfig[k];
-    if (k === "hero" && vid === "hero_pro5") marqueeSections.push(k);
-    else if (k === "cta" && vid === "cta_pro3") marqueeSections.push(k);
-    else if (k === "footer" && vid === "footer_pro2") marqueeSections.push(k);
+    if (k === "topics" && vid === "topics_pro2") marqueeSections.push(k);
   }
   return marqueeSections;
+}
+
+/** Every Pro page carries at least this many sections between the navbar and the footer. */
+export const MIN_SECTIONS = 10;
+
+/** Reading order used to slot an added section into a template. */
+const NARRATIVE: Partial<Record<SectionKey, number>> = {
+  hero: 0, topics: 1, stats: 2, audience: 3, features: 4, outcomes: 5, compare: 6,
+  agenda: 7, steps: 8, mentor: 9, testimonials: 10, offer: 11, faq: 12, cta: 13, footer: 99,
+};
+
+/** Look-alike sections that read as repetition when stacked back to back. */
+const NEIGHBOUR_CLASH: readonly (readonly [SectionKey, SectionKey])[] = [
+  ["steps", "agenda"],
+  ["features", "outcomes"],
+  ["audience", "compare"],
+];
+
+const clashes = (a?: SectionKey, b?: SectionKey) =>
+  NEIGHBOUR_CLASH.some(([x, y]) => (a === x && b === y) || (a === y && b === x));
+
+/**
+ * Tops a template's order up to MIN_SECTIONS (or one more), without counting testimonials because a
+ * partner may have none. Added sections keep the template's own flow and never follow a look-alike.
+ */
+export function expandOrder(rng: () => number, base: readonly SectionKey[]): SectionKey[] {
+  const order = [...base];
+  if (!order.includes("cta")) order.splice(Math.max(order.indexOf("footer"), 0) || order.length, 0, "cta");
+
+  const target = MIN_SECTIONS + (rng() < 0.5 ? 1 : 0);
+  const count = () => order.filter((k) => k !== "navbar" && k !== "footer" && k !== "testimonials").length;
+
+  const pool: SectionKey[] = ["topics", "audience", "outcomes", "compare", "agenda", "features", "steps", "mentor", "stats", "offer", "faq"];
+  const queue = pool.filter((k) => !order.includes(k)).map((k) => ({ k, r: rng() })).sort((a, b) => a.r - b.r);
+
+  for (const { k } of queue) {
+    if (count() >= target) break;
+    const first = order.indexOf("hero") + 1;
+    const last = order.indexOf("cta");
+    let ideal = order.findIndex((s, i) => i >= first && (NARRATIVE[s] ?? 50) > (NARRATIVE[k] ?? 50));
+    if (ideal < 0 || ideal > last) ideal = last;
+    const slots = k === "topics" ? [first] : Array.from({ length: last - first + 1 }, (_, i) => first + i);
+    slots.sort((a, b) => Math.abs(a - ideal) - Math.abs(b - ideal));
+    const spot = slots.find((i) => !clashes(order[i - 1], k) && !clashes(k, order[i]));
+    order.splice(spot ?? ideal, 0, k);
+  }
+  return order;
 }

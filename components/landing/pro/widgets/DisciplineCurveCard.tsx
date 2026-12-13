@@ -70,15 +70,15 @@ export function DisciplineCurveCard({
       <div className="flex items-baseline justify-between gap-2">
         <div>
           <span
-            className="pro-mono text-[10px] font-bold uppercase tracking-[0.14em]"
+            className="pro-mono text-[10px] font-semibold uppercase tracking-[0.14em]"
             style={{ color: "var(--accent-text, var(--accent))" }}
           >
             {eyebrow} · {active.clarity}%
           </span>
-          <h3 className="rt-h mt-1 text-lg font-bold tracking-tight text-ink sm:text-xl">{active.label}</h3>
+          <h3 className="rt-h mt-1 text-lg font-semibold tracking-tight text-ink sm:text-xl">{active.label}</h3>
         </div>
         <span
-          className="pro-mono rounded-full border border-accent/25 bg-accent/10 px-2.5 py-1 text-[11px] font-bold"
+          className="pro-mono rounded-full border border-accent/25 bg-accent/10 px-2.5 py-1 text-[11px] font-semibold"
           style={{ color: "var(--accent-text, var(--accent))" }}
         >
           {active.step} · {windowMode}

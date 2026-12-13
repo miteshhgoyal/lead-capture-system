@@ -29,7 +29,7 @@ export function Footer1({ content, ctx }: FooterProps) {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
           <div className="flex items-center gap-2">
-            <span className="font-bold text-ink">{ctx.brandName}</span>
+            <span className="font-semibold text-ink">{ctx.brandName}</span>
             <span>·</span>
             <span>{content.tagline}</span>
           </div>
@@ -51,7 +51,6 @@ export function Footer2({ content, ctx }: FooterProps) {
         <div className="flex justify-center">
           <BrandLogo ctx={ctx} />
         </div>
-        <p className="mt-3 text-sm font-semibold text-ink">{ctx.brandName}</p>
         <p className="mt-1">{content.tagline}</p>
         <nav aria-label="Footer" className="mt-5 flex flex-wrap justify-center gap-x-6 gap-y-2 font-medium">
           {ctx.navLinks.map((l) => (
@@ -78,7 +77,6 @@ export function Footer3({ content, ctx }: FooterProps) {
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 sm:px-6 md:grid-cols-12 lg:px-8">
         <div className="md:col-span-4">
           <BrandLogo ctx={ctx} />
-          <p className="mt-3 text-sm font-semibold text-ink">{ctx.brandName}</p>
           <p className="mt-1">{content.tagline}</p>
         </div>
         <nav aria-label="Footer" className="md:col-span-3">

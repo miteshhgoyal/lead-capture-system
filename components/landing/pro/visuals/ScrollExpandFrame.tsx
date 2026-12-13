@@ -87,7 +87,7 @@ export function ScrollExpandFrame({
             </div>
 
             <div className="my-auto py-4">
-              <h3 className="rt-h max-w-xl text-xl font-bold text-ink sm:text-3xl">{title}</h3>
+              <h3 className="rt-h max-w-xl text-xl font-semibold text-ink sm:text-3xl">{title}</h3>
               {subtitle ? <p className="mt-2 max-w-lg text-xs text-mute sm:text-sm">{subtitle}</p> : null}
             </div>
 

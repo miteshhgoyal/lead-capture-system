@@ -17,7 +17,7 @@ export function Cta1({ content }: CtaProps) {
         <Reveal className="relative overflow-hidden rounded-3xl border border-accent/20 bg-gradient-to-br from-accent/10 via-card to-card p-8 text-center shadow-xl sm:p-12">
           <div className="relative z-10 mx-auto max-w-2xl">
             <span className="rounded-full bg-accent/15 px-3 py-1 text-xs font-semibold text-accent">{content.eyebrow}</span>
-            <AnimatedText as="h2" text={content.title} className="rt-h mt-4 text-2xl font-bold tracking-tight text-ink sm:text-4xl" />
+            <AnimatedText as="h2" text={content.title} className="rt-h mt-4 text-2xl font-semibold tracking-tight text-ink sm:text-[2rem]" />
             <p className="mt-3 text-sm text-mute sm:text-base">{content.body}</p>
             <div className="mt-8 flex justify-center">
               <CtaButton className="px-8 py-4 text-base">
@@ -38,7 +38,7 @@ export function Cta2({ content }: CtaProps) {
       <FloatingShapes />
       <Container size="md" className="relative">
         <span className="inline-block rounded-full bg-white/20 px-3 py-1 text-xs font-semibold">{content.eyebrow}</span>
-        <AnimatedText as="h2" text={content.title} className="rt-h mt-4 text-3xl font-bold tracking-tight sm:text-5xl" />
+        <AnimatedText as="h2" text={content.title} className="rt-h mt-4 text-2xl font-semibold tracking-tight sm:text-4xl" />
         <Reveal as="p" delay={120} className="mx-auto mt-4 max-w-xl text-sm opacity-90 sm:text-base">
           {content.body}
         </Reveal>
@@ -62,7 +62,7 @@ export function Cta3({ content, ctx }: CtaProps) {
         <Reveal className="grid items-center gap-8 rounded-3xl border border-hairline bg-card p-8 shadow-lg md:grid-cols-5 md:p-12">
           <div className="md:col-span-3">
             <Eyebrow>{content.eyebrow}</Eyebrow>
-            <AnimatedText as="h2" text={content.title} className="rt-h mt-4 text-2xl font-bold tracking-tight text-ink sm:text-3xl" />
+            <AnimatedText as="h2" text={content.title} className="rt-h mt-4 text-2xl font-semibold tracking-tight text-ink sm:text-3xl" />
             <p className="mt-3 text-sm text-mute sm:text-base">{content.body}</p>
           </div>
           <div className="md:col-span-2 md:text-center">

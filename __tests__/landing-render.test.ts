@@ -28,10 +28,10 @@ import * as footerMore from "../components/landing/sections/footer-more";
 import type { PageContext } from "../components/landing/sections/types";
 import { CONTENT_POOLS } from "../lib/page-builder/pools";
 import { PageBackdrop } from "../components/landing/fx/PageBackdrop";
-import { ANIMATION_STYLES, BACKDROPS, VARIANT_COUNTS, type SectionKey } from "../lib/page-builder/types";
+import { ANIMATION_STYLES, BACKDROPS, VARIANT_COUNTS, type CoreSectionKey, type SectionKey } from "../lib/page-builder/types";
 
 /** Original variants live in <section>.tsx, later additions in <section>-more.tsx. */
-const MODULES: Record<SectionKey, Record<string, unknown>> = {
+const MODULES: Record<CoreSectionKey, Record<string, unknown>> = {
   navbar: { ...navbar, ...navbarMore },
   hero: { ...hero, ...heroMore },
   features: { ...features, ...featuresMore },
@@ -65,7 +65,7 @@ const ctx: PageContext = {
 };
 
 describe("section variants render", () => {
-  for (const section of Object.keys(MODULES) as SectionKey[]) {
+  for (const section of Object.keys(MODULES) as CoreSectionKey[]) {
     for (let n = 1; n <= VARIANT_COUNTS[section]; n++) {
       const exportName = `${section[0].toUpperCase()}${section.slice(1)}${n}`;
       it(`${section}_${n} renders under every animation preset with first and last pool content`, () => {

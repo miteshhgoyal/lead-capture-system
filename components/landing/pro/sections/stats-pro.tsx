@@ -1,64 +1,44 @@
 "use client";
 
-import { getArchetypeWidgetBundle } from "@/lib/page-builder/archetype-data";
-import { resolveVariant } from "@/lib/page-builder/variants";
 import type { SectionProps } from "../../sections/types";
 import { Container, Section } from "../../sections/ui";
 import { RollingDigits } from "../primitives/RollingDigits";
-import { DisciplineCurveCard } from "../widgets/DisciplineCurveCard";
+import { CARD, SECTION_Y, statText } from "./_shared";
 
 type StatsProps = SectionProps<"stats">;
 
-/** 1. Interactive progression curve paired with 1px hairline lattice facts. */
-export function StatsPro1({ content, ctx }: StatsProps) {
-  const bundle = getArchetypeWidgetBundle(ctx.archetype);
-  const curveVar = resolveVariant<{ window: "1H" | "4H" | "1D"; gridLines: boolean }>(
-    "widget_discipline-curve",
-    ctx.variantConfig
-  );
+const VALUE = "rt-h break-words text-2xl font-semibold tracking-tight text-ink sm:text-[2rem]";
 
+/** 1. 2x2 lattice on narrow screens, one row on wide ones. */
+export function StatsPro1({ content }: StatsProps) {
   return (
-    <Section id="stats" className="border-t border-hairline py-16 lg:py-24">
+    <Section id="stats" className={`border-t border-hairline py-12 lg:py-16`}>
       <Container>
-        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
-          <div className="lg:col-span-6">
-            <DisciplineCurveCard
-              milestones={bundle.disciplineCurve.milestones}
-              eyebrow={bundle.disciplineCurve.eyebrow}
-              ariaLabel={bundle.disciplineCurve.ariaLabel}
-              window={curveVar.window}
-              gridLines={curveVar.gridLines}
-            />
-          </div>
-          <div className="pro-lattice grid-cols-2 lg:col-span-6">
-            {content.items.map((item, i) => (
-              <div key={item.label} className="pro-lattice-cell p-6">
-                <span className="pro-mono text-[10px] font-bold text-mute">0{i + 1}</span>
-                <div className="rt-h mt-3 text-3xl font-extrabold tabular-nums tracking-tight text-ink sm:text-4xl">
-                  {item.text ?? `${item.end ?? ""}${item.suffix ?? ""}`}
-                </div>
-                <div className="mt-1.5 text-xs font-medium text-mute">{item.label}</div>
-              </div>
-            ))}
-          </div>
+        <div className="pro-lattice grid-cols-2 lg:grid-cols-4">
+          {content.items.map((item) => (
+            <div key={item.label} className="pro-lattice-cell p-6 sm:p-7">
+              <div className={VALUE}>{statText(item)}</div>
+              <div className="mt-2 text-sm text-mute">{item.label}</div>
+            </div>
+          ))}
         </div>
       </Container>
     </Section>
   );
 }
 
-/** 2. Restrained editorial fact strip with crisp vertical hairline dividers. */
+/** 2. Quiet fact strip. */
 export function StatsPro2({ content }: StatsProps) {
   return (
-    <Section id="stats" className="border-y border-hairline bg-card/70 py-10 sm:py-12">
+    <Section id="stats" className="border-y border-hairline bg-card/70 py-10">
       <Container>
-        <div className="grid grid-cols-2 gap-6 sm:grid-cols-4 sm:divide-x sm:divide-hairline">
+        <div className="grid grid-cols-2 gap-8 sm:grid-cols-4 sm:gap-6 sm:divide-x sm:divide-hairline">
           {content.items.map((item) => (
-            <div key={item.label} className="sm:pl-6 first:sm:pl-0">
-              <div className="rt-h text-3xl font-extrabold tabular-nums tracking-tight text-ink sm:text-4xl">
-                <RollingDigits value={item.text ?? `${item.end ?? ""}${item.suffix ?? ""}`} />
+            <div key={item.label} className="text-center sm:px-4">
+              <div className={VALUE}>
+                <RollingDigits value={statText(item)} />
               </div>
-              <div className="mt-1 text-xs font-medium text-mute">{item.label}</div>
+              <div className="mt-1 text-xs text-mute sm:text-sm">{item.label}</div>
             </div>
           ))}
         </div>
@@ -67,27 +47,37 @@ export function StatsPro2({ content }: StatsProps) {
   );
 }
 
-/** 3. Oversized Editorial Numeral Strip. */
-export function StatsPro3({ content, ctx }: StatsProps) {
-  const bundle = getArchetypeWidgetBundle(ctx.archetype);
-
+/** 3. Numerals sitting under an ink rule. */
+export function StatsPro3({ content }: StatsProps) {
   return (
-    <Section id="stats" className="rt-tint border-t border-hairline py-16 lg:py-20">
+    <Section id="stats" className={`rt-tint ${SECTION_Y}`}>
       <Container>
-        <div className="pro-mono mb-6 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-mute">
-          <span>{bundle.disciplineCurve.eyebrow}</span>
-          <span className="h-px flex-1 bg-hairline" aria-hidden="true" />
-        </div>
-        <div className="grid grid-cols-2 gap-y-8 border-t border-ink/20 pt-8 md:grid-cols-4 md:divide-x md:divide-hairline">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4">
           {content.items.map((item) => (
-            <div key={item.label} className="pr-4 md:px-6 first:md:pl-0">
-              <div className="rt-h text-4xl font-bold tabular-nums tracking-[-0.04em] text-ink sm:text-5xl lg:text-[54px] lg:leading-none">
-                {item.text ?? `${item.end ?? ""}${item.suffix ?? ""}`}
-              </div>
-              <div className="mt-2.5 max-w-[18ch] text-xs leading-relaxed text-mute sm:text-sm">{item.label}</div>
+            <div key={item.label} className="border-t border-ink/30 pt-5">
+              <div className={VALUE}>{statText(item)}</div>
+              <div className="mt-2 max-w-[22ch] text-sm leading-relaxed text-mute">{item.label}</div>
             </div>
           ))}
         </div>
+      </Container>
+    </Section>
+  );
+}
+
+/** 4. Label-first ledger inside one card. */
+export function StatsPro4({ content }: StatsProps) {
+  return (
+    <Section id="stats" className="border-t border-hairline py-12 lg:py-16">
+      <Container size="md">
+        <dl className={`${CARD} divide-y divide-hairline px-6 sm:px-8`}>
+          {content.items.map((item) => (
+            <div key={item.label} className="flex items-baseline justify-between gap-6 py-4">
+              <dt className="text-sm text-mute">{item.label}</dt>
+              <dd className="rt-h text-right text-lg font-semibold tabular-nums tracking-tight text-ink sm:text-xl">{statText(item)}</dd>
+            </div>
+          ))}
+        </dl>
       </Container>
     </Section>
   );

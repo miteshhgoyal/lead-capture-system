@@ -54,7 +54,7 @@ export function BlueprintHeadlineFrame({
         </div>
       ) : null}
 
-      <h1 className="rt-h pro-hero-display relative font-bold text-ink">
+      <h1 className="rt-h pro-hero-display relative font-semibold text-ink">
         {children ?? text}
       </h1>
     </div>

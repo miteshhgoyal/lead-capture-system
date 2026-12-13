@@ -131,7 +131,7 @@ export function ProximityWeightHeadline({
 
   if (!interactive) {
     return (
-      <h1 className={`rt-h pro-hero-display font-bold text-ink ${className}`.trim()}>
+      <h1 className={`rt-h pro-hero-display font-semibold text-ink ${className}`.trim()}>
         {text}
       </h1>
     );

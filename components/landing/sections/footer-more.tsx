@@ -35,10 +35,10 @@ function Links({ ctx, className }: { ctx: PageContext; className: string }) {
   );
 }
 
-/** Variant 4: a giant faint wordmark closes the page. */
+/** Variant 4: brand and links up top, disclaimer beneath. */
 export function Footer4({ content, ctx }: FooterProps) {
   return (
-    <footer className="relative overflow-hidden border-t border-hairline bg-bg-alt/80 pt-12 text-xs text-mute">
+    <footer className="relative overflow-hidden border-t border-hairline bg-bg-alt/80 py-12 text-xs text-mute">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-start">
           <div className="max-w-sm">
@@ -53,9 +53,6 @@ export function Footer4({ content, ctx }: FooterProps) {
         <div className="mt-6">
           <Copyright ctx={ctx} />
         </div>
-      </div>
-      <div aria-hidden className="rt-outline-text pointer-events-none mt-4 select-none overflow-hidden whitespace-nowrap text-center text-[18vw] font-extrabold uppercase leading-[0.8] opacity-40">
-        {ctx.brandName}
       </div>
     </footer>
   );
@@ -149,7 +146,7 @@ export function Footer8({ content, ctx }: FooterProps) {
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
         <div className="flex flex-col items-center justify-between gap-2 text-center sm:flex-row sm:text-left">
           <div>
-            <span className="font-bold text-ink">{ctx.brandName}</span> <span aria-hidden>·</span> {content.tagline}
+            <span className="font-semibold text-ink">{ctx.brandName}</span> <span aria-hidden>·</span> {content.tagline}
           </div>
           <Copyright ctx={ctx} />
         </div>

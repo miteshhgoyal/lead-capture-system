@@ -5,8 +5,8 @@ import { entriesForSection, findRegistryEntry } from "./pro-registry";
 import { mulberry32, pick, randomSeed } from "./prng";
 import { findStyleSpec } from "./styles";
 import {
-  SECTION_KEYS,
-  variantId,
+  ALL_SECTION_KEYS,
+  defaultVariantId,
   variantIds,
   type LayoutConfig,
   type PartnerPageConfig,
@@ -16,7 +16,7 @@ import {
 } from "./types";
 import { isValidIntroVideoUrl } from "./video";
 
-export const SectionKeySchema = z.enum(SECTION_KEYS);
+export const SectionKeySchema = z.enum(ALL_SECTION_KEYS);
 
 export const SectionShuffleInputSchema = z.object({
   section: SectionKeySchema,
@@ -93,6 +93,11 @@ const SECTION_LABELS: Record<SectionKey, string> = {
   testimonials: "Testimonials",
   offer: "Offer",
   faq: "FAQ",
+  topics: "Topic strip",
+  audience: "Who it is for",
+  outcomes: "Outcomes",
+  compare: "Before and after",
+  agenda: "Agenda",
   cta: "CTA",
   footer: "Footer",
 };
@@ -161,7 +166,7 @@ export function pickNextSectionVariant(
   section: SectionKey,
   options: { exclude?: readonly string[]; seed?: number } = {}
 ): NextVariantResult {
-  const current = state.layoutConfig[section];
+  const current = state.layoutConfig[section] ?? defaultVariantId(section);
   const available = getAvailableVariantsForSection(section, state);
   const recentHistory = (state.sectionHistory?.[section] ?? []).slice(-3);
   const extraExclude = options.exclude ?? [];
@@ -275,7 +280,7 @@ export function undoSectionVariant(state: PartnerLayoutState, section: SectionKe
 
 /** Restores `originalLayoutConfig[section]` (or `${section}_1` fallback). */
 export function resetSectionVariant(state: PartnerLayoutState, section: SectionKey): SectionApplyResult {
-  const target = state.originalLayoutConfig?.[section] ?? variantId(section, 1);
+  const target = state.originalLayoutConfig?.[section] ?? defaultVariantId(section);
   if (target === state.layoutConfig[section]) {
     return {
       ok: true,
@@ -317,7 +322,8 @@ export function applyStyleToLayout(
   const nextLayout: LayoutConfig = { ...state.layoutConfig };
   const locked = new Set(state.lockedSections ?? []);
 
-  for (const section of SECTION_KEYS) {
+  for (const section of ALL_SECTION_KEYS) {
+    if (!nextLayout[section]) continue;
     const proIds = entriesForSection(section).map((e) => e.id);
     const compatPro = compatibleVariantsForSection(section, style, nextLayout, nextTheme, proIds);
     const currentIsCompatible = compatPro.includes(nextLayout[section]);
@@ -332,7 +338,7 @@ export function applyStyleToLayout(
     } else {
       const legacyIds = variantIds(section);
       const compatLegacy = compatibleVariantsForSection(section, style, nextLayout, nextTheme, legacyIds);
-      nextLayout[section] = compatLegacy[0] ?? variantId(section, 1);
+      nextLayout[section] = compatLegacy[0] ?? defaultVariantId(section);
     }
   }
 

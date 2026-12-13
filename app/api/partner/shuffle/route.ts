@@ -10,7 +10,7 @@ export async function POST(req: Request): Promise<Response> {
   const session = await partnerOr401();
   if (session instanceof Response) return session;
 
-  const rl = await hit(`partner_shuffle_${String(session._id)}`, 20, 3600);
+  const rl = await hit(`partner_shuffle_${String(session._id)}`, 100, 3600);
   if (!rl.ok) return fail(429, "Too many shuffles. Try again later.");
 
   const body = (await req.json().catch(() => ({}))) as { archetype?: "webinar" | "dev-tool" | "consumer-app" | "portfolio" | "local-service" | "editorial-luxury" };

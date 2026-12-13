@@ -95,7 +95,7 @@ export function CurvedOutcomeMarquee({
           fill={outline ? "none" : "currentColor"}
           stroke={outline ? "currentColor" : "none"}
           strokeWidth={outline ? "1" : undefined}
-          className="text-[22px] font-bold tracking-[0.14em] text-mute"
+          className="text-[22px] font-semibold tracking-[0.14em] text-mute"
         >
           <textPath ref={textPathRef} href={`#${pathId}`} startOffset="0%">
             {text}

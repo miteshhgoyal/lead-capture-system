@@ -1,4 +1,4 @@
-import type { Archetype, MetaContent, SectionContentMap, SectionKey } from "./types";
+import type { Archetype, MetaContent, SectionContentMap, CoreSectionKey } from "./types";
 
 export interface ArchetypePoolEntry<T> {
   id: string;
@@ -9,7 +9,7 @@ export interface ArchetypePoolEntry<T> {
 type NonWebinarArchetype = Exclude<Archetype, "webinar">;
 
 export const ARCHETYPE_CONTENT_POOLS: {
-  [K in SectionKey]: readonly ArchetypePoolEntry<SectionContentMap[K]>[];
+  [K in CoreSectionKey]: readonly ArchetypePoolEntry<SectionContentMap[K]>[];
 } & {
   meta: readonly ArchetypePoolEntry<MetaContent>[];
 } = {

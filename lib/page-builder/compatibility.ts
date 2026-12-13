@@ -161,11 +161,11 @@ export function checkPageCompatibility(input: CompatibilityInput): Compatibility
 
   // 8. Pair clash rules (ASCII vs CursorGrid/Blueprint/Grid backdrop; Warp vs Orbit/ModuleDeck)
   const bd = themeConfig.backdrop;
-  const isGridLikeBackdrop = bd === "graph-paper" || bd === "blueprint" || bd === "grid";
+  const isGridLikeBackdrop = bd === "graph-paper" || bd === "blueprint" || bd === "grid" || bd === "fine-grid" || bd === "cross-grid";
   const heroIsAscii =
     layoutConfig.hero === "hero_pro7" &&
     themeConfig.variantConfig?.hero_pro7?.stageMode === "ascii-monogram";
-  if (isGridLikeBackdrop && (activeSet.has("mentor_pro3") || activeSet.has("visual_ascii-monogram") || heroIsAscii)) {
+  if (isGridLikeBackdrop && (activeSet.has("visual_ascii-monogram") || heroIsAscii)) {
     issues.push({
       code: "PAIR_CLASH",
       message: `ASCII monogram visual clashes with grid backdrop "${bd}".`,
@@ -246,8 +246,8 @@ export function checkPageCompatibility(input: CompatibilityInput): Compatibility
     for (let i = 0; i < sectionOrder.length - 1; i++) {
       const k1 = sectionOrder[i];
       const k2 = sectionOrder[i + 1];
-      const v1 = layoutConfig[k1];
-      const v2 = layoutConfig[k2];
+      const v1 = layoutConfig[k1] ?? "";
+      const v2 = layoutConfig[k2] ?? "";
       const m1 = getStructuralMeta(v1);
       const m2 = getStructuralMeta(v2);
 

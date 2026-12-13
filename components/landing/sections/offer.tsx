@@ -25,7 +25,7 @@ function Checklist({ items, columns = false }: { items: string[]; columns?: bool
 function PriceBlock({ content }: { content: OfferProps["content"] }) {
   return (
     <div className="min-w-0">
-      <div className="break-words text-4xl font-extrabold tracking-tight text-ink sm:text-5xl">{content.priceLabel}</div>
+      <div className="break-words text-4xl font-semibold tracking-tight text-ink sm:text-5xl">{content.priceLabel}</div>
       <div className="mt-1 text-xs font-medium text-mute">{content.priceNote}</div>
     </div>
   );

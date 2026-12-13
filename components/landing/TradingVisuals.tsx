@@ -95,7 +95,7 @@ export function AreaChartVisual() {
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pb-3">
         <div className="min-w-0">
           <span className="text-xs font-semibold text-mute">Institutional Breakout Model</span>
-          <div className="text-base font-bold text-ink sm:text-lg">Price Action Architecture</div>
+          <div className="text-base font-semibold text-ink sm:text-lg">Price Action Architecture</div>
         </div>
         <div className="flex shrink-0 items-center gap-1.5 rounded-full bg-up/10 px-2.5 py-1 text-xs font-semibold text-up">
           <span className="size-1.5 rounded-full bg-up animate-pulse" />
@@ -144,8 +144,8 @@ export function AreaChartVisual() {
         <div className="absolute left-[38%] top-[30%] -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md border border-hairline bg-bg px-2 py-0.5 text-[10px] font-semibold text-ink shadow-sm">
           Liquidity Sweep Entry
         </div>
-        <div className="absolute right-0 top-2 whitespace-nowrap rounded-md border border-up/30 bg-up/10 px-2 py-0.5 text-[10px] font-bold text-up shadow-sm sm:right-4">
-          Take Profit Target Hit
+        <div className="absolute right-0 top-2 whitespace-nowrap rounded-md border border-up/30 bg-up/10 px-2 py-0.5 text-[10px] font-semibold text-up shadow-sm sm:right-4">
+          Target level reached
         </div>
       </div>
     </div>
@@ -197,19 +197,19 @@ export function RiskRewardVisual() {
     <div className="rounded-2xl border border-hairline bg-card p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <span className="text-xs font-semibold text-mute">Disciplined Sizing</span>
-        <span className="text-xs font-bold text-up">1 : 3 R/R Guaranteed Model</span>
+        <span className="text-xs font-semibold text-up">Example 1 : 3 reward to risk</span>
       </div>
       <div className="mt-3 flex h-6 w-full overflow-hidden rounded-xl bg-bg-alt p-1">
-        <div className="flex w-1/4 items-center justify-center whitespace-nowrap rounded-lg bg-down/20 text-[10px] font-bold text-down">
+        <div className="flex w-1/4 items-center justify-center whitespace-nowrap rounded-lg bg-down/20 text-[10px] font-semibold text-down">
           1x Risk
         </div>
-        <div className="ml-1 flex w-3/4 items-center justify-center whitespace-nowrap rounded-lg bg-up/20 text-[10px] font-bold text-up">
-          3x Target Return
+        <div className="ml-1 flex w-3/4 items-center justify-center whitespace-nowrap rounded-lg bg-up/20 text-[10px] font-semibold text-up">
+          3x reward
         </div>
       </div>
       <div className="mt-2 flex flex-wrap justify-between gap-x-3 gap-y-1 text-[11px] text-mute">
         <span>Stop Loss: Max 1% Equity</span>
-        <span>Target: 3% - 5% Profit</span>
+        <span>Illustration only</span>
       </div>
     </div>
   );

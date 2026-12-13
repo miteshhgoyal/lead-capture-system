@@ -107,7 +107,7 @@ export function ModuleCardDeck({
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <span
-                    className="pro-mono rounded-md bg-accent/10 px-2 py-0.5 text-[10px] font-bold tracking-wider"
+                    className="pro-mono rounded-md bg-accent/10 px-2 py-0.5 text-[10px] font-semibold tracking-wider"
                     style={{ color: "var(--accent-text, var(--accent))" }}
                   >
                     {card.tag}
@@ -116,7 +116,7 @@ export function ModuleCardDeck({
                     0{slotIdx + 1}/0{items.length}
                   </span>
                 </div>
-                <h3 className="rt-h mt-3.5 text-lg font-bold leading-snug tracking-tight text-ink">{card.title}</h3>
+                <h3 className="rt-h mt-3.5 text-lg font-semibold leading-snug tracking-tight text-ink">{card.title}</h3>
                 <p className="mt-2 text-xs leading-relaxed text-mute sm:text-sm">{card.summary}</p>
               </div>
               <div className="flex items-center justify-between border-t border-hairline pt-3 text-[11px] text-mute">

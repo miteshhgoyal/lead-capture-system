@@ -67,4 +67,9 @@ export const SECTION_ANCHORS: Partial<Record<SectionKey, string>> = {
   testimonials: "reviews",
   offer: "offer",
   faq: "faq",
+  audience: "for-you",
+  outcomes: "outcomes",
+  compare: "compare",
+  agenda: "agenda",
+  topics: "topics",
 };

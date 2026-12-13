@@ -48,7 +48,7 @@ export function SessionFlowCanvas({
           <span className="pro-mono text-[10px] uppercase tracking-wider text-mute">{sectionBadge}</span>
         </div>
         <span
-          className="pro-mono inline-flex items-center gap-1.5 rounded-full border border-hairline bg-card px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+          className="pro-mono inline-flex items-center gap-1.5 rounded-full border border-hairline bg-card px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider"
           style={{ color: "var(--accent-text, var(--accent))" }}
         >
           <span className="size-1.5 rounded-full bg-up" aria-hidden="true" />
@@ -100,7 +100,7 @@ export function SessionFlowCanvas({
               >
                 <div className="flex items-center justify-between gap-2">
                   <span
-                    className="pro-mono text-[10px] font-bold uppercase tracking-widest"
+                    className="pro-mono text-[10px] font-semibold uppercase tracking-widest"
                     style={{ color: selected ? "var(--accent-text, var(--accent))" : "var(--mute)" }}
                   >
                     {node.step} · {node.tag}
@@ -111,7 +111,7 @@ export function SessionFlowCanvas({
                     <ArrowRight className="size-3 text-mute" aria-hidden="true" />
                   )}
                 </div>
-                <div className="rt-h mt-2.5 text-sm font-bold leading-snug text-ink">{node.title}</div>
+                <div className="rt-h mt-2.5 text-sm font-semibold leading-snug text-ink">{node.title}</div>
                 <div className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-mute">{node.detail}</div>
               </button>
             );
@@ -120,13 +120,13 @@ export function SessionFlowCanvas({
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-xl,0.75rem)] border border-hairline bg-card/95 px-4 py-3 backdrop-blur-xs">
           <div className="min-w-0 flex-1">
-            <span className="pro-mono text-[10px] font-bold uppercase tracking-widest text-mute">
+            <span className="pro-mono text-[10px] font-semibold uppercase tracking-widest text-mute">
               STEP {active.step} FOCUS
             </span>
             <p className="mt-0.5 text-xs font-medium text-ink sm:text-sm">{active.detail}</p>
           </div>
           <span
-            className="pro-mono shrink-0 rounded-md bg-accent/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider"
+            className="pro-mono shrink-0 rounded-md bg-accent/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider"
             style={{ color: "var(--accent-text, var(--accent))" }}
           >
             {active.tag}

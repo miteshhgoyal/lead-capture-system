@@ -44,7 +44,7 @@ export function FlashcardReviewDeck({
     >
       <div className="flex items-center justify-between gap-2">
         <span
-          className="pro-mono text-[10px] font-bold uppercase tracking-widest"
+          className="pro-mono text-[10px] font-semibold uppercase tracking-widest"
           style={{ color: "var(--accent-text, var(--accent))" }}
         >
           {flipped ? "PRINCIPLE" : "COMMON TRAP"} · {card.topic}
@@ -67,7 +67,7 @@ export function FlashcardReviewDeck({
         }`}
         style={reduced ? undefined : { transitionDuration: "220ms" }}
       >
-        <p className={`rt-h text-base font-bold leading-snug sm:text-lg ${flipped && invertedBg ? "text-bg" : "text-ink"}`}>
+        <p className={`rt-h text-base font-semibold leading-snug sm:text-lg ${flipped && invertedBg ? "text-bg" : "text-ink"}`}>
           {flipped ? card.principle : card.mistake}
         </p>
         <span

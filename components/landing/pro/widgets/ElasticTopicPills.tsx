@@ -59,7 +59,7 @@ export function ElasticTopicPills({
               role="tab"
               aria-selected={active}
               onClick={() => setIdx(i)}
-              className={`relative z-10 min-h-[44px] px-2 py-2 text-xs font-bold transition-colors ${radiusCls} ${
+              className={`relative z-10 min-h-[44px] px-2 py-2 text-xs font-semibold transition-colors ${radiusCls} ${
                 active
                   ? indicator === "underline"
                     ? "border-b-2 border-accent text-ink"

@@ -33,7 +33,7 @@ export function RollingDigits({
         if (!isDigit) {
           return (
             <span key={`sym-${place}`} aria-hidden="true">
-              {ch}
+              {ch === " " ? "\u00a0" : ch}
             </span>
           );
         }

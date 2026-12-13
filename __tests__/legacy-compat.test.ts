@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createElement, type ComponentType } from "react";
 import { renderToString } from "react-dom/server";
@@ -8,7 +8,7 @@ import { LandingPage } from "../components/landing/LandingPage";
 import { resolvePage, type PagePlan, type PartnerView } from "../components/landing/page-context";
 import { AnimationProvider } from "../components/landing/motion";
 import { DEFAULT_SETTINGS } from "../lib/defaults";
-import type { SectionKey } from "../lib/page-builder/types";
+import type { CoreSectionKey, SectionKey } from "../lib/page-builder/types";
 import * as navbar from "../components/landing/sections/navbar";
 import * as navbarMore from "../components/landing/sections/navbar-more";
 import * as hero from "../components/landing/sections/hero";
@@ -32,7 +32,7 @@ import * as ctaMore from "../components/landing/sections/cta-more";
 import * as footer from "../components/landing/sections/footer";
 import * as footerMore from "../components/landing/sections/footer-more";
 
-const MODULES: Record<SectionKey, Record<string, unknown>> = {
+const MODULES: Record<CoreSectionKey, Record<string, unknown>> = {
   navbar: { ...navbar, ...navbarMore },
   hero: { ...hero, ...heroMore },
   features: { ...features, ...featuresMore },
@@ -49,7 +49,8 @@ const MODULES: Record<SectionKey, Record<string, unknown>> = {
 function getSyncVariant(section: SectionKey, variantId: string) {
   const idx = variantId.split("_")[1] || "1";
   const exportName = `${section[0].toUpperCase()}${section.slice(1)}${idx}`;
-  return (MODULES[section][exportName] ?? MODULES[section][`${section[0].toUpperCase()}${section.slice(1)}1`]) as ComponentType<{
+  const set = MODULES[section as CoreSectionKey];
+  return (set[exportName] ?? set[`${section[0].toUpperCase()}${section.slice(1)}1`]) as ComponentType<{
     content: unknown;
     ctx: unknown;
   }>;
@@ -85,6 +86,10 @@ describe("legacy backward compatibility", () => {
           preview: true,
         })
       );
+      if (process.env.UPDATE_BASELINE) {
+        writeFileSync(join(__dirname, "fixtures", "legacy-baseline", file), JSON.stringify({ ...fixture, pageHtml }, null, 2));
+        continue;
+      }
       assert.equal(pageHtml, fixture.pageHtml, `${fixture.name}: root page HTML drifted`);
     }
   });
@@ -105,7 +110,7 @@ describe("legacy backward compatibility", () => {
 
       const sectionsHtml = resolved.order
         .map((sec) => {
-          const Cmp = getSyncVariant(sec, fixture.plan.layoutConfig[sec]);
+          const Cmp = getSyncVariant(sec, fixture.plan.layoutConfig[sec]!);
           return renderToString(
             createElement(
               AnimationProvider,
@@ -116,6 +121,10 @@ describe("legacy backward compatibility", () => {
         })
         .join("\n");
 
+      if (process.env.UPDATE_BASELINE) {
+        writeFileSync(join(__dirname, "fixtures", "legacy-baseline", file), JSON.stringify({ ...fixture, sectionsHtml }, null, 2));
+        return;
+      }
       assert.equal(sectionsHtml, fixture.sectionsHtml, `${fixture.name}: section HTML drifted`);
     });
   }

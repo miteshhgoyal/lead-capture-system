@@ -22,7 +22,7 @@ import type {
   NavbarContent,
   OfferContent,
   SectionContentMap,
-  SectionKey,
+  CoreSectionKey,
   StatsContent,
   StepsContent,
   TestimonialsContent,
@@ -33,7 +33,7 @@ export interface PoolEntry<T> {
   content: T;
 }
 
-export type ContentPools = { [K in SectionKey]: PoolEntry<SectionContentMap[K]>[] } & {
+export type ContentPools = { [K in CoreSectionKey]: PoolEntry<SectionContentMap[K]>[] } & {
   meta: PoolEntry<MetaContent>[];
 };
 

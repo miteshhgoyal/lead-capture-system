@@ -50,7 +50,7 @@ export function RotatingOutcomeWord({
 
   return (
     <h1
-      className={`rt-h pro-hero-display font-extrabold text-ink ${className}`.trim()}
+      className={`rt-h pro-hero-display font-semibold text-ink ${className}`.trim()}
       data-stagger={staggerFrom}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}

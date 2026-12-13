@@ -20,7 +20,7 @@ export function NavbarPro1({ content, ctx }: NavProps) {
         <div className="flex min-w-0 items-center gap-3">
           <BrandLogo ctx={ctx} className="h-8" />
         </div>
-        <nav aria-label="Sections" className="pro-mono hidden items-center gap-6 text-[11px] font-medium uppercase tracking-[0.11em] text-mute md:flex">
+        <nav aria-label="Sections" className="hidden items-center gap-6 text-[13px] font-medium text-mute md:flex">
           <NavLinks ctx={ctx} className="transition-colors hover:text-ink" />
         </nav>
         <div className="flex shrink-0 items-center gap-2">
@@ -72,7 +72,7 @@ export function NavbarPro2({ content, ctx }: NavProps) {
         <div className="flex min-w-0 items-center">
           <BrandLogo ctx={ctx} className="h-8" />
         </div>
-        <nav aria-label="Sections" className="pro-mono hidden items-center gap-5 text-[11px] font-semibold uppercase tracking-[0.1em] text-mute md:flex">
+        <nav aria-label="Sections" className="hidden items-center gap-5 text-[13px] font-medium text-mute md:flex">
           <NavLinks ctx={ctx} className="transition-colors hover:text-ink" />
         </nav>
         <div className="flex shrink-0 items-center gap-2">

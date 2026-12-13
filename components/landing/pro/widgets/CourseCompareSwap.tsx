@@ -64,7 +64,7 @@ export function CourseCompareSwap({
             >
               <div className="flex items-center justify-between gap-2">
                 <span
-                  className="pro-mono text-[10px] font-bold uppercase tracking-widest"
+                  className="pro-mono text-[10px] font-semibold uppercase tracking-widest"
                   style={{
                     color: card.positive
                       ? solidPos
@@ -75,9 +75,9 @@ export function CourseCompareSwap({
                 >
                   {card.badge}
                 </span>
-                <span className={`text-xs font-bold ${solidPos ? "text-bg" : "text-ink"}`}>{card.cost}</span>
+                <span className={`text-xs font-semibold ${solidPos ? "text-bg" : "text-ink"}`}>{card.cost}</span>
               </div>
-              <h3 className={`rt-h mt-1.5 text-lg font-bold ${solidPos ? "text-bg" : "text-ink"}`}>{card.title}</h3>
+              <h3 className={`rt-h mt-1.5 text-lg font-semibold ${solidPos ? "text-bg" : "text-ink"}`}>{card.title}</h3>
               <ul className="mt-3 space-y-1.5">
                 {card.points.map((pt) => (
                   <li

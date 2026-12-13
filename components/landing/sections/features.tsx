@@ -36,7 +36,7 @@ export function Features1({ content }: FeaturesProps) {
             >
               <div>
                 <IconTile item={item} index={i} />
-                <h3 className="rt-h mt-4 text-xl font-bold text-ink">{item.title}</h3>
+                <h3 className="rt-h mt-4 text-xl font-semibold text-ink">{item.title}</h3>
                 <p className="mt-2 text-sm text-mute">{item.body}</p>
               </div>
               {item.visual ? (
@@ -62,7 +62,7 @@ export function Features2({ content }: FeaturesProps) {
           {content.items.map((item, i) => (
             <Reveal key={item.title} index={i} className="rt-lift rounded-3xl border border-hairline bg-card p-6 shadow-sm">
               <IconTile item={item} index={i} className="size-11 rounded-xl" />
-              <h3 className="rt-h mt-4 text-base font-bold text-ink">{item.title}</h3>
+              <h3 className="rt-h mt-4 text-base font-semibold text-ink">{item.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-mute">{item.body}</p>
             </Reveal>
           ))}
@@ -86,9 +86,9 @@ export function Features3({ content }: FeaturesProps) {
           <ol className="divide-y divide-hairline lg:col-span-7">
             {content.items.map((item, i) => (
               <Reveal key={item.title} as="li" index={i} className="flex gap-4 py-6 first:pt-0 sm:gap-5">
-                <span className="w-8 shrink-0 text-2xl font-bold tabular-nums text-accent/40">{String(i + 1).padStart(2, "0")}</span>
+                <span className="w-8 shrink-0 text-2xl font-semibold tabular-nums text-accent/40">{String(i + 1).padStart(2, "0")}</span>
                 <div className="min-w-0">
-                  <h3 className="rt-h flex items-center gap-2 text-lg font-bold text-ink">
+                  <h3 className="rt-h flex items-center gap-2 text-lg font-semibold text-ink">
                     <Icon name={item.icon} className="size-5 shrink-0 text-accent" />
                     {item.title}
                   </h3>
@@ -114,7 +114,7 @@ export function Features4({ content }: FeaturesProps) {
             <Reveal key={item.title} className={`grid grid-cols-1 items-center gap-8 md:grid-cols-2 md:gap-12 ${i % 2 === 1 ? "md:[&>*:first-child]:order-2" : ""}`}>
               <div>
                 <IconTile item={item} index={i} className="size-11 rounded-xl" />
-                <h3 className="rt-h mt-4 text-2xl font-bold tracking-tight text-ink">{item.title}</h3>
+                <h3 className="rt-h mt-4 text-2xl font-semibold tracking-tight text-ink">{item.title}</h3>
                 <p className="mt-3 text-sm leading-relaxed text-mute sm:text-base">{item.body}</p>
               </div>
               <div className="min-w-0 rounded-3xl border border-hairline bg-card p-4 shadow-sm sm:p-5">

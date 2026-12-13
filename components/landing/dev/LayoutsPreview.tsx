@@ -16,7 +16,7 @@ import {
   type Backdrop,
   type ButtonStyle,
   type RadiusStyle,
-  type SectionKey,
+  type CoreSectionKey,
   type Surface,
   type TypeStyle,
 } from "@/lib/page-builder/types";
@@ -116,7 +116,7 @@ export function LayoutsPreview() {
       </div>
 
       <div className="mx-auto max-w-7xl space-y-14 px-4 py-10">
-        {SECTION_KEYS.map((section: SectionKey) => {
+        {SECTION_KEYS.map((section: CoreSectionKey) => {
           const allVariantIds = [...entriesForSection(section).map((e) => e.id), ...variantIds(section)];
           return (
             <section key={section} id={`preview-${section}`} className="scroll-mt-40">

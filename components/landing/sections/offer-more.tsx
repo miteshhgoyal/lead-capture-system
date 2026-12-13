@@ -20,7 +20,7 @@ function Tick({ className = "" }: { className?: string }) {
 function Price({ content, light = false, className = "" }: { content: OfferProps["content"]; light?: boolean; className?: string }) {
   return (
     <div className={`min-w-0 ${className}`.trim()}>
-      <div className={`break-words text-4xl font-extrabold tracking-tight sm:text-5xl ${light ? "" : "text-ink"}`}>{content.priceLabel}</div>
+      <div className={`break-words text-4xl font-semibold tracking-tight sm:text-5xl ${light ? "" : "text-ink"}`}>{content.priceLabel}</div>
       <div className={`mt-1 text-xs font-medium ${light ? "opacity-85" : "text-mute"}`}>{content.priceNote}</div>
     </div>
   );
@@ -121,7 +121,7 @@ export function Offer7({ content }: OfferProps) {
         <div className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {content.items.map((item, i) => (
             <Reveal key={item} index={i} spot className="rounded-2xl border border-hairline bg-card p-5 shadow-sm">
-              <span className="text-xs font-bold tabular-nums text-accent">{String(i + 1).padStart(2, "0")}</span>
+              <span className="text-xs font-semibold tabular-nums text-accent">{String(i + 1).padStart(2, "0")}</span>
               <p className="mt-2 text-sm font-medium leading-snug text-ink">{item}</p>
             </Reveal>
           ))}

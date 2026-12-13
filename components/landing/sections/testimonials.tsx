@@ -11,7 +11,7 @@ type Item = PageContext["testimonials"][number];
 
 function Avatar({ name }: { name: string }) {
   return (
-    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent/10 text-xs font-bold text-accent" aria-hidden>
+    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent/10 text-xs font-semibold text-accent" aria-hidden>
       {initials(name)}
     </span>
   );

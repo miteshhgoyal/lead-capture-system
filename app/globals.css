@@ -417,7 +417,7 @@ body {
   left: -8%;
   top: -12%;
   background: var(--accent);
-  opacity: 0.22;
+  opacity: 0.07;
   animation: f-drift1 18s ease-in-out infinite alternate;
 }
 .f-blob.b {
@@ -426,7 +426,7 @@ body {
   right: -6%;
   top: 6%;
   background: var(--accent-2);
-  opacity: 0.22;
+  opacity: 0.07;
   animation: f-drift2 22s ease-in-out infinite alternate;
 }
 .f-blob.c {
@@ -435,7 +435,7 @@ body {
   left: 38%;
   top: 42%;
   background: var(--accent);
-  opacity: 0.12;
+  opacity: 0.07;
   animation: f-drift1 26s ease-in-out infinite alternate-reverse;
 }
 
@@ -519,13 +519,16 @@ body {
   .row-st,
   .f-ped,
   .f-crown,
-  .f-blob,
   .f-track {
     animation: none !important;
     transform: none !important;
     filter: none !important;
     opacity: 1 !important;
     transition: none !important;
+  }
+  /* Keep the blur: without it the ambient blobs render as hard-edged solid circles. */
+  .f-blob {
+    animation: none !important;
   }
   .f-draw,
   .fg-draw {
@@ -657,8 +660,9 @@ noscript .fg-draw {
 
 /* ── Landing: themed primitives ─────────────────────────────────────────────── */
 
+/* display lives in a layer so `hidden` / `md:hidden` utilities can still hide a button. */
+@layer components { .rt-btn { display: inline-flex; } }
 .rt-btn {
-  display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
@@ -677,10 +681,11 @@ noscript .fg-draw {
 [data-btn="outline"] .rt-btn:hover { background-color: var(--accent); color: var(--accent-ink); filter: none; }
 [data-btn="pill"] .rt-btn { border-radius: 9999px; }
 
-[data-type="bold"] .rt-h { font-weight: 800; letter-spacing: -0.035em; }
-[data-type="light"] .rt-h { font-weight: 500; letter-spacing: -0.01em; }
-[data-type="tight"] .rt-h { font-weight: 700; letter-spacing: -0.045em; line-height: 1.05; }
-[data-type="airy"] .rt-h { font-weight: 600; letter-spacing: 0.005em; line-height: 1.2; }
+.rt-h { text-wrap: balance; }
+[data-type="bold"] .rt-h { font-weight: 600; letter-spacing: -0.03em; }
+[data-type="light"] .rt-h { font-weight: 500; letter-spacing: -0.015em; }
+[data-type="tight"] .rt-h { font-weight: 560; letter-spacing: -0.035em; line-height: 1.12; }
+[data-type="airy"] .rt-h { font-weight: 500; letter-spacing: -0.005em; line-height: 1.2; }
 
 /* ── Landing FX: backgrounds, animated borders, interactive surfaces ────────────
  * Dependency-free effects in the spirit of React Bits (Aurora, Beams, Squares, DotGrid, Retro Grid,
@@ -764,7 +769,7 @@ noscript .fg-draw {
 @keyframes rt-shiny { from { background-position: 120% 0; } to { background-position: -120% 0; } }
 
 /* Small helpers used by the new layouts */
-.rt-outline-text { color: transparent; -webkit-text-stroke: 1.5px color-mix(in oklab, var(--accent) 55%, transparent); }
+.rt-outline-text { color: color-mix(in oklab, var(--accent) 55%, transparent); }
 .rt-dash { stroke-dasharray: 6 8; animation: rt-dash 1.2s linear infinite; }
 @keyframes rt-dash { to { stroke-dashoffset: -28; } }
 .rt-scrollbar-none { scrollbar-width: none; }
@@ -1127,7 +1132,8 @@ noscript .fg-draw {
 .pro-hero-display {
   font-size: var(--pro-display-size, clamp(2.1rem, 3.6vw, 3.375rem));
   letter-spacing: var(--pro-display-track, -0.025em);
-  line-height: 1.02;
+  line-height: 1.1;
+  text-wrap: balance;
 }
 .pro-measure {
   max-width: var(--pro-body-measure, 54ch);
@@ -1156,6 +1162,49 @@ noscript .fg-draw {
 [data-pro-theme="true"] .bg-accent\/10.text-accent {
   color: var(--accent-text, var(--accent));
 }
+/* ── Page patterns: quiet, token-driven, fixed behind every section ────────── */
+.pbg { position: absolute; inset: 0; --l: color-mix(in oklab, var(--ink) 7%, transparent); --a: color-mix(in oklab, var(--accent) 13%, transparent); }
+.pbg-fine-grid, .pbg-cross-grid, .pbg-pinstripes, .pbg-diagonal-lines, .pbg-isometric, .pbg-plus-field, .pbg-checker {
+  -webkit-mask-image: radial-gradient(120% 90% at 50% 0%, #000 25%, rgba(0,0,0,0.25) 100%); mask-image: radial-gradient(120% 90% at 50% 0%, #000 25%, rgba(0,0,0,0.25) 100%); }
+.pbg-fine-grid { background-image: linear-gradient(var(--l) 1px, transparent 1px), linear-gradient(90deg, var(--l) 1px, transparent 1px); background-size: 32px 32px; opacity: .7; }
+.pbg-cross-grid { background-image: linear-gradient(var(--l) 1px, transparent 1px), linear-gradient(90deg, var(--l) 1px, transparent 1px); background-size: 72px 11px, 11px 72px; background-position: -5px 0, 0 -5px; }
+.pbg-pinstripes { background-image: repeating-linear-gradient(90deg, var(--l) 0 1px, transparent 1px 22px); opacity: .65; }
+.pbg-diagonal-lines { background-image: repeating-linear-gradient(135deg, var(--l) 0 1px, transparent 1px 16px); opacity: .7; }
+.pbg-isometric { background-image: repeating-linear-gradient(30deg, var(--l) 0 1px, transparent 1px 34px), repeating-linear-gradient(-30deg, var(--l) 0 1px, transparent 1px 34px); opacity: .6; }
+.pbg-plus-field { background-color: var(--l);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cpath d='M22 18v8M18 22h8' stroke='black' stroke-width='1.2'/%3E%3C/svg%3E"); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cpath d='M22 18v8M18 22h8' stroke='black' stroke-width='1.2'/%3E%3C/svg%3E"); opacity: 1; }
+.pbg-checker { background-image: conic-gradient(color-mix(in oklab, var(--ink) 3%, transparent) 25%, transparent 0 50%, color-mix(in oklab, var(--ink) 3%, transparent) 0 75%, transparent 0); background-size: 64px 64px; }
+.pbg-columns { max-width: 80rem; margin: 0 auto; background-image: repeating-linear-gradient(90deg, var(--l) 0 1px, transparent 1px calc((100% - 1px) / 6)); }
+.pbg-rings { background-image: repeating-radial-gradient(circle at 50% -10%, transparent 0 79px, var(--l) 79px 80px);
+  -webkit-mask-image: linear-gradient(to bottom, #000, transparent 75%); mask-image: linear-gradient(to bottom, #000, transparent 75%); }
+.pbg-halftone { background-image: radial-gradient(color-mix(in oklab, var(--accent) 26%, transparent) 1.4px, transparent 1.6px); background-size: 16px 16px;
+  -webkit-mask-image: radial-gradient(60% 50% at 100% 0%, #000, transparent 75%); mask-image: radial-gradient(60% 50% at 100% 0%, #000, transparent 75%); }
+.pbg-spotlight { background-image: radial-gradient(70% 55% at 50% -5%, var(--a), transparent 70%); }
+.pbg-horizon { background-image: linear-gradient(to bottom, var(--a), transparent 38%, transparent 70%, color-mix(in oklab, var(--accent-2, var(--accent)) 9%, transparent)); opacity: .8; }
+.pbg-corner-glow { background-image: radial-gradient(45% 45% at 0% 0%, var(--a), transparent 70%), radial-gradient(45% 45% at 100% 100%, color-mix(in oklab, var(--accent-2, var(--accent)) 12%, transparent), transparent 70%); }
+.pbg-waves { background-color: var(--l);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='40'%3E%3Cpath d='M0 20q30-14 60 0t60 0' fill='none' stroke='black' stroke-width='1'/%3E%3C/svg%3E"); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='40'%3E%3Cpath d='M0 20q30-14 60 0t60 0' fill='none' stroke='black' stroke-width='1'/%3E%3C/svg%3E"); }
+.pbg-arches { background-image: radial-gradient(circle at 50% 100%, transparent 58px, var(--l) 58px 59px, transparent 59px); background-size: 120px 60px; opacity: .8;
+  -webkit-mask-image: linear-gradient(to bottom, #000, transparent 70%); mask-image: linear-gradient(to bottom, #000, transparent 70%); }
+
+/* Any pairing must sit comfortably in any layout: match x-heights, never fake a bold,
+ * and let a long word wrap instead of pushing a column wider. */
+.pro-font-active [data-pro-theme="true"] { font-size-adjust: 0.52; font-synthesis-weight: none; }
+.pro-font-active [data-pro-theme="true"] :is(h1, h2, h3, p, li, blockquote) { overflow-wrap: break-word; }
+.pro-font-active [data-pro-theme="true"][data-type] .rt-h {
+  font-weight: var(--pro-h-weight, 600);
+  letter-spacing: var(--pro-h-track, -0.022em);
+  /* Tight utility leading collides once a tall serif is scaled to the shared x-height. */
+  line-height: 1.16;
+}
+
+/* Band rhythm for Pro pages: tints alternate by position, so any mix of layouts reads as one flow. */
+[data-pro-theme="true"] main > [data-tone="base"] > section { background-color: transparent; background-image: none; }
+[data-pro-theme="true"] main > [data-tone="alt"] > section {
+  background-color: color-mix(in oklab, var(--bg-alt) 62%, transparent);
+  background-image: none;
+}
+
 .pro-font-active [data-pro-theme="true"] {
   font-family: var(--pro-font-body, var(--font-sans));
 }
@@ -1463,3 +1512,39 @@ noscript .fg-draw {
     display: none;
   }
 }
+
+/* Topic strip (topics_pro2): one slow loop, paused on hover, still with reduced motion. */
+.pro-strip-track { animation: pro-strip 40s linear infinite; }
+.pro-strip:hover .pro-strip-track { animation-play-state: paused; }
+@keyframes pro-strip { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .pro-strip-track { animation: none; width: auto; justify-content: center; }
+  .pro-strip-track > ul { flex-wrap: wrap; justify-content: center; row-gap: 0.75rem; }
+  .pro-strip-track > ul[aria-hidden] { display: none; }
+}
+
+/* ── GSAP motion layer (components/landing/motion/gsap-director.ts) ─────────── */
+/* The first screen waits for GSAP, and shows itself anyway if the script never arrives. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-gsap="pending"] main > :first-child { opacity: 0; animation: gsap-failsafe 0s linear 1.6s forwards; }
+}
+@keyframes gsap-failsafe { to { opacity: 1; } }
+[data-gsap-busy] { transition: none !important; }
+.gsap-progress { position: fixed; inset: 0 0 auto 0; z-index: 60; height: 2px; background: var(--accent); transform: scaleX(0); transform-origin: 0 50%; pointer-events: none; }
+[data-gsap="on"] [data-gsap-rail]::after { content: ""; position: absolute; pointer-events: none; background: var(--accent); left: -1px; top: 0; bottom: 0; width: 2px; transform: scaleY(var(--gsap-line, 0)); transform-origin: 50% 0; }
+[data-gsap="on"] [data-gsap-rail="mid"]::after { display: none; }
+@media (min-width: 768px) {
+  [data-gsap="on"] [data-gsap-rail="x"]::after { left: 0; right: 0; top: -1px; bottom: auto; width: auto; height: 2px; transform: scaleX(var(--gsap-line, 0)); transform-origin: 0 50%; }
+  [data-gsap="on"] [data-gsap-rail="mid"]::after { display: block; left: calc(50% - 1px); }
+}
+
+/* Expressive navbars (components/landing/pro/sections/navbar-creative.tsx) */
+@media (min-width: 640px) {
+  .nav-bubble { rotate: var(--tilt, 0deg); transition: rotate 0.3s ease, scale 0.3s ease, background-color 0.3s ease, color 0.3s ease; }
+  .nav-bubble:hover, .nav-bubble:focus-visible { rotate: 0deg; scale: 1.06; background: var(--accent); color: var(--accent-ink); }
+}
+.nav-flow { animation: nav-flow 18s linear infinite; }
+@keyframes nav-flow { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .nav-flow { animation: none; } }
+/* Entrance animations (tilts, side slides) must never widen a phone page. */
+[data-anim] > main { overflow-x: clip; }

@@ -18,7 +18,20 @@ export const SECTION_KEYS = [
   "cta",
   "footer",
 ] as const;
-export type SectionKey = (typeof SECTION_KEYS)[number];
+/** The original sections. Every saved page carries all of them. */
+export type CoreSectionKey = (typeof SECTION_KEYS)[number];
+
+/** Sections added later (Pro pages only). Pages saved before them simply don't have these. */
+export const EXTRA_SECTION_KEYS = ["topics", "audience", "outcomes", "compare", "agenda"] as const;
+export type ExtraSectionKey = (typeof EXTRA_SECTION_KEYS)[number];
+
+export const ALL_SECTION_KEYS = [...SECTION_KEYS, ...EXTRA_SECTION_KEYS] as const;
+export type SectionKey = CoreSectionKey | ExtraSectionKey;
+
+/** The id a section falls back to when nothing valid is stored. Extra sections have Pro layouts only. */
+export function defaultVariantId(section: SectionKey): string {
+  return (EXTRA_SECTION_KEYS as readonly string[]).includes(section) ? `${section}_pro1` : `${section}_1`;
+}
 
 /** Sections that are shuffled. navbar is always first, hero second, cta then footer last. */
 export const MIDDLE_SECTION_KEYS = [
@@ -48,6 +61,11 @@ export const VARIANT_COUNTS: Record<SectionKey, number> = {
   faq: 9,
   cta: 9,
   footer: 9,
+  topics: 0,
+  audience: 0,
+  outcomes: 0,
+  compare: 0,
+  agenda: 0,
 };
 
 export function variantId(section: SectionKey, n: number): string {
@@ -94,7 +112,7 @@ export type TypeStyle = "classic" | "bold" | "light" | "tight" | "airy";
 
 /** The fixed atmosphere behind every section. Absent on pages saved before backdrops existed (= "blobs"). */
 export const LEGACY_BACKDROPS = ["blobs", "aurora", "grid", "dots", "beams", "mesh", "noise"] as const;
-export const PRO_BACKDROPS = ["graph-paper", "ruled-paper", "blueprint", "topographic", "dot-matrix"] as const;
+export const PRO_BACKDROPS = ["graph-paper", "ruled-paper", "blueprint", "topographic", "dot-matrix", "fine-grid", "cross-grid", "diagonal-lines", "pinstripes", "columns", "rings", "halftone", "spotlight", "horizon", "corner-glow", "waves", "isometric", "checker", "plus-field", "arches"] as const;
 export const BACKDROPS = [...LEGACY_BACKDROPS, ...PRO_BACKDROPS] as const;
 export type Backdrop = (typeof BACKDROPS)[number];
 
@@ -170,6 +188,7 @@ export type NicheTag = "trading" | "coding" | "exams" | "design" | "creator" | "
 export type MoodTag = "editorial" | "playful" | "technical" | "cinematic" | "minimal" | "warm" | "bold";
 
 export type FontPairingId =
+  | RuntimeFontPairingId
   | "inter-tight"
   | "fraunces-jakarta"
   | "space-mono"
@@ -177,6 +196,9 @@ export type FontPairingId =
   | "serif-dm"
   | "bricolage-inter"
   | "jakarta-jetbrains";
+
+/** Pairings loaded at view time from Google Fonts / Fontshare (see lib/page-builder/fonts.ts). */
+export type RuntimeFontPairingId = import("./fonts").RuntimeFontPairingId;
 
 export type ProMotionPresetId =
   | "editorial-calm"
@@ -324,7 +346,50 @@ export interface MetaContent {
   description: string;
 }
 
+export interface TopicsContent {
+  title: string;
+  items: string[];
+}
+
+export interface AudienceContent {
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  fitLabel: string;
+  notFitLabel: string;
+  fit: string[];
+  notFit: string[];
+}
+
+export interface OutcomesContent {
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  items: { icon: IconKey; title: string; body: string }[];
+}
+
+export interface CompareContent {
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  beforeLabel: string;
+  afterLabel: string;
+  rows: { topic: string; before: string; after: string }[];
+}
+
+export interface AgendaContent {
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  items: { label: string; title: string; body: string }[];
+}
+
 export interface SectionContentMap {
+  topics: TopicsContent;
+  audience: AudienceContent;
+  outcomes: OutcomesContent;
+  compare: CompareContent;
+  agenda: AgendaContent;
   navbar: NavbarContent;
   hero: HeroContent;
   features: FeaturesContent;
@@ -342,10 +407,12 @@ export interface SectionContentMap {
 export type StoredContent<T> = T & { id: string };
 
 export type ContentConfig = {
-  [K in SectionKey]: StoredContent<SectionContentMap[K]>;
+  [K in CoreSectionKey]: StoredContent<SectionContentMap[K]>;
+} & {
+  [K in ExtraSectionKey]?: StoredContent<SectionContentMap[K]>;
 } & { meta: StoredContent<MetaContent> };
 
-export type LayoutConfig = Record<SectionKey, string>;
+export type LayoutConfig = Record<CoreSectionKey, string> & Partial<Record<ExtraSectionKey, string>>;
 
 /** Everything the generator persists on a partner. */
 export interface PartnerPageConfig {

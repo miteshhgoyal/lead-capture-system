@@ -69,7 +69,7 @@ export function BeforeAfterFrameworkReveal({
       className={`rounded-[var(--radius-2xl,1rem)] border border-hairline-strong bg-card p-4 shadow-[var(--shadow)] sm:p-5 ${className}`.trim()}
     >
       <div className="mb-3 flex items-center justify-between gap-2 text-xs">
-        <span className="pro-mono font-bold uppercase tracking-wider text-mute">{headerLabel}</span>
+        <span className="pro-mono font-semibold uppercase tracking-wider text-mute">{headerLabel}</span>
         <span
           className="pro-mono font-semibold tabular-nums"
           style={{ color: "var(--accent-text, var(--accent))" }}
@@ -91,8 +91,8 @@ export function BeforeAfterFrameworkReveal({
           className="absolute inset-0 flex flex-col justify-center px-8 py-6 text-right items-end"
           style={{ backgroundColor: "var(--accent)", color: "var(--accent-ink)" }}
         >
-          <span className="pro-mono text-[10px] font-bold uppercase tracking-[0.14em] opacity-80">{afterLabel}</span>
-          <h4 className="rt-h mt-1 text-2xl font-bold tracking-tight">{afterTitle}</h4>
+          <span className="pro-mono text-[10px] font-semibold uppercase tracking-[0.14em] opacity-80">{afterLabel}</span>
+          <h4 className="rt-h mt-1 text-2xl font-semibold tracking-tight">{afterTitle}</h4>
           <ul className="mt-4 w-[58%] space-y-2.5 text-sm">
             {afterPoints.map((p) => (
               <li key={p} className="border-b border-current/20 pb-1.5 font-medium">
@@ -106,8 +106,8 @@ export function BeforeAfterFrameworkReveal({
           className="absolute inset-0 flex flex-col justify-center bg-bg-alt px-8 py-6 text-ink"
           style={{ clipPath: `inset(0 ${100 - split}% 0 0)` }}
         >
-          <span className="pro-mono text-[10px] font-bold uppercase tracking-[0.14em] text-mute">{beforeLabel}</span>
-          <h4 className="rt-h mt-1 text-2xl font-bold tracking-tight text-ink">{beforeTitle}</h4>
+          <span className="pro-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-mute">{beforeLabel}</span>
+          <h4 className="rt-h mt-1 text-2xl font-semibold tracking-tight text-ink">{beforeTitle}</h4>
           <ul className="mt-4 w-[58%] space-y-2.5 text-sm text-mute">
             {beforePoints.map((p) => (
               <li key={p} className="border-b border-hairline pb-1.5">
@@ -123,7 +123,7 @@ export function BeforeAfterFrameworkReveal({
           style={{ left: `${split}%` }}
         >
           {handleStyle === "pill" ? (
-            <span className="absolute left-1/2 top-1/2 flex size-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-hairline-strong bg-card text-sm font-bold text-ink shadow-md">
+            <span className="absolute left-1/2 top-1/2 flex size-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-hairline-strong bg-card text-sm font-semibold text-ink shadow-md">
               ↔
             </span>
           ) : null}
@@ -133,8 +133,8 @@ export function BeforeAfterFrameworkReveal({
       {/* Mobile clean stacked fallback */}
       <div className="grid grid-cols-1 gap-3 sm:hidden">
         <div className="rounded-xl border border-hairline bg-bg-alt p-4">
-          <div className="pro-mono text-[10px] font-bold uppercase tracking-wider text-mute">{beforeLabel}</div>
-          <h4 className="rt-h mt-1 text-base font-bold text-ink">{beforeTitle}</h4>
+          <div className="pro-mono text-[10px] font-semibold uppercase tracking-wider text-mute">{beforeLabel}</div>
+          <h4 className="rt-h mt-1 text-base font-semibold text-ink">{beforeTitle}</h4>
           <ul className="mt-3 space-y-2 text-xs text-mute">
             {beforePoints.map((p) => (
               <li key={p} className="flex items-start gap-2">
@@ -147,12 +147,12 @@ export function BeforeAfterFrameworkReveal({
 
         <div className="rounded-xl border border-accent/40 bg-accent/8 p-4">
           <div
-            className="pro-mono text-[10px] font-bold uppercase tracking-wider"
+            className="pro-mono text-[10px] font-semibold uppercase tracking-wider"
             style={{ color: "var(--accent-text, var(--accent))" }}
           >
             {afterLabel}
           </div>
-          <h4 className="rt-h mt-1 text-base font-bold text-ink">{afterTitle}</h4>
+          <h4 className="rt-h mt-1 text-base font-semibold text-ink">{afterTitle}</h4>
           <ul className="mt-3 space-y-2 text-xs text-ink">
             {afterPoints.map((p) => (
               <li key={p} className="flex items-start gap-2">

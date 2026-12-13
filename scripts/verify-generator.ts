@@ -117,7 +117,7 @@ for (const arch of ARCHETYPES) {
 
     const seenUnique = new Set<string>();
     for (const sk of page.sectionOrder) {
-      const meta = getStructuralMeta(page.layoutConfig[sk]);
+      const meta = getStructuralMeta(page.layoutConfig[sk] ?? "");
       if (meta.unique && meta.unique !== "marquee" && meta.unique !== "chart-mix") {
         assert.equal(seenUnique.has(meta.unique), false, `${arch} seed=${seed} duplicated unique widget ${meta.unique}`);
         seenUnique.add(meta.unique);

@@ -66,10 +66,10 @@ export function OrbitCardRing({
       <div className="grid grid-cols-1 gap-3 sm:hidden">
         {list.map((item) => (
           <div key={item.id} className="rounded-[var(--radius-2xl,1rem)] border border-hairline bg-card p-4 shadow-sm">
-            <span className="pro-mono text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--accent-text, var(--accent))" }}>
+            <span className="pro-mono text-[10px] font-semibold uppercase tracking-wider" style={{ color: "var(--accent-text, var(--accent))" }}>
               {item.label}
             </span>
-            <h3 className="rt-h mt-1 text-base font-bold text-ink">{item.title}</h3>
+            <h3 className="rt-h mt-1 text-base font-semibold text-ink">{item.title}</h3>
             <p className="mt-1 text-xs text-mute">{item.detail}</p>
           </div>
         ))}
@@ -105,10 +105,10 @@ export function OrbitCardRing({
                 }}
                 className="absolute left-1/2 top-10 w-[230px] rounded-[var(--radius-2xl,1rem)] border border-hairline-strong bg-card p-5 shadow-lg"
               >
-                <span className="pro-mono text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--accent-text, var(--accent))" }}>
+                <span className="pro-mono text-[10px] font-semibold uppercase tracking-wider" style={{ color: "var(--accent-text, var(--accent))" }}>
                   {item.label}
                 </span>
-                <h3 className="rt-h mt-2 text-base font-bold text-ink">{item.title}</h3>
+                <h3 className="rt-h mt-2 text-base font-semibold text-ink">{item.title}</h3>
                 <p className="mt-1.5 text-xs leading-relaxed text-mute">{item.detail}</p>
               </div>
             );

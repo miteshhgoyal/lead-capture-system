@@ -2,165 +2,114 @@
 
 import { ArrowRight, Check } from "lucide-react";
 import { getArchetypeWidgetBundle } from "@/lib/page-builder/archetype-data";
-import { resolveVariant } from "@/lib/page-builder/variants";
 import type { SectionProps } from "../../sections/types";
 import { Container, CtaButton, Section } from "../../sections/ui";
-import { DeliverablesStack } from "../proof/DeliverablesStack";
-import { WorkshopTicketPass } from "../visuals/WorkshopTicketPass";
-import { BeforeAfterFrameworkReveal } from "../widgets/BeforeAfterFrameworkReveal";
-import { CourseCompareSwap } from "../widgets/CourseCompareSwap";
-import { ProBandHeader } from "./_shared";
+import { ACCENT_TEXT, CARD, ProBandHeader, SECTION_Y } from "./_shared";
 
 type OfferProps = SectionProps<"offer">;
 
-/** 1. CourseCompareSwap paired with static DeliverablesStack. */
-export function OfferPro1({ content, ctx }: OfferProps) {
-  const bundle = getArchetypeWidgetBundle(ctx.archetype);
-  const compareVar = resolveVariant<{
-    layout: "stacked" | "side-by-side";
-    highlightStyle: "accent-border" | "solid-contrast";
-  }>("widget_course-compare", ctx.variantConfig);
-  const stackVar = resolveVariant<{ peek: "compact" | "spread"; gap: "tight" | "airy" }>(
-    "proof_deliverables-stack",
-    ctx.variantConfig
-  );
-
+export function Price({ content, className = "" }: { content: OfferProps["content"]; className?: string }) {
   return (
-    <Section id="offer" className="rt-tint border-t border-hairline py-16 lg:py-24">
-      <Container>
-        <ProBandHeader eyebrow={content.eyebrow} title={content.title} subtitle={content.subtitle} />
-        <div className="mt-12 grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
-          <div className="lg:col-span-6">
-            <CourseCompareSwap
-              freeLabel={bundle.courseCompare.leftTitle}
-              paidLabel={bundle.courseCompare.rightTitle}
-              leftBadge={bundle.courseCompare.leftBadge}
-              leftCost={content.priceLabel || bundle.courseCompare.leftCost}
-              leftPoints={content.items.slice(0, 3)}
-              rightBadge={bundle.courseCompare.rightBadge}
-              rightCost={bundle.courseCompare.rightCost}
-              rightPoints={bundle.courseCompare.rightPoints}
-              layout={compareVar.layout}
-              highlightStyle={compareVar.highlightStyle}
-            />
-          </div>
-          <div className="space-y-6 lg:col-span-6">
-            <DeliverablesStack
-              items={bundle.deliverables.items}
-              badgeText={bundle.deliverables.badge}
-              peek={stackVar.peek}
-              gap={stackVar.gap}
-            />
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius-2xl,1rem)] border border-hairline-strong bg-card p-5">
-              <div>
-                <div className="rt-h text-2xl font-extrabold tracking-tight text-ink">{content.priceLabel}</div>
-                <div className="text-xs text-mute">{content.priceNote}</div>
-              </div>
-              <CtaButton className="min-h-[48px] px-6 py-3 text-sm">
-                {content.ctaLabel} <ArrowRight className="size-4" aria-hidden="true" />
-              </CtaButton>
-            </div>
-          </div>
-        </div>
-      </Container>
-    </Section>
+    <div className={className}>
+      <div className="rt-h break-words text-3xl font-semibold tracking-tight text-ink sm:text-4xl">{content.priceLabel}</div>
+      <p className="mt-1.5 text-sm text-mute">{content.priceNote}</p>
+    </div>
   );
 }
 
-/** 2. Editorial perforated pass + full checklist. */
-export function OfferPro2({ content, ctx }: OfferProps) {
-  const bundle = getArchetypeWidgetBundle(ctx.archetype);
-  const ticketVar = resolveVariant<{ notch: "perforated" | "ruled"; specDensity: "3-col" | "minimal" }>(
-    "visual_ticket-pass",
-    ctx.variantConfig
-  );
-
+export function Claim({ label, className = "" }: { label: string; className?: string }) {
   return (
-    <Section id="offer" className="border-t border-hairline py-16 lg:py-24">
+    <CtaButton className={`min-h-[48px] px-6 text-sm ${className}`.trim()}>
+      {label} <ArrowRight className="size-4" aria-hidden="true" />
+    </CtaButton>
+  );
+}
+
+export function Tick() {
+  return <Check className="mt-0.5 size-4 shrink-0 text-accent" strokeWidth={2.5} aria-hidden="true" />;
+}
+
+export function Rows({ items, className = "" }: { items: string[]; className?: string }) {
+  return (
+    <ul className={`divide-y divide-hairline ${className}`.trim()}>
+      {items.map((item) => (
+        <li key={item} className="flex gap-3 py-3.5 text-sm text-ink">
+          <Tick />
+          {item}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** 1. Checklist beside a price card. */
+export function OfferPro1({ content }: OfferProps) {
+  return (
+    <Section id="offer" className={`rt-tint ${SECTION_Y}`}>
       <Container size="lg">
-        <ProBandHeader eyebrow={content.eyebrow} title={content.title} subtitle={content.subtitle} />
-        <div className="mt-12 grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
-          <div className="rounded-[var(--radius-2xl,1rem)] border border-hairline-strong bg-card p-6 sm:p-8 lg:col-span-7">
-            <div className="flex items-baseline justify-between gap-4 border-b border-hairline pb-4">
-              <div className="rt-h text-3xl font-extrabold tracking-tight text-ink">{content.priceLabel}</div>
-              <div className="pro-mono text-[11px] font-medium uppercase tracking-wider text-mute">{content.priceNote}</div>
-            </div>
-            <ul className="mt-6 space-y-3">
-              {content.items.map((item) => (
-                <li key={item} className="flex items-start gap-3 text-sm text-ink">
-                  <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent">
-                    <Check className="size-3.5" strokeWidth={3} aria-hidden="true" />
-                  </span>
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-            <CtaButton className="mt-8 min-h-[48px] w-full px-6 py-3 text-base">
-              {content.ctaLabel} <ArrowRight className="size-4" aria-hidden="true" />
-            </CtaButton>
-          </div>
-          <div className="lg:col-span-5">
-            <WorkshopTicketPass
-              brandName={ctx.brandName}
-              mentorName={ctx.mentorName}
-              highlights={content.items.slice(0, 3)}
-              ctaLabel={content.priceLabel}
-              headerLabel={bundle.ticketHeader}
-              subtitlePrefix={bundle.ticketSubtitlePrefix}
-              specs={bundle.ticketSpecs}
-              notch={ticketVar.notch}
-              specDensity={ticketVar.specDensity}
-            />
-          </div>
-        </div>
-      </Container>
-    </Section>
-  );
-}
-
-/** 3. Before/After interactive curtain slider + DeliverablesStack + CTA. */
-export function OfferPro3({ content, ctx }: OfferProps) {
-  const bundle = getArchetypeWidgetBundle(ctx.archetype);
-  const baVar = resolveVariant<{ initialSplit: number; handleStyle: "pill" | "line" }>(
-    "widget_before-after",
-    ctx.variantConfig
-  );
-  const stackVar = resolveVariant<{ peek: "compact" | "spread"; gap: "tight" | "airy" }>(
-    "proof_deliverables-stack",
-    ctx.variantConfig
-  );
-
-  return (
-    <Section id="offer" className="rt-tint border-t border-hairline py-16 lg:py-24">
-      <Container>
         <ProBandHeader eyebrow={content.eyebrow} title={content.title} subtitle={content.subtitle} />
         <div className="mt-10 grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
-          <div className="lg:col-span-7">
-            <BeforeAfterFrameworkReveal
-              headerLabel={bundle.beforeAfter.header}
-              beforeLabel={bundle.beforeAfter.beforeLabel}
-              afterLabel={bundle.beforeAfter.afterLabel}
-              beforeTitle={bundle.beforeAfter.beforeTitle}
-              beforePoints={bundle.beforeAfter.beforePoints}
-              afterTitle={bundle.beforeAfter.afterTitle}
-              afterPoints={content.items.slice(0, 3)}
-              initialSplit={baVar.initialSplit}
-              handleStyle={baVar.handleStyle}
-            />
+          <Rows items={content.items} className="border-y border-hairline lg:col-span-7" />
+          <div className={`${CARD} space-y-6 p-7 lg:col-span-5`}>
+            <Price content={content} />
+            <Claim label={content.ctaLabel} className="w-full" />
           </div>
-          <div className="space-y-5 lg:col-span-5">
-            <DeliverablesStack
-              items={bundle.deliverables.items}
-              badgeText={bundle.deliverables.badge}
-              peek={stackVar.peek}
-              gap={stackVar.gap}
-            />
-            <div className="rounded-[var(--radius-2xl,1rem)] border border-hairline-strong bg-card p-5">
-              <div className="rt-h text-xl font-extrabold text-ink">{content.priceLabel}</div>
-              <p className="mt-1 text-xs text-mute">{content.priceNote}</p>
-              <CtaButton className="mt-4 min-h-[48px] w-full px-6 py-3 text-sm">
-                {content.ctaLabel} <ArrowRight className="size-4" aria-hidden="true" />
-              </CtaButton>
+        </div>
+      </Container>
+    </Section>
+  );
+}
+
+/** 2. Single centred pass. */
+export function OfferPro2({ content }: OfferProps) {
+  return (
+    <Section id="offer" className={SECTION_Y}>
+      <Container size="md">
+        <ProBandHeader align="center" eyebrow={content.eyebrow} title={content.title} subtitle={content.subtitle} />
+        <div className={`${CARD} mx-auto mt-10 max-w-lg overflow-hidden`}>
+          <Price content={content} className="border-b border-dashed border-hairline-strong p-7 text-center" />
+          <div className="p-7 pt-3">
+            <Rows items={content.items} />
+            <Claim label={content.ctaLabel} className="mt-5 w-full" />
+          </div>
+        </div>
+      </Container>
+    </Section>
+  );
+}
+
+/** 3. Learning alone compared with joining the session. */
+export function OfferPro3({ content, ctx }: OfferProps) {
+  const bundle = getArchetypeWidgetBundle(ctx.archetype);
+  return (
+    <Section id="offer" className={`rt-tint ${SECTION_Y}`}>
+      <Container size="lg">
+        <ProBandHeader align="center" eyebrow={content.eyebrow} title={content.title} subtitle={content.subtitle} />
+        <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="rounded-[var(--radius-2xl,1rem)] border border-dashed border-hairline-strong p-7">
+            <h3 className="rt-h text-base font-semibold text-mute">{bundle.courseCompare.rightTitle}</h3>
+            <ul className="mt-5 space-y-3">
+              {bundle.courseCompare.rightPoints.map((point) => (
+                <li key={point} className="flex gap-3 text-sm text-mute">
+                  <span className="mt-2.5 h-px w-3.5 shrink-0 bg-mute" aria-hidden="true" />
+                  {point}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className={`${CARD} flex flex-col gap-6 p-7`}>
+            <h3 className="rt-h text-base font-semibold text-ink">{bundle.courseCompare.leftTitle}</h3>
+            <ul className="space-y-3">
+              {content.items.map((item) => (
+                <li key={item} className="flex gap-3 text-sm text-ink">
+                  <Tick />
+                  {item}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-auto flex flex-wrap items-center justify-between gap-4 border-t border-hairline pt-5">
+              <Price content={content} />
+              <Claim label={content.ctaLabel} />
             </div>
           </div>
         </div>
@@ -169,53 +118,54 @@ export function OfferPro3({ content, ctx }: OfferProps) {
   );
 }
 
-/** 4. Perforated Summary Lattice + Ruled Included Checklist. */
+/** 4. Two-part lattice: price and action, then what is included. */
 export function OfferPro4({ content, ctx }: OfferProps) {
-  const bundle = getArchetypeWidgetBundle(ctx.archetype);
-
   return (
-    <Section id="offer" className="border-t border-hairline py-16 lg:py-24">
+    <Section id="offer" className={SECTION_Y}>
       <Container size="lg">
         <ProBandHeader eyebrow={content.eyebrow} title={content.title} subtitle={content.subtitle} />
-
-        <div className="pro-lattice mt-12 grid-cols-1 lg:grid-cols-12">
-          <div className="pro-lattice-cell flex flex-col justify-between p-6 sm:p-8 lg:col-span-5">
-            <div>
-              <span
-                className="pro-mono text-[10px] font-bold uppercase tracking-[0.14em]"
-                style={{ color: "var(--accent-text, var(--accent))" }}
-              >
-                {bundle.ticketHeader}
-              </span>
-              <div className="rt-h mt-4 text-4xl font-extrabold tracking-tight text-ink sm:text-5xl">
-                {content.priceLabel}
-              </div>
-              <p className="mt-2 text-xs leading-relaxed text-mute sm:text-sm">{content.priceNote}</p>
-            </div>
-
-            <div className="mt-8 border-t border-dashed border-hairline-strong pt-6">
-              <div className="pro-mono mb-3 text-[10px] uppercase tracking-wider text-mute">
-                {bundle.ticketSubtitlePrefix} {ctx.mentorName.toUpperCase()}
-              </div>
-              <CtaButton className="min-h-[48px] w-full px-6 py-3 text-sm sm:text-base">
-                {content.ctaLabel} <ArrowRight className="size-4" aria-hidden="true" />
-              </CtaButton>
+        <div className="pro-lattice mt-10 grid-cols-1 lg:grid-cols-12">
+          <div className="pro-lattice-cell flex flex-col justify-between gap-10 p-7 sm:p-8 lg:col-span-5">
+            <Price content={content} />
+            <div className="space-y-4">
+              <p className="text-xs text-mute">Hosted live by {ctx.mentorName}</p>
+              <Claim label={content.ctaLabel} className="w-full" />
             </div>
           </div>
+          <ol className="pro-lattice-cell divide-y divide-hairline px-7 py-3 sm:px-8 lg:col-span-7">
+            {content.items.map((item, i) => (
+              <li key={item} className="flex items-baseline gap-4 py-4 text-sm text-ink">
+                <span className="w-5 shrink-0 text-xs font-medium tabular-nums" style={ACCENT_TEXT}>
+                  0{i + 1}
+                </span>
+                {item}
+              </li>
+            ))}
+          </ol>
+        </div>
+      </Container>
+    </Section>
+  );
+}
 
-          <div className="pro-lattice-cell p-6 sm:p-8 lg:col-span-7">
-            <span className="pro-mono text-[10px] font-bold uppercase tracking-[0.14em] text-mute">
-              {bundle.deliverables.badge}
-            </span>
-            <ul className="mt-4 divide-y divide-hairline border-t border-hairline">
-              {content.items.map((item, idx) => (
-                <li key={item} className="flex items-center gap-4 py-3.5 text-sm text-ink">
-                  <span className="pro-mono text-xs font-bold text-mute">0{idx + 1}</span>
-                  <span className="flex-1 font-medium">{item}</span>
-                  <Check className="size-4 shrink-0 text-accent" aria-hidden="true" />
-                </li>
-              ))}
-            </ul>
+/** 5. Horizontal summary: list in two columns over a price bar. */
+export function OfferPro5({ content }: OfferProps) {
+  return (
+    <Section id="offer" className={`rt-tint ${SECTION_Y}`}>
+      <Container size="lg">
+        <ProBandHeader align="left" eyebrow={content.eyebrow} title={content.title} subtitle={content.subtitle} />
+        <div className={`${CARD} mt-10 overflow-hidden`}>
+          <ul className="grid grid-cols-1 gap-x-10 gap-y-5 p-7 sm:grid-cols-2 sm:p-9">
+            {content.items.map((item) => (
+              <li key={item} className="flex gap-3 text-sm text-ink">
+                <Tick />
+                {item}
+              </li>
+            ))}
+          </ul>
+          <div className="flex flex-col gap-5 border-t border-hairline bg-bg-alt/60 p-7 sm:flex-row sm:items-center sm:justify-between sm:px-9">
+            <Price content={content} />
+            <Claim label={content.ctaLabel} />
           </div>
         </div>
       </Container>

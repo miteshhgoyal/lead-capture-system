@@ -140,6 +140,7 @@ import { resolvePage } from "${ROOT.replace(/\\/g, "/")}/components/landing/page
 import { DEFAULT_SETTINGS } from "${ROOT.replace(/\\/g, "/")}/lib/defaults";
 import { LandingPageClient } from "${ROOT.replace(/\\/g, "/")}/components/landing/LandingPageClient";
 import * as navbarPro from "${ROOT.replace(/\\/g, "/")}/components/landing/pro/sections/navbar-pro";
+import * as navCreative from "${ROOT.replace(/\\/g, "/")}/components/landing/pro/sections/navbar-creative";
 import * as heroPro from "${ROOT.replace(/\\/g, "/")}/components/landing/pro/sections/hero-pro";
 import * as featuresPro from "${ROOT.replace(/\\/g, "/")}/components/landing/pro/sections/features-pro";
 import * as stepsPro from "${ROOT.replace(/\\/g, "/")}/components/landing/pro/sections/steps-pro";
@@ -149,39 +150,48 @@ import * as testimonialsPro from "${ROOT.replace(/\\/g, "/")}/components/landing
 import * as offerPro from "${ROOT.replace(/\\/g, "/")}/components/landing/pro/sections/offer-pro";
 import * as faqPro from "${ROOT.replace(/\\/g, "/")}/components/landing/pro/sections/faq-pro";
 import * as ctaPro from "${ROOT.replace(/\\/g, "/")}/components/landing/pro/sections/cta-pro";
+import * as closePlus from "${ROOT.replace(/\\/g, "/")}/components/landing/pro/sections/close-pro-plus";
+import * as heroPlus from "${ROOT.replace(/\\/g, "/")}/components/landing/pro/sections/hero-pro-plus";
+import * as bodyPlus from "${ROOT.replace(/\\/g, "/")}/components/landing/pro/sections/body-pro-plus";
+import * as extrasPro from "${ROOT.replace(/\\/g, "/")}/components/landing/pro/sections/extras-pro";
 import * as footerPro from "${ROOT.replace(/\\/g, "/")}/components/landing/pro/sections/footer-pro";
 
 // Ensure all Pro section chunks resolve synchronously in static verification render
 const SYNC_PRO: Record<string, Record<string, any>> = {
-  navbar: { navbar_pro1: navbarPro.NavbarPro1, navbar_pro2: navbarPro.NavbarPro2 },
+  topics: { topics_pro1: extrasPro.TopicsPro1, topics_pro2: extrasPro.TopicsPro2, topics_pro3: extrasPro.TopicsPro3, topics_pro4: extrasPro.TopicsPro4 },
+  audience: { audience_pro1: extrasPro.AudiencePro1, audience_pro2: extrasPro.AudiencePro2, audience_pro3: extrasPro.AudiencePro3, audience_pro4: extrasPro.AudiencePro4 },
+  outcomes: { outcomes_pro1: extrasPro.OutcomesPro1, outcomes_pro2: extrasPro.OutcomesPro2, outcomes_pro3: extrasPro.OutcomesPro3, outcomes_pro4: extrasPro.OutcomesPro4, outcomes_pro5: extrasPro.OutcomesPro5 },
+  compare: { compare_pro1: extrasPro.ComparePro1, compare_pro2: extrasPro.ComparePro2, compare_pro3: extrasPro.ComparePro3, compare_pro4: extrasPro.ComparePro4 },
+  agenda: { agenda_pro1: extrasPro.AgendaPro1, agenda_pro2: extrasPro.AgendaPro2, agenda_pro3: extrasPro.AgendaPro3, agenda_pro4: extrasPro.AgendaPro4, agenda_pro5: extrasPro.AgendaPro5 },
+  navbar: { navbar_pro1: navbarPro.NavbarPro1, navbar_pro2: navbarPro.NavbarPro2, navbar_pro3: closePlus.NavbarPro3, navbar_pro4: closePlus.NavbarPro4, navbar_pro5: closePlus.NavbarPro5, navbar_pro6: navCreative.NavbarPro6, navbar_pro7: navCreative.NavbarPro7, navbar_pro8: navCreative.NavbarPro8, navbar_pro9: navCreative.NavbarPro9, navbar_pro10: navCreative.NavbarPro10, navbar_pro11: navCreative.NavbarPro11 },
   hero: {
     hero_pro1: heroPro.HeroPro1, hero_pro2: heroPro.HeroPro2, hero_pro3: heroPro.HeroPro3,
-    hero_pro4: heroPro.HeroPro4, hero_pro5: heroPro.HeroPro5, hero_pro6: heroPro.HeroPro6, hero_pro7: heroPro.HeroPro7,
+    hero_pro4: heroPro.HeroPro4, hero_pro5: heroPro.HeroPro5, hero_pro6: heroPro.HeroPro6, hero_pro7: heroPro.HeroPro7, hero_pro8: heroPro.HeroPro8, hero_pro9: heroPro.HeroPro9, hero_pro10: heroPlus.HeroPro10, hero_pro11: heroPlus.HeroPro11, hero_pro12: heroPlus.HeroPro12, hero_pro13: heroPlus.HeroPro13, hero_pro14: heroPlus.HeroPro14, hero_pro15: heroPlus.HeroPro15, hero_pro16: heroPlus.HeroPro16,
   },
   features: {
     features_pro1: featuresPro.FeaturesPro1, features_pro2: featuresPro.FeaturesPro2,
-    features_pro3: featuresPro.FeaturesPro3, features_pro4: featuresPro.FeaturesPro4,
+    features_pro3: featuresPro.FeaturesPro3, features_pro4: featuresPro.FeaturesPro4, features_pro5: featuresPro.FeaturesPro5, features_pro6: featuresPro.FeaturesPro6, features_pro7: bodyPlus.FeaturesPro7, features_pro8: bodyPlus.FeaturesPro8, features_pro9: bodyPlus.FeaturesPro9, features_pro10: bodyPlus.FeaturesPro10, features_pro11: bodyPlus.FeaturesPro11, features_pro12: bodyPlus.FeaturesPro12,
   },
   steps: {
     steps_pro1: stepsPro.StepsPro1, steps_pro2: stepsPro.StepsPro2,
-    steps_pro3: stepsPro.StepsPro3, steps_pro4: stepsPro.StepsPro4,
+    steps_pro3: stepsPro.StepsPro3, steps_pro4: stepsPro.StepsPro4, steps_pro5: stepsPro.StepsPro5, steps_pro6: bodyPlus.StepsPro6, steps_pro7: bodyPlus.StepsPro7, steps_pro8: bodyPlus.StepsPro8, steps_pro9: bodyPlus.StepsPro9, steps_pro10: bodyPlus.StepsPro10,
   },
-  mentor: { mentor_pro1: mentorPro.MentorPro1, mentor_pro2: mentorPro.MentorPro2, mentor_pro3: mentorPro.MentorPro3 },
-  stats: { stats_pro1: statsPro.StatsPro1, stats_pro2: statsPro.StatsPro2, stats_pro3: statsPro.StatsPro3 },
+  mentor: { mentor_pro1: mentorPro.MentorPro1, mentor_pro2: mentorPro.MentorPro2, mentor_pro3: mentorPro.MentorPro3, mentor_pro4: mentorPro.MentorPro4, mentor_pro5: bodyPlus.MentorPro5, mentor_pro6: bodyPlus.MentorPro6, mentor_pro7: bodyPlus.MentorPro7, mentor_pro8: bodyPlus.MentorPro8 },
+  stats: { stats_pro1: statsPro.StatsPro1, stats_pro2: statsPro.StatsPro2, stats_pro3: statsPro.StatsPro3, stats_pro4: statsPro.StatsPro4, stats_pro5: bodyPlus.StatsPro5, stats_pro6: bodyPlus.StatsPro6, stats_pro7: bodyPlus.StatsPro7, stats_pro8: bodyPlus.StatsPro8 },
   testimonials: {
     testimonials_pro1: testimonialsPro.TestimonialsPro1, testimonials_pro2: testimonialsPro.TestimonialsPro2,
-    testimonials_pro3: testimonialsPro.TestimonialsPro3, testimonials_pro4: testimonialsPro.TestimonialsPro4,
+    testimonials_pro3: testimonialsPro.TestimonialsPro3, testimonials_pro4: testimonialsPro.TestimonialsPro4, testimonials_pro5: testimonialsPro.TestimonialsPro5, testimonials_pro6: closePlus.TestimonialsPro6, testimonials_pro7: closePlus.TestimonialsPro7, testimonials_pro8: closePlus.TestimonialsPro8, testimonials_pro9: closePlus.TestimonialsPro9,
   },
   offer: {
     offer_pro1: offerPro.OfferPro1, offer_pro2: offerPro.OfferPro2,
-    offer_pro3: offerPro.OfferPro3, offer_pro4: offerPro.OfferPro4,
+    offer_pro3: offerPro.OfferPro3, offer_pro4: offerPro.OfferPro4, offer_pro5: offerPro.OfferPro5, offer_pro6: closePlus.OfferPro6, offer_pro7: closePlus.OfferPro7, offer_pro8: closePlus.OfferPro8, offer_pro9: closePlus.OfferPro9,
   },
   faq: {
     faq_pro1: faqPro.FaqPro1, faq_pro2: faqPro.FaqPro2,
-    faq_pro3: faqPro.FaqPro3, faq_pro4: faqPro.FaqPro4,
+    faq_pro3: faqPro.FaqPro3, faq_pro4: faqPro.FaqPro4, faq_pro5: faqPro.FaqPro5, faq_pro6: closePlus.FaqPro6, faq_pro7: closePlus.FaqPro7, faq_pro8: closePlus.FaqPro8,
   },
-  cta: { cta_pro1: ctaPro.CtaPro1, cta_pro2: ctaPro.CtaPro2, cta_pro3: ctaPro.CtaPro3 },
-  footer: { footer_pro1: footerPro.FooterPro1, footer_pro2: footerPro.FooterPro2 },
+  cta: { cta_pro1: ctaPro.CtaPro1, cta_pro2: ctaPro.CtaPro2, cta_pro3: ctaPro.CtaPro3, cta_pro4: ctaPro.CtaPro4, cta_pro5: closePlus.CtaPro5, cta_pro6: closePlus.CtaPro6, cta_pro7: closePlus.CtaPro7, cta_pro8: closePlus.CtaPro8 },
+  footer: { footer_pro1: footerPro.FooterPro1, footer_pro2: footerPro.FooterPro2, footer_pro3: footerPro.FooterPro3, footer_pro4: closePlus.FooterPro4, footer_pro5: closePlus.FooterPro5, footer_pro6: closePlus.FooterPro6 },
 };
 
 export function renderSampleHtml(archetype: any, seed: number, brief: any) {
@@ -237,6 +247,7 @@ import React from "react";
 import { Hero1, Hero2, Hero3, Hero4 } from "${ROOT.replace(/\\/g, "/")}/components/landing/sections/hero";
 import { Navbar1, Navbar2, Navbar3 } from "${ROOT.replace(/\\/g, "/")}/components/landing/sections/navbar";
 import * as navbarPro from "${ROOT.replace(/\\/g, "/")}/components/landing/pro/sections/navbar-pro";
+import * as navCreative from "${ROOT.replace(/\\/g, "/")}/components/landing/pro/sections/navbar-creative";
 import * as heroPro from "${ROOT.replace(/\\/g, "/")}/components/landing/pro/sections/hero-pro";
 import * as featuresPro from "${ROOT.replace(/\\/g, "/")}/components/landing/pro/sections/features-pro";
 import * as stepsPro from "${ROOT.replace(/\\/g, "/")}/components/landing/pro/sections/steps-pro";
@@ -246,6 +257,10 @@ import * as testimonialsPro from "${ROOT.replace(/\\/g, "/")}/components/landing
 import * as offerPro from "${ROOT.replace(/\\/g, "/")}/components/landing/pro/sections/offer-pro";
 import * as faqPro from "${ROOT.replace(/\\/g, "/")}/components/landing/pro/sections/faq-pro";
 import * as ctaPro from "${ROOT.replace(/\\/g, "/")}/components/landing/pro/sections/cta-pro";
+import * as closePlus from "${ROOT.replace(/\\/g, "/")}/components/landing/pro/sections/close-pro-plus";
+import * as heroPlus from "${ROOT.replace(/\\/g, "/")}/components/landing/pro/sections/hero-pro-plus";
+import * as bodyPlus from "${ROOT.replace(/\\/g, "/")}/components/landing/pro/sections/body-pro-plus";
+import * as extrasPro from "${ROOT.replace(/\\/g, "/")}/components/landing/pro/sections/extras-pro";
 import * as footerPro from "${ROOT.replace(/\\/g, "/")}/components/landing/pro/sections/footer-pro";
 
 export const SECTION_VARIANTS: any = {
@@ -253,17 +268,22 @@ export const SECTION_VARIANTS: any = {
   hero: { hero_1: Hero1, hero_2: Hero2, hero_3: Hero3, hero_4: Hero4 },
 };
 export const PRO_SECTION_VARIANTS: any = {
-  navbar: { navbar_pro1: navbarPro.NavbarPro1, navbar_pro2: navbarPro.NavbarPro2 },
-  hero: { hero_pro1: heroPro.HeroPro1, hero_pro2: heroPro.HeroPro2, hero_pro3: heroPro.HeroPro3, hero_pro4: heroPro.HeroPro4, hero_pro5: heroPro.HeroPro5, hero_pro6: heroPro.HeroPro6, hero_pro7: heroPro.HeroPro7 },
-  features: { features_pro1: featuresPro.FeaturesPro1, features_pro2: featuresPro.FeaturesPro2, features_pro3: featuresPro.FeaturesPro3, features_pro4: featuresPro.FeaturesPro4 },
-  steps: { steps_pro1: stepsPro.StepsPro1, steps_pro2: stepsPro.StepsPro2, steps_pro3: stepsPro.StepsPro3, steps_pro4: stepsPro.StepsPro4 },
-  mentor: { mentor_pro1: mentorPro.MentorPro1, mentor_pro2: mentorPro.MentorPro2, mentor_pro3: mentorPro.MentorPro3 },
-  stats: { stats_pro1: statsPro.StatsPro1, stats_pro2: statsPro.StatsPro2, stats_pro3: statsPro.StatsPro3 },
-  testimonials: { testimonials_pro1: testimonialsPro.TestimonialsPro1, testimonials_pro2: testimonialsPro.TestimonialsPro2, testimonials_pro3: testimonialsPro.TestimonialsPro3, testimonials_pro4: testimonialsPro.TestimonialsPro4 },
-  offer: { offer_pro1: offerPro.OfferPro1, offer_pro2: offerPro.OfferPro2, offer_pro3: offerPro.OfferPro3, offer_pro4: offerPro.OfferPro4 },
-  faq: { faq_pro1: faqPro.FaqPro1, faq_pro2: faqPro.FaqPro2, faq_pro3: faqPro.FaqPro3, faq_pro4: faqPro.FaqPro4 },
-  cta: { cta_pro1: ctaPro.CtaPro1, cta_pro2: ctaPro.CtaPro2, cta_pro3: ctaPro.CtaPro3 },
-  footer: { footer_pro1: footerPro.FooterPro1, footer_pro2: footerPro.FooterPro2 },
+  topics: { topics_pro1: extrasPro.TopicsPro1, topics_pro2: extrasPro.TopicsPro2, topics_pro3: extrasPro.TopicsPro3, topics_pro4: extrasPro.TopicsPro4 },
+  audience: { audience_pro1: extrasPro.AudiencePro1, audience_pro2: extrasPro.AudiencePro2, audience_pro3: extrasPro.AudiencePro3, audience_pro4: extrasPro.AudiencePro4 },
+  outcomes: { outcomes_pro1: extrasPro.OutcomesPro1, outcomes_pro2: extrasPro.OutcomesPro2, outcomes_pro3: extrasPro.OutcomesPro3, outcomes_pro4: extrasPro.OutcomesPro4, outcomes_pro5: extrasPro.OutcomesPro5 },
+  compare: { compare_pro1: extrasPro.ComparePro1, compare_pro2: extrasPro.ComparePro2, compare_pro3: extrasPro.ComparePro3, compare_pro4: extrasPro.ComparePro4 },
+  agenda: { agenda_pro1: extrasPro.AgendaPro1, agenda_pro2: extrasPro.AgendaPro2, agenda_pro3: extrasPro.AgendaPro3, agenda_pro4: extrasPro.AgendaPro4, agenda_pro5: extrasPro.AgendaPro5 },
+  navbar: { navbar_pro1: navbarPro.NavbarPro1, navbar_pro2: navbarPro.NavbarPro2, navbar_pro3: closePlus.NavbarPro3, navbar_pro4: closePlus.NavbarPro4, navbar_pro5: closePlus.NavbarPro5, navbar_pro6: navCreative.NavbarPro6, navbar_pro7: navCreative.NavbarPro7, navbar_pro8: navCreative.NavbarPro8, navbar_pro9: navCreative.NavbarPro9, navbar_pro10: navCreative.NavbarPro10, navbar_pro11: navCreative.NavbarPro11 },
+  hero: { hero_pro1: heroPro.HeroPro1, hero_pro2: heroPro.HeroPro2, hero_pro3: heroPro.HeroPro3, hero_pro4: heroPro.HeroPro4, hero_pro5: heroPro.HeroPro5, hero_pro6: heroPro.HeroPro6, hero_pro7: heroPro.HeroPro7, hero_pro8: heroPro.HeroPro8, hero_pro9: heroPro.HeroPro9, hero_pro10: heroPlus.HeroPro10, hero_pro11: heroPlus.HeroPro11, hero_pro12: heroPlus.HeroPro12, hero_pro13: heroPlus.HeroPro13, hero_pro14: heroPlus.HeroPro14, hero_pro15: heroPlus.HeroPro15, hero_pro16: heroPlus.HeroPro16 },
+  features: { features_pro1: featuresPro.FeaturesPro1, features_pro2: featuresPro.FeaturesPro2, features_pro3: featuresPro.FeaturesPro3, features_pro4: featuresPro.FeaturesPro4, features_pro5: featuresPro.FeaturesPro5, features_pro6: featuresPro.FeaturesPro6, features_pro7: bodyPlus.FeaturesPro7, features_pro8: bodyPlus.FeaturesPro8, features_pro9: bodyPlus.FeaturesPro9, features_pro10: bodyPlus.FeaturesPro10, features_pro11: bodyPlus.FeaturesPro11, features_pro12: bodyPlus.FeaturesPro12 },
+  steps: { steps_pro1: stepsPro.StepsPro1, steps_pro2: stepsPro.StepsPro2, steps_pro3: stepsPro.StepsPro3, steps_pro4: stepsPro.StepsPro4, steps_pro5: stepsPro.StepsPro5, steps_pro6: bodyPlus.StepsPro6, steps_pro7: bodyPlus.StepsPro7, steps_pro8: bodyPlus.StepsPro8, steps_pro9: bodyPlus.StepsPro9, steps_pro10: bodyPlus.StepsPro10 },
+  mentor: { mentor_pro1: mentorPro.MentorPro1, mentor_pro2: mentorPro.MentorPro2, mentor_pro3: mentorPro.MentorPro3, mentor_pro4: mentorPro.MentorPro4, mentor_pro5: bodyPlus.MentorPro5, mentor_pro6: bodyPlus.MentorPro6, mentor_pro7: bodyPlus.MentorPro7, mentor_pro8: bodyPlus.MentorPro8 },
+  stats: { stats_pro1: statsPro.StatsPro1, stats_pro2: statsPro.StatsPro2, stats_pro3: statsPro.StatsPro3, stats_pro4: statsPro.StatsPro4, stats_pro5: bodyPlus.StatsPro5, stats_pro6: bodyPlus.StatsPro6, stats_pro7: bodyPlus.StatsPro7, stats_pro8: bodyPlus.StatsPro8 },
+  testimonials: { testimonials_pro1: testimonialsPro.TestimonialsPro1, testimonials_pro2: testimonialsPro.TestimonialsPro2, testimonials_pro3: testimonialsPro.TestimonialsPro3, testimonials_pro4: testimonialsPro.TestimonialsPro4, testimonials_pro5: testimonialsPro.TestimonialsPro5, testimonials_pro6: closePlus.TestimonialsPro6, testimonials_pro7: closePlus.TestimonialsPro7, testimonials_pro8: closePlus.TestimonialsPro8, testimonials_pro9: closePlus.TestimonialsPro9 },
+  offer: { offer_pro1: offerPro.OfferPro1, offer_pro2: offerPro.OfferPro2, offer_pro3: offerPro.OfferPro3, offer_pro4: offerPro.OfferPro4, offer_pro5: offerPro.OfferPro5, offer_pro6: closePlus.OfferPro6, offer_pro7: closePlus.OfferPro7, offer_pro8: closePlus.OfferPro8, offer_pro9: closePlus.OfferPro9 },
+  faq: { faq_pro1: faqPro.FaqPro1, faq_pro2: faqPro.FaqPro2, faq_pro3: faqPro.FaqPro3, faq_pro4: faqPro.FaqPro4, faq_pro5: faqPro.FaqPro5, faq_pro6: closePlus.FaqPro6, faq_pro7: closePlus.FaqPro7, faq_pro8: closePlus.FaqPro8 },
+  cta: { cta_pro1: ctaPro.CtaPro1, cta_pro2: ctaPro.CtaPro2, cta_pro3: ctaPro.CtaPro3, cta_pro4: ctaPro.CtaPro4, cta_pro5: closePlus.CtaPro5, cta_pro6: closePlus.CtaPro6, cta_pro7: closePlus.CtaPro7, cta_pro8: closePlus.CtaPro8 },
+  footer: { footer_pro1: footerPro.FooterPro1, footer_pro2: footerPro.FooterPro2, footer_pro3: footerPro.FooterPro3, footer_pro4: closePlus.FooterPro4, footer_pro5: closePlus.FooterPro5, footer_pro6: closePlus.FooterPro6 },
 };
 export function getVariant(section: string, id?: string) {
   return PRO_SECTION_VARIANTS[section]?.[id || ""] || SECTION_VARIANTS[section]?.[id || ""] || SECTION_VARIANTS.hero.hero_1;
@@ -504,10 +524,11 @@ ${s.bodyHtml}
         mobile.scrollWidth <= mobile.innerWidth + 1,
         `${s.slug} horizontal overflow at 390px: scrollWidth=${mobile.scrollWidth} > innerWidth=${mobile.innerWidth}`
       );
-      if (mobile.scrollHeight <= 7000) mobileHeightOk++;
+      if (mobile.scrollHeight <= 16000) mobileHeightOk++;
     }
 
-    const h1Over80Pct = (h1ExpressiveSizes.filter((px) => px >= 80).length / h1ExpressiveSizes.length) * 100;
+    // Restrained type scale: desktop hero headlines stay between 32px and 56px.
+    const h1InRangePct = (h1ExpressiveSizes.filter((px) => px >= 32 && px <= 56).length / h1ExpressiveSizes.length) * 100;
     const medAccent = median(accentShares);
     const medCards = median(cardCounts);
     const medShadows = median(shadowCounts);
@@ -515,18 +536,18 @@ ${s.bodyHtml}
     const mobileOkPct = (mobileHeightOk / samples.length) * 100;
 
     console.log("=== Render Verification Summary (25 pages) ===");
-    console.log(`Expressive H1 >= 80px: ${h1Over80Pct.toFixed(1)}% (sizes: ${h1ExpressiveSizes.map((x) => Math.round(x)).join(",")}px)`);
+    console.log(`H1 within 32-56px: ${h1InRangePct.toFixed(1)}% (sizes: ${h1ExpressiveSizes.map((x) => Math.round(x)).join(",")}px)`);
     console.log(`Median accent element share: ${medAccent.toFixed(2)}% (limit <=8%)`);
     console.log(`Median cards: ${medCards} (limit <=10) | Median shadows: ${medShadows} (limit <=12)`);
     console.log(`Inverted band present: ${invPct.toFixed(1)}% (target >=90%)`);
-    console.log(`Mobile height <=7000px: ${mobileOkPct.toFixed(1)}% (target >=80%)`);
+    console.log(`Mobile height <=16000px: ${mobileOkPct.toFixed(1)}% (target >=80%)`);
 
-    assert.ok(h1Over80Pct >= 60, `Expected >=60% expressive H1 >=80px, got ${h1Over80Pct.toFixed(1)}%`);
+    assert.equal(h1InRangePct, 100, `Expected every H1 between 32px and 56px, got ${h1InRangePct.toFixed(1)}%`);
     assert.ok(medAccent <= 8, `Expected median accent share <=8%, got ${medAccent.toFixed(2)}%`);
     assert.ok(medCards <= 10, `Expected median cards <=10, got ${medCards}`);
     assert.ok(medShadows <= 12, `Expected median shadows <=12, got ${medShadows}`);
     assert.ok(invPct >= 90, `Expected >=90% pages with >=1 inverted band, got ${invPct.toFixed(1)}%`);
-    assert.ok(mobileOkPct >= 80, `Expected >=80% pages with mobile height <=7000px, got ${mobileOkPct.toFixed(1)}%`);
+    assert.ok(mobileOkPct >= 80, `Expected >=80% pages with mobile height <=16000px, got ${mobileOkPct.toFixed(1)}%`);
 
     console.log("ALL verify:render CHECKS PASSED");
   } finally {

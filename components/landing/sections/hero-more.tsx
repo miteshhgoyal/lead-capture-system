@@ -1,7 +1,7 @@
 "use client";
 
 import { Icon } from "@/components/ui/icons";
-import { Aurora, DotGrid, Noise, Orb, Particles, RetroGrid, Rings, Squares } from "../fx/backgrounds";
+import { Aurora, Noise, Squares } from "../fx/backgrounds";
 import { ShinyText, StarBorder, TiltCard } from "../fx/interactive";
 import { AnimatedText } from "../motion/AnimatedText";
 import { Marquee } from "../motion/Extras";
@@ -40,7 +40,7 @@ export function Hero5({ content, ctx }: HeroProps) {
         <Reveal eager>
           <ShinyBadge text={content.badge || ctx.trustLine} />
         </Reveal>
-        <AnimatedText as="h1" eager text={content.headline} className={`${H1} lg:text-6xl lg:leading-[1.06]`} />
+        <AnimatedText as="h1" eager text={content.headline} className={`${H1} lg:text-[46px] lg:leading-[1.12]`} />
         <Sub text={content.subheadline} className="mx-auto max-w-2xl" />
       </div>
       <div className="relative mx-auto mt-10 max-w-xl px-4 sm:px-6">
@@ -72,7 +72,7 @@ export function Hero6({ content, ctx }: HeroProps) {
             <Reveal eager>
               <ShinyBadge text={content.badge || ctx.trustLine} />
             </Reveal>
-            <AnimatedText as="h1" eager text={content.headline} className={`${H1} lg:text-[56px] lg:leading-[1.08]`} />
+            <AnimatedText as="h1" eager text={content.headline} className={`${H1} lg:text-[44px] lg:leading-[1.08]`} />
             <Sub text={content.subheadline} className="max-w-2xl" />
             <ul className="mt-8 grid grid-cols-1 gap-x-8 sm:grid-cols-2">
               {content.highlights.map((h, i) => (
@@ -104,7 +104,6 @@ export function Hero6({ content, ctx }: HeroProps) {
 export function Hero7({ content, ctx }: HeroProps) {
   return (
     <section className="relative overflow-hidden pt-10 pb-16 lg:pt-16 lg:pb-24">
-      <Particles />
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14">
           <div className="order-2 lg:order-1 lg:col-span-5">
@@ -118,12 +117,12 @@ export function Hero7({ content, ctx }: HeroProps) {
             <Reveal eager>
               <ShinyBadge text={content.badge || ctx.trustLine} />
             </Reveal>
-            <AnimatedText as="h1" eager text={content.headline} className={`${H1} lg:text-[52px] lg:leading-[1.1]`} />
+            <AnimatedText as="h1" eager text={content.headline} className={`${H1} lg:text-[42px] lg:leading-[1.1]`} />
             <Sub text={content.subheadline} className="max-w-xl" />
             <ol className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2">
               {content.highlights.map((h, i) => (
                 <Reveal key={h.title} as="li" index={i} spot className="flex items-start gap-3 rounded-2xl border border-hairline bg-card/70 p-4 backdrop-blur-sm">
-                  <span className="rt-outline-text text-2xl font-extrabold tabular-nums leading-none">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="rt-outline-text text-2xl font-semibold tabular-nums leading-none">{String(i + 1).padStart(2, "0")}</span>
                   <span>
                     <span className="block text-sm font-semibold text-ink">{h.title}</span>
                     <span className="block text-xs text-mute">{h.body}</span>
@@ -139,17 +138,16 @@ export function Hero7({ content, ctx }: HeroProps) {
   );
 }
 
-/** Variant 8: centred headline above a glowing retro grid floor, the form standing on the horizon. */
+/** Variant 8: centred headline with the form beneath. */
 export function Hero8({ content, ctx }: HeroProps) {
   return (
     <section className="relative overflow-hidden pt-12 pb-20 lg:pt-20 lg:pb-28">
-      <RetroGrid />
       <Aurora soft />
       <div className="relative mx-auto max-w-4xl px-4 text-center sm:px-6">
         <Reveal eager>
           <ShinyBadge text={content.badge || ctx.trustLine} />
         </Reveal>
-        <AnimatedText as="h1" eager text={content.headline} className={`${H1} lg:text-[64px] lg:leading-[1.05]`} />
+        <AnimatedText as="h1" eager text={content.headline} className={`${H1} lg:text-[42px] lg:leading-[1.05]`} />
         <Sub text={content.subheadline} className="mx-auto max-w-2xl" />
         <ul className="mt-6 flex flex-wrap items-center justify-center gap-2">
           {content.highlights.map((h, i) => (
@@ -179,9 +177,7 @@ export function Hero9({ content, ctx }: HeroProps) {
           {tape.map((h, i) => (
             <span key={i} className="inline-flex items-center gap-2 whitespace-nowrap text-xs font-medium text-mute">
               <span className="font-semibold text-ink">{h.title}</span>
-              <span className="font-bold text-up" aria-hidden>
-                ▲
-              </span>
+              <span className="size-1 rounded-full bg-accent" aria-hidden />
               <span>{h.body}</span>
             </span>
           ))}
@@ -193,7 +189,7 @@ export function Hero9({ content, ctx }: HeroProps) {
             <Reveal eager>
               <ShinyBadge text={content.badge || ctx.trustLine} />
             </Reveal>
-            <AnimatedText as="h1" eager text={content.headline} className={`${H1} lg:text-[54px] lg:leading-[1.1]`} />
+            <AnimatedText as="h1" eager text={content.headline} className={`${H1} lg:text-[44px] lg:leading-[1.1]`} />
             <Sub text={content.subheadline} className="max-w-2xl" />
             <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2">
               {content.highlights.map((h, i) => (
@@ -223,14 +219,13 @@ export function Hero9({ content, ctx }: HeroProps) {
 export function Hero10({ content, ctx }: HeroProps) {
   return (
     <section className="relative overflow-hidden pt-10 pb-16 lg:pt-16 lg:pb-24">
-      <DotGrid />
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-10">
           <div className="lg:col-span-7">
             <Reveal eager>
               <ShinyBadge text={content.badge || ctx.trustLine} />
             </Reveal>
-            <AnimatedText as="h1" eager text={content.headline} className={`${H1} lg:text-[56px] lg:leading-[1.08]`} />
+            <AnimatedText as="h1" eager text={content.headline} className={`${H1} lg:text-[44px] lg:leading-[1.08]`} />
             <Sub text={content.subheadline} className="max-w-2xl" />
             <div className="mt-8 grid grid-cols-2 gap-3">
               {content.highlights.map((h, i) => (
@@ -258,14 +253,13 @@ export function Hero10({ content, ctx }: HeroProps) {
 export function Hero11({ content, ctx }: HeroProps) {
   return (
     <section className="relative overflow-hidden pt-10 pb-16 lg:pt-16 lg:pb-24">
-      <Rings size={1100} />
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-2 lg:gap-16">
           <div>
             <Reveal eager>
               <ShinyBadge text={content.badge || ctx.trustLine} />
             </Reveal>
-            <AnimatedText as="h1" eager text={content.headline} className={`${H1} lg:text-[56px] lg:leading-[1.08]`} />
+            <AnimatedText as="h1" eager text={content.headline} className={`${H1} lg:text-[44px] lg:leading-[1.08]`} />
             <Sub text={content.subheadline} className="max-w-xl" />
             <ul className="mt-7 space-y-3">
               {content.highlights.map((h, i) => (
@@ -283,8 +277,6 @@ export function Hero11({ content, ctx }: HeroProps) {
             <MobileJump label={content.mobileCta} />
           </div>
           <div className="relative">
-            <Orb className="-right-8 -top-12 size-56 sm:size-72" />
-            <Orb className="-bottom-10 -left-8 size-32 opacity-60 sm:size-40" />
             <div className="relative">
               <HeroForm ctx={ctx} />
             </div>
@@ -311,7 +303,7 @@ export function Hero12({ content, ctx }: HeroProps) {
                 <Reveal eager>
                   <ShinyBadge text={content.badge || ctx.trustLine} />
                 </Reveal>
-                <AnimatedText as="h1" eager text={content.headline} className={`${H1} lg:text-[48px] lg:leading-[1.1]`} />
+                <AnimatedText as="h1" eager text={content.headline} className={`${H1} lg:text-[42px] lg:leading-[1.1]`} />
                 <Sub text={content.subheadline} className="max-w-xl" />
               </div>
             </div>

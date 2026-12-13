@@ -76,9 +76,9 @@ const RADIUS_VALUES: Record<RadiusStyle, { xl: string; "2xl": string; "3xl": str
 };
 
 const DISPLAY_SCALE_VARS: Record<DisplayScale, { size: string; track: string }> = {
-  standard: { size: "clamp(2.1rem, 3.6vw, 3.375rem)", track: "-0.025em" },
-  large: { size: "clamp(2.45rem, 6.2vw, 5.75rem)", track: "-0.04em" },
-  oversized: { size: "clamp(2.65rem, 9.2vw, 8.5rem)", track: "-0.045em" },
+  standard: { size: "clamp(2rem, 3.3vw, 2.875rem)", track: "-0.025em" },
+  large: { size: "clamp(2.1rem, 3.6vw, 3rem)", track: "-0.03em" },
+  oversized: { size: "clamp(2.2rem, 3.9vw, 3.25rem)", track: "-0.035em" },
 };
 
 export function findPalette(id: string): PaletteRecipe {
@@ -153,6 +153,8 @@ export function buildThemeVars(primaryColor: string | undefined, theme: ThemeCon
       vars["--pro-font-display"] = pairing.displayVar;
       vars["--pro-font-body"] = pairing.bodyVar;
       if (pairing.monoVar) vars["--pro-font-mono"] = pairing.monoVar;
+      if (pairing.headingWeight) vars["--pro-h-weight"] = String(pairing.headingWeight);
+      if (pairing.headingTrack) vars["--pro-h-track"] = pairing.headingTrack;
     }
 
     const scaleSpec = DISPLAY_SCALE_VARS[theme.displayScale ?? "standard"] ?? DISPLAY_SCALE_VARS.standard;

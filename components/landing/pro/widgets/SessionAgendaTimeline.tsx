@@ -44,14 +44,14 @@ export function SessionAgendaTimeline({
             >
               <div className="flex items-center gap-3">
                 <span
-                  className={`pro-mono shrink-0 text-[11px] font-bold ${
+                  className={`pro-mono shrink-0 text-[11px] font-semibold ${
                     indexStyle === "badge" ? "rounded-md bg-bg-alt px-2 py-1" : "text-mute"
                   }`}
                   style={{ color: isOpen ? "var(--accent-text, var(--accent))" : undefined }}
                 >
                   {b.slot}
                 </span>
-                <span className="rt-h text-sm font-bold text-ink">{b.title}</span>
+                <span className="rt-h text-sm font-semibold text-ink">{b.title}</span>
               </div>
               <span className="text-xs font-semibold text-mute">{isOpen ? "Active" : "Inspect"}</span>
             </button>

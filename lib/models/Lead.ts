@@ -11,6 +11,10 @@ export interface ILead {
   profession: string;
   capital: string;
   country: string;
+  /** Indian state / UT, or "Outside India". Empty on older leads. */
+  state?: string;
+  /** Beginner | Intermediate | Above intermediate. Empty on older leads. */
+  experience?: string;
 
   // Partner tagging
   partnerId?: Types.ObjectId | null;
@@ -54,6 +58,8 @@ const leadSchema = new Schema<ILead>(
     profession: { type: String, required: function (this: ILead) { return this.source !== "webhook"; }, trim: true },
     capital: { type: String, required: function (this: ILead) { return this.source !== "webhook"; }, trim: true },
     country: { type: String, default: "India", trim: true },
+    state: { type: String, default: "", trim: true, index: true },
+    experience: { type: String, default: "", trim: true, index: true },
 
     partnerId: { type: Schema.Types.ObjectId, ref: "Partner", index: true },
     partnerSlug: { type: String, required: true, trim: true, index: true },

@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { normalizePhone, LeadFormSchema } from "../lib/validation/lead";
+import { normalizePhone, LeadFormSchema, resolveLeadState } from "../lib/validation/lead";
+import { validateLeadClient } from "../lib/validation/lead-client";
 
 describe("Lead Validation & Normalization", () => {
   it("normalizes standard 10-digit Indian numbers to E.164", () => {
@@ -28,6 +29,8 @@ describe("Lead Validation & Normalization", () => {
       age: 26,
       profession: "Salaried",
       country: "India",
+      state: "Maharashtra",
+      experience: "Beginner",
     };
 
     const parsed = LeadFormSchema.safeParse(payload);
@@ -49,6 +52,8 @@ describe("Lead Validation & Normalization", () => {
       age: 16, // Under 18
       profession: "Student",
       country: "India",
+      state: "Maharashtra",
+      experience: "Beginner",
     };
 
     const parsed = LeadFormSchema.safeParse(payload);
@@ -70,6 +75,8 @@ describe("Lead Validation & Normalization", () => {
       age: 25,
       profession: "Student",
       country: "India",
+      state: "Delhi",
+      experience: "Intermediate",
       hp_company: "SpamCorp LLC",
     };
 
@@ -77,5 +84,22 @@ describe("Lead Validation & Normalization", () => {
     assert.equal(parsed.success, true);
     // Honeypot is present, server drops it
     assert.equal(parsed.data?.hp_company, "SpamCorp LLC");
+  });
+
+  it("requires trading experience and an Indian state for India", () => {
+    const base = { name: "Rahul", countryCode: "+91", phone: "9876543210", capital: "₹1L–₹5L", email: "r@gmail.com", age: 26, profession: "Salaried", country: "India" };
+    const noExp = LeadFormSchema.safeParse({ ...base, state: "Goa" });
+    assert.equal(noExp.success, false);
+    assert.deepEqual(resolveLeadState("India", "goa"), { ok: true, state: "Goa" });
+    assert.deepEqual(resolveLeadState("India", "Atlantis"), { ok: false });
+    assert.deepEqual(resolveLeadState("UAE", ""), { ok: true, state: "Outside India" });
+    const client = validateLeadClient({ ...base, state: "", experience: "Expert" });
+    assert.equal(client.ok, false);
+    if (!client.ok) {
+      assert.ok(client.fieldErrors.state);
+      assert.ok(client.fieldErrors.experience);
+    }
+    const abroad = validateLeadClient({ ...base, country: "UAE", state: "", experience: "Above intermediate" });
+    assert.equal(abroad.ok && abroad.data.state, "Outside India");
   });
 });

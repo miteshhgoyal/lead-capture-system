@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { CAPITAL_OPTIONS, PROFESSION_OPTIONS } from "./lead-client";
+import { CAPITAL_OPTIONS, EXPERIENCE_OPTIONS, INDIAN_STATES, OUTSIDE_INDIA, PROFESSION_OPTIONS } from "./lead-client";
 
-export { CAPITAL_OPTIONS, PROFESSION_OPTIONS };
+export { CAPITAL_OPTIONS, EXPERIENCE_OPTIONS, INDIAN_STATES, OUTSIDE_INDIA, PROFESSION_OPTIONS };
 
 export const LEAD_STATUS_OPTIONS = [
   "new",
@@ -63,6 +63,9 @@ export const LeadFormSchema = z.object({
     .max(80, "Must be 80 or younger"),
   profession: z.enum(PROFESSION_OPTIONS),
   country: z.string().trim().min(2, "Please select a country").default("India"),
+  /** Required for India (one of INDIAN_STATES); "Outside India" otherwise. */
+  state: z.string().trim().max(60).optional().default(""),
+  experience: z.enum(EXPERIENCE_OPTIONS, { message: "Please select your trading experience" }),
   // Honeypot field - bots fill it, humans don't
   hp_company: z.string().optional(),
   // Tracking
@@ -77,3 +80,11 @@ export const LeadFormSchema = z.object({
 });
 
 export type LeadFormData = z.infer<typeof LeadFormSchema>;
+
+/** Final step after parsing: India needs a valid state; other countries are stored as "Outside India". */
+export function resolveLeadState(country: string, state: string | undefined): { ok: true; state: string } | { ok: false } {
+  if (country !== "India") return { ok: true, state: OUTSIDE_INDIA };
+  const s = (state ?? "").trim();
+  const match = (INDIAN_STATES as readonly string[]).find((x) => x.toLowerCase() === s.toLowerCase());
+  return match ? { ok: true, state: match } : { ok: false };
+}

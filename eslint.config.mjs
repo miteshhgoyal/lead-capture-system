@@ -19,7 +19,6 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    "_backup_old_inhouse_bot/**",
   ]),
 ]);
 

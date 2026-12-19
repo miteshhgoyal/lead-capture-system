@@ -92,12 +92,12 @@ export default async function PartnerDashboardPage() {
       { $limit: 5 },
     ]),
     Lead.aggregate<{ _id: string | null; count: number }>([
-      { $match: { ...match, experience: { $nin: [null, ""] } } },
+      { $match: { $and: [match, { experience: { $nin: [null, ""] } }] } as never },
       { $group: { _id: "$experience", count: { $sum: 1 } } },
       { $sort: { count: -1 } },
     ]),
     Lead.aggregate<{ _id: string | null; count: number }>([
-      { $match: { ...match, state: { $nin: [null, ""] } } },
+      { $match: { $and: [match, { state: { $nin: [null, ""] } }] } as never },
       { $group: { _id: "$state", count: { $sum: 1 } } },
       { $sort: { count: -1 } },
       { $limit: 5 },

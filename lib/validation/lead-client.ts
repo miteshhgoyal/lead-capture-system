@@ -16,6 +16,21 @@ export const PROFESSION_OPTIONS = [
   "Other",
 ] as const;
 
+export const EXPERIENCE_OPTIONS = ["Beginner", "Intermediate", "Above intermediate"] as const;
+
+/** Indian states and union territories, for the searchable State field. */
+export const INDIAN_STATES = [
+  "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh", "Goa", "Gujarat", "Haryana",
+  "Himachal Pradesh", "Jharkhand", "Karnataka", "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur",
+  "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana",
+  "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal",
+  "Andaman and Nicobar Islands", "Chandigarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi",
+  "Jammu and Kashmir", "Ladakh", "Lakshadweep", "Puducherry",
+] as const;
+
+/** Stored as the state for leads from outside India. */
+export const OUTSIDE_INDIA = "Outside India";
+
 export interface LeadClientPayload {
   name: string;
   countryCode: string;
@@ -25,6 +40,8 @@ export interface LeadClientPayload {
   age: number;
   profession: string;
   country: string;
+  state: string;
+  experience: string;
   hp_company?: string;
   partnerSlug?: string;
   utm_source?: string;
@@ -68,6 +85,9 @@ export function validateLeadClient(
     errors.profession = "Please select your profession";
   }
   if (country.length < 2) errors.country = "Please select a country";
+  const state = country === "India" ? (input.state || "").trim() : OUTSIDE_INDIA;
+  if (country === "India" && !(INDIAN_STATES as readonly string[]).includes(state)) errors.state = "Please select your state";
+  if (!(EXPERIENCE_OPTIONS as readonly string[]).includes(input.experience)) errors.experience = "Please select your trading experience";
 
   if (Object.keys(errors).length > 0) {
     return { ok: false, fieldErrors: errors };
@@ -75,6 +95,6 @@ export function validateLeadClient(
 
   return {
     ok: true,
-    data: { ...input, name, phone, email, country, age },
+    data: { ...input, name, phone, email, country, age, state },
   };
 }

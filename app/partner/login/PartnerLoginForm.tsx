@@ -1,40 +1,18 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useActionState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { Button, Field, HighlightText, Input } from "@/components/admin/AdminPrimitives";
 import { SiteLogo } from "@/components/ui/SiteLogo";
 import { PortalAuthLayout } from "@/components/portal/PortalAuthLayout";
+import { partnerLoginAction, type PartnerLoginState } from "./actions";
+
+const INITIAL: PartnerLoginState = { error: "", loginId: "" };
 
 export function PartnerLoginForm() {
-  const router = useRouter();
-  const [loginId, setLoginId] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    setError("");
-    try {
-      const res = await fetch("/api/partner/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ loginId: loginId.trim(), password }),
-      });
-      const data = (await res.json()) as { ok?: boolean; error?: string };
-      if (res.ok && data.ok) {
-        router.replace("/partner/portal");
-        return;
-      } else setError(data.error ?? "Invalid login ID or password.");
-    } catch {
-      setError("Network error. Please try again.");
-    }
-    setBusy(false);
-  };
+  const [state, formAction, busy] = useActionState(partnerLoginAction, INITIAL);
+  const error = state.error;
 
   return (
     <PortalAuthLayout
@@ -57,12 +35,12 @@ export function PartnerLoginForm() {
           </p>
         </div>
 
-        <form onSubmit={submit} className="space-y-4">
+        <form action={formAction} className="space-y-4">
           <Field label="Login ID" required>
-            <Input value={loginId} onChange={(e) => setLoginId(e.target.value)} required autoComplete="username" placeholder="you@email.com" />
+            <Input name="loginId" type="text" autoCapitalize="none" spellCheck={false} defaultValue={state.loginId} key={state.loginId} required autoComplete="username" autoFocus placeholder="you@email.com" />
           </Field>
           <Field label="Password" required>
-            <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
+            <Input name="password" type="password" required autoComplete="current-password" />
           </Field>
           {error && (
             <div role="alert" className="rounded-lg border border-down-border bg-down-bg p-3 text-xs font-medium text-down">

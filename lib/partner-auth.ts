@@ -21,6 +21,8 @@ function partnerKey(): Uint8Array {
 const pwVersion = (hash?: string) => (hash ?? "").slice(0, 16);
 
 export const partnerSessionKey = (id: unknown) => `partner:session:${String(id)}`;
+/** Cached dashboard lead stats for one partner (dropped whenever that partner gets a lead). */
+export const partnerDashKey = (id: unknown) => `partner:dash:${String(id)}`;
 
 export async function invalidatePartnerCache(partnerId: unknown, slug?: string): Promise<void> {
   const keys = [partnerSessionKey(partnerId)];
@@ -79,11 +81,25 @@ export const getPartnerSession = cache(async (): Promise<IPartner | null> => {
 
     if (!partner || !partner.isActive || !partner.passwordHash) return null;
     if (pwVersion(partner.passwordHash) !== payload.pv) return null;
-    return partner;
+    return revivePartner(partner);
   } catch {
     return null;
   }
 });
+
+/**
+ * A partner read back from Redis is plain JSON: Dates are strings and _id is a string. Re-cast it
+ * through the schema so callers get real Date / ObjectId values (e.g. `bynix.requestedAt.toISOString()`
+ * and aggregate `$match` on partnerId both rely on that).
+ */
+function revivePartner(raw: IPartner): IPartner {
+  if (raw.createdAt instanceof Date && typeof raw._id === "object") return raw;
+  try {
+    return Partner.hydrate(raw).toObject() as IPartner;
+  } catch {
+    return raw;
+  }
+}
 
 export async function partnerOr401(): Promise<IPartner | Response> {
   return (await getPartnerSession()) ?? fail(401, "unauthorized");

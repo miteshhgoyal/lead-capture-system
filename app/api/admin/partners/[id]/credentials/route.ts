@@ -1,3 +1,4 @@
+import { canAccessPartner } from "@/lib/admin-scope";
 import { isValidObjectId } from "mongoose";
 import { fail, json, readJson, sameOrigin } from "@/lib/http";
 import { dbConnect } from "@/lib/db";
@@ -14,6 +15,7 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
 
   const { id } = await props.params;
   if (!isValidObjectId(id)) return fail(400, "Invalid ID");
+  if (!(await canAccessPartner(admin, id))) return fail(404, "Partner not found");
 
   const parsed = AdminCredentialsSchema.safeParse(await readJson(req));
   if (!parsed.success) return fail(400, parsed.error.issues[0]?.message ?? "Invalid details");

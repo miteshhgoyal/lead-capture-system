@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { isValidObjectId } from "mongoose";
+import { canAccessPartner } from "@/lib/admin-scope";
 import { requireAdmin } from "@/lib/admin-auth";
 import { dbConnect } from "@/lib/db";
 import { readJson } from "@/lib/http";
@@ -10,8 +11,9 @@ import { hit } from "@/lib/rate-limit";
 /** Admin-scoped section variant chooser or curated style switch for any partner. */
 export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
   try {
-    await requireAdmin();
+    const admin = await requireAdmin();
     const { id } = await props.params;
+    if (!(await canAccessPartner(admin, id))) return Response.json({ ok: false, error: "Partner not found" }, { status: 404 });
     if (!isValidObjectId(id)) {
       return NextResponse.json({ ok: false, error: "Invalid ID" }, { status: 400 });
     }

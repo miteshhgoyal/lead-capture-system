@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { PARTNER_PAGE_EDITING } from "@/lib/partner-features";
 import { getPartnerSession } from "@/lib/partner-auth";
 import { isProLibraryEnabled } from "@/lib/page-builder/flags";
 import { PageHeader } from "@/components/admin/AdminPrimitives";
@@ -11,6 +12,7 @@ export const metadata: Metadata = { title: "My Page" };
 export const dynamic = "force-dynamic";
 
 export default async function MyPage() {
+  if (!PARTNER_PAGE_EDITING) notFound();
   const p = await getPartnerSession();
   if (!p) redirect("/partner/login");
   const proEnabled = isProLibraryEnabled();

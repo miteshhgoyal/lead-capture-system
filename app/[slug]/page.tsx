@@ -61,8 +61,7 @@ function toPartnerView(partner: IPartner): PartnerView {
 
 export async function generateMetadata(props: PartnerPageProps): Promise<Metadata> {
   const params = await props.params;
-  const data = await getPartnerPage(params.slug);
-  const settings = await getSettings();
+  const [data, settings] = await Promise.all([getPartnerPage(params.slug), getSettings()]);
 
   if (!data) {
     return {
@@ -95,8 +94,7 @@ export async function generateMetadata(props: PartnerPageProps): Promise<Metadat
 
 export default async function PartnerPage(props: PartnerPageProps) {
   const params = await props.params;
-  const data = await getPartnerPage(params.slug);
-  const settings = await getSettings();
+  const [data, settings] = await Promise.all([getPartnerPage(params.slug), getSettings()]);
 
   if (!data) {
     notFound();

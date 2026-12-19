@@ -76,6 +76,8 @@ interface PartnerItem {
   loginId?: string;
   sharePercent?: number;
   createdBy?: string;
+  createdByAdminId?: string | null;
+  createdByName?: string | null;
   tagline?: string;
   mentorBio?: string;
   logoUrl?: string;
@@ -110,7 +112,11 @@ export default function PartnersPage() {
   const [sortBy, setSortBy] = useState<"newest" | "leads" | "revenue" | "share">("newest");
   const [partnerSearch, setPartnerSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
-  const [sourceFilter, setSourceFilter] = useState<"all" | "self-signup" | "admin">("all");
+  // "all" | "self-signup" | "admin" | "by:<adminUserId>"
+  const [sourceFilter, setSourceFilter] = useState<string>("all");
+  const [viewerRole, setViewerRole] = useState<string>("admin");
+  const [creators, setCreators] = useState<{ id: string; name: string; role: string }[]>([]);
+  const isSub = viewerRole === "subadmin";
   const [partnerPage, setPartnerPage] = useState(1);
   const [partnerPageSize, setPartnerPageSize] = useState(25);
   const [loading, setLoading] = useState(true);
@@ -160,6 +166,8 @@ export default function PartnersPage() {
       setPartners(json.partners);
       setRevenueAvailable(json.revenueAvailable !== false);
       setProEnabled(Boolean(json.proEnabled));
+      setViewerRole(json.viewer?.role ?? "admin");
+      setCreators(Array.isArray(json.creators) ? json.creators : []);
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Failed to load partners";
       setError(msg);
@@ -457,7 +465,8 @@ export default function PartnersPage() {
     if (statusFilter === "active" && !p.isActive) return false;
     if (statusFilter === "inactive" && p.isActive) return false;
     if (sourceFilter === "self-signup" && p.createdBy !== "self-signup") return false;
-    if (sourceFilter === "admin" && p.createdBy === "self-signup") return false;
+    if (sourceFilter === "admin" && (p.createdBy === "self-signup" || Boolean(p.createdByName))) return false;
+    if (sourceFilter.startsWith("by:") && p.createdByAdminId !== sourceFilter.slice(3)) return false;
     if (!q) return true;
     return (
       p.name.toLowerCase().includes(q) ||
@@ -492,15 +501,18 @@ export default function PartnersPage() {
       emptyLabel: "All sources",
       value: sourceFilter,
       onChange: (v) => {
-        setSourceFilter(v as typeof sourceFilter);
+        setSourceFilter(v);
         setPartnerPage(1);
       },
       options: [
         { value: "self-signup", label: "Self sign-up" },
-        { value: "admin", label: "Admin added" },
+        { value: "admin", label: "Added by admin" },
+        ...creators.map((c) => ({ value: `by:${c.id}`, label: `By ${c.name}`, sublabel: "sub-admin" })),
       ],
     },
   ];
+  // Sub-admins only ever see their own partners, so the source filter is noise for them.
+  const visibleFilters = isSub ? partnerFilters.filter((f) => f.key !== "source") : partnerFilters;
 
   const sorted = [...filteredPartners].sort((a, b) => {
     if (sortBy === "leads") return b.leadsCount - a.leadsCount;
@@ -526,6 +538,11 @@ export default function PartnersPage() {
                 {partner.createdBy === "self-signup" && (
                   <Badge variant="accent" className="shrink-0 whitespace-nowrap">
                     Self sign-up
+                  </Badge>
+                )}
+                {!isSub && partner.createdByName && (
+                  <Badge variant="info" className="shrink-0 whitespace-nowrap">
+                    By {partner.createdByName}
                   </Badge>
                 )}
               </div>
@@ -756,6 +773,7 @@ export default function PartnersPage() {
         <Shuffle className="size-4" strokeWidth={1.35} aria-hidden="true" />
       </button>
 
+      {!isSub && (
       <button
         type="button"
         onClick={() => setDeleteTarget(partner)}
@@ -765,6 +783,7 @@ export default function PartnersPage() {
       >
         <Trash2 className="size-4" strokeWidth={1.35} aria-hidden="true" />
       </button>
+      )}
     </div>
   );
 
@@ -1004,7 +1023,7 @@ export default function PartnersPage() {
           }
           toolbar={
             <UnifiedFilterBar
-              filters={partnerFilters}
+              filters={visibleFilters}
               onClearAll={() => {
                 setStatusFilter("all");
                 setSourceFilter("all");
@@ -1308,6 +1327,7 @@ export default function PartnersPage() {
             </div>
           </div>
 
+          {!isSub && (
           <div className="rounded-xl border border-hairline bg-card p-4">
             <Field label="Business share %" hint="Only admins can change it">
               <Input
@@ -1322,6 +1342,7 @@ export default function PartnersPage() {
               />
             </Field>
           </div>
+          )}
 
           {editingPartner && (
             <div className="space-y-3 rounded-xl border border-hairline bg-card p-4">

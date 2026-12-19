@@ -3,14 +3,16 @@ import { revalidatePath } from "next/cache";
 import { isValidObjectId } from "mongoose";
 import { dbConnect } from "@/lib/db";
 import { Partner } from "@/lib/models/Partner";
+import { canAccessPartner } from "@/lib/admin-scope";
 import { requireAdmin } from "@/lib/admin-auth";
 import { regeneratePartnerPage } from "@/lib/page-builder/persist";
 
 /** Admin only: re-rolls this partner's landing page (new seed, layouts, copy, theme and section order). */
 export async function POST(_req: Request, props: { params: Promise<{ id: string }> }) {
   try {
-    await requireAdmin();
+    const admin = await requireAdmin();
     const { id } = await props.params;
+    if (!(await canAccessPartner(admin, id))) return Response.json({ ok: false, error: "Partner not found" }, { status: 404 });
 
     if (!isValidObjectId(id)) {
       return NextResponse.json({ ok: false, error: "Invalid ID" }, { status: 400 });

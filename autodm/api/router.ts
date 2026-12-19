@@ -1,5 +1,5 @@
 import { ZodError } from "zod";
-import { requireAdmin } from "@/lib/admin-auth";
+import { requireFullAdmin } from "@/lib/admin-auth";
 import { fail } from "@/lib/http";
 import { sameOrigin } from "@/lib/http";
 import { getPartnerSession } from "@/lib/partner-auth";
@@ -45,7 +45,7 @@ export async function dispatch(routes: Route[], req: Request, segments: string[]
 
   try {
     if (route.auth === "admin") {
-      ctx.admin = await requireAdmin();
+      ctx.admin = await requireFullAdmin(); // sub-admins have no AutoDM admin access
       if (req.method !== "GET" && !sameOrigin(req)) return fail(403, "Bad origin");
     } else if (route.auth === "partner") {
       const partner = await getPartnerSession();
@@ -63,7 +63,8 @@ export async function dispatch(routes: Route[], req: Request, segments: string[]
   } catch (e) {
     if (e instanceof GateError) return fail(e.status, e.message, e.extra ?? {});
     if (e instanceof ZodError) return fail(400, e.issues[0]?.message ?? "Invalid input");
-    if ((e as { status?: number })?.status === 401) return fail(401, "unauthorized");
+    const st = (e as { status?: number })?.status;
+    if (st === 401 || st === 403) return fail(st, st === 401 ? "unauthorized" : "forbidden");
     console.error(`[autodm] ${route.method} /${route.path} failed:`, e instanceof Error ? e.message : "error");
     return fail(500, "Something went wrong");
   }

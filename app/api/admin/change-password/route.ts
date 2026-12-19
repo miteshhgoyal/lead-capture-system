@@ -19,6 +19,9 @@ export async function POST(req: Request) {
     await dbConnect();
     let adminUser = await AdminUser.findOne({ email: admin.email.toLowerCase() });
 
+    if (!adminUser && admin.role === "subadmin") {
+      return NextResponse.json({ ok: false, error: "Account not found" }, { status: 404 });
+    }
     if (!adminUser) {
       // If admin logged in via env vars, create the DB record with new password
       adminUser = await AdminUser.create({
@@ -30,6 +33,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, message: "Password updated successfully" });
     }
 
+    // Sub-admins must always confirm their current password.
+    if (admin.role === "subadmin" && !currentPassword) {
+      return NextResponse.json({ ok: false, error: "Enter your current password" }, { status: 400 });
+    }
     // Verify current password if user has passwordHash
     if (adminUser.passwordHash && currentPassword) {
       const match = verifyPassword(currentPassword, adminUser.passwordHash);

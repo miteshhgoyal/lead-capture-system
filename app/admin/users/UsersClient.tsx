@@ -1,0 +1,200 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { Lock, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { Button, Drawer, ErrorState, Field, Input, PageHeader, Skeleton, Switch } from "@/components/admin/AdminPrimitives";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
+import { useToast } from "@/components/admin/Toast";
+import { TeamTree, TreeTotalsRow } from "@/components/admin/TeamTree";
+import type { AdminTree, TreeNode } from "@/lib/admin-tree";
+
+type FormState = { id: string | null; name: string; email: string; phone: string; isActive: boolean; password: string };
+const EMPTY: FormState = { id: null, name: "", email: "", phone: "", isActive: true, password: "" };
+
+export function UsersClient() {
+  const { showToast } = useToast();
+  const [tree, setTree] = useState<AdminTree | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [form, setForm] = useState<FormState | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<TreeNode | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/users", { cache: "no-store" });
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || "Could not load users");
+      setTree(data.tree);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not load users");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const save = async () => {
+    if (!form) return;
+    if (!form.id && form.password.length < 8) return showToast("Password must be at least 8 characters.", "error");
+    setSaving(true);
+    try {
+      const body: Record<string, unknown> = { name: form.name, email: form.email, phone: form.phone };
+      if (form.id) body.isActive = form.isActive;
+      if (form.password) body.password = form.password;
+      const res = await fetch(form.id ? `/api/admin/users/${form.id}` : "/api/admin/users", {
+        method: form.id ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || "Could not save");
+      showToast(form.id ? "User updated" : "User created. Share the email and password with them.", "success");
+      setForm(null);
+      await load();
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : "Could not save", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const remove = async () => {
+    if (!deleteTarget?.adminId) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/admin/users/${deleteTarget.adminId}`, { method: "DELETE" });
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || "Could not delete");
+      showToast("Sub-admin deleted.", "success");
+      setDeleteTarget(null);
+      await load();
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : "Could not delete", "error");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  // There is one admin; only sub-admin rows have controls. A sub-admin with partners can never be deleted.
+  const actions = (n: TreeNode) => {
+    if (n.kind !== "subadmin" || !n.adminId) return null;
+    const locked = n.totals.partners > 0;
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => setForm({ id: n.adminId!, name: n.name, email: n.email ?? "", phone: n.phone ?? "", isActive: n.isActive !== false, password: "" })}
+          className="inline-flex size-8 items-center justify-center rounded-full text-warm-gray transition hover:bg-stone-canvas hover:text-ink-black"
+          aria-label={`Edit ${n.name}`}
+          title="Edit"
+        >
+          <Pencil className="size-4" strokeWidth={1.35} aria-hidden="true" />
+        </button>
+        {locked ? (
+          <span
+            className="inline-flex size-8 cursor-not-allowed items-center justify-center rounded-full text-faint"
+            title={`Has ${n.totals.partners} partner${n.totals.partners === 1 ? "" : "s"}: can't be deleted. Deactivate instead.`}
+            aria-label={`${n.name} has partners and can't be deleted`}
+          >
+            <Lock className="size-4" strokeWidth={1.35} aria-hidden="true" />
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setDeleteTarget(n)}
+            className="inline-flex size-8 items-center justify-center rounded-full text-warm-gray transition hover:bg-down-bg hover:text-down"
+            aria-label={`Delete ${n.name}`}
+            title="Delete"
+          >
+            <Trash2 className="size-4" strokeWidth={1.35} aria-hidden="true" />
+          </button>
+        )}
+      </>
+    );
+  };
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Sub-"
+        highlight="admins"
+        description="One admin, many sub-admins. Each sub-admin adds and manages their own partners. See who created which partner and the leads and revenue each sub-admin's partners bring in. Anyone can still sign up as a partner on the home page."
+      >
+        <div className="flex gap-2">
+          <Button variant="secondary" onClick={() => void load()} icon={<RefreshCw className="size-4" strokeWidth={1.5} aria-hidden="true" />}>
+            Refresh
+          </Button>
+          <Button onClick={() => setForm({ ...EMPTY })} icon={<Plus className="size-4" strokeWidth={1.5} aria-hidden="true" />}>
+            Add sub-admin
+          </Button>
+        </div>
+      </PageHeader>
+
+      {loading && !tree ? (
+        <div className="space-y-3">
+          <Skeleton className="h-20 rounded-xl" />
+          <Skeleton className="h-64 rounded-xl" />
+        </div>
+      ) : error ? (
+        <ErrorState title="Could not load users" message={error} onRetry={() => void load()} />
+      ) : tree ? (
+        <>
+          <TreeTotalsRow totals={tree.totals} revenueAvailable={tree.revenueAvailable} />
+          {!tree.revenueAvailable && <p className="text-xs text-warm-gray">Revenue needs the Sales CRM connection (SALES_DB_URI), so it shows as —.</p>}
+          <TeamTree tree={tree} actions={actions} />
+        </>
+      ) : null}
+
+      <Drawer
+        isOpen={form !== null}
+        title={form?.id ? "Edit sub-admin" : "Add sub-admin"}
+        description={form?.id ? "Changes apply right away. A deactivated user is signed out within 30 seconds." : "They sign in at /admin/login and only see the partners they create."}
+        onClose={() => setForm(null)}
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => setForm(null)}>Cancel</Button>
+            <Button onClick={() => void save()} loading={saving}>{form?.id ? "Save changes" : "Create sub-admin"}</Button>
+          </div>
+        }
+      >
+        {form && (
+          <div className="space-y-4">
+            <Field label="Name" required>
+              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={100} />
+            </Field>
+            <Field label="Email (login)" required>
+              <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} autoComplete="off" />
+            </Field>
+            <Field label="Phone">
+              <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} maxLength={30} />
+            </Field>
+            <Field label={form.id ? "New password" : "Password"} required={!form.id} hint={form.id ? "Leave empty to keep the current password" : "At least 8 characters"}>
+              <Input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} autoComplete="new-password" />
+            </Field>
+            {form.id && (
+              <Switch checked={form.isActive} onChange={(v) => setForm({ ...form, isActive: v })} label="Active" description="Inactive users can't sign in." />
+            )}
+          </div>
+        )}
+      </Drawer>
+
+      <ConfirmDialog
+        isOpen={deleteTarget !== null}
+        title={`Delete ${deleteTarget?.name ?? "sub-admin"}?`}
+        message="This sub-admin has no partners. Their login is removed permanently."
+        confirmLabel="Delete sub-admin"
+        variant="danger"
+        loading={deleting}
+        onConfirm={() => void remove()}
+        onCancel={() => setDeleteTarget(null)}
+      />
+    </div>
+  );
+}

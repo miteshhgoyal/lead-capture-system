@@ -4,7 +4,10 @@ import { dbConnect } from "@/lib/db";
 import { Partner } from "@/lib/models/Partner";
 import { Lead } from "@/lib/models/Lead";
 import { PartnerSchema, isReservedSlug } from "@/lib/validation/partner";
-import { requireAdmin } from "@/lib/admin-auth";
+import { isSubadmin, requireAdmin } from "@/lib/admin-auth";
+import { creatorAdminId, partnerScope } from "@/lib/admin-scope";
+import { invalidateAdminTree } from "@/lib/admin-tree";
+import { AdminUser } from "@/lib/models/AdminUser";
 import { generatePartnerPage } from "@/lib/page-builder/generate";
 import { isProLibraryEnabled } from "@/lib/page-builder/flags";
 import { getRevenueForPartners, shareOf } from "@/lib/partner-revenue";
@@ -14,10 +17,14 @@ import { emailVerified, phoneVerified, verificationPolicy } from "@/lib/contact-
 
 export async function GET() {
   try {
-    await requireAdmin();
+    const admin = await requireAdmin();
     await dbConnect();
 
-    const partners = await Partner.find({}).sort({ createdAt: -1 }).lean();
+    const [partners, admins] = await Promise.all([
+      Partner.find(partnerScope(admin)).sort({ createdAt: -1 }).lean(),
+      AdminUser.find({}).select("name email role").lean(),
+    ]);
+    const adminNames = new Map(admins.map((a) => [String(a._id), { name: a.name || a.email, role: a.role }]));
 
     const now = Date.now();
     const sevenDaysAgo = new Date(now - 7 * 24 * 3600 * 1000);
@@ -72,9 +79,12 @@ export async function GET() {
         clubError: p.club?.error ?? null,
         leads: (st?.total ?? 0) > 0,
       };
+      const creatorId = p.createdByAdminId ? String(p.createdByAdminId) : null;
       return {
         ...p,
         _id: p._id.toString(),
+        createdByAdminId: creatorId,
+        createdByName: creatorId && adminNames.get(creatorId)?.role === "subadmin" ? adminNames.get(creatorId)!.name : null,
         onboarding,
         onboardingDone: [onboarding.contact, onboarding.telegram, onboarding.bynix === "opened", onboarding.club === "opened", onboarding.leads].filter(Boolean).length,
         telegram: {
@@ -100,6 +110,10 @@ export async function GET() {
       revenueAvailable: revenue.available,
       revenueReason: revenue.reason ?? null,
       proEnabled: isProLibraryEnabled(),
+      viewer: { role: admin.role, name: admin.name ?? admin.email },
+      creators: admins
+        .filter((a) => a.role === "subadmin")
+        .map((a) => ({ id: String(a._id), name: a.name || a.email, role: a.role })),
     });
   } catch (error: any) {
     if (error?.status === 401) {
@@ -125,6 +139,8 @@ export async function POST(req: Request) {
     }
 
     const data = parsed.data;
+    // Revenue share is set by full admins only.
+    if (isSubadmin(admin)) delete (data as { sharePercent?: number }).sharePercent;
     const mobile = checkMobile(data.phoneCountryCode, data.phoneNumber);
     if (!mobile.ok) return NextResponse.json({ ok: false, error: mobile.error }, { status: 400 });
     data.phoneNumber = mobile.number;
@@ -153,12 +169,15 @@ export async function POST(req: Request) {
       ...data,
       slug,
       createdBy: admin.email,
+      createdByAdminId: creatorAdminId(admin),
       ...generatePartnerPage(data, {
         pro: true,
         archetype: data.archetype ?? data.brief?.archetype ?? "webinar",
         brief: data.brief,
       }),
     });
+
+    void invalidateAdminTree().catch(() => {});
 
     // On-demand revalidation for instant zero-redeploy updates
     try {

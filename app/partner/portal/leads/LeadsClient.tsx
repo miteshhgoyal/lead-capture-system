@@ -201,7 +201,7 @@ export function LeadsClient() {
       label: "State",
       emptyValue: "all",
       emptyLabel: "All states",
-      searchable: true,
+      searchable: false,
       value: stateF,
       onChange: (v) => {
         setStateF(v);

@@ -379,7 +379,7 @@ export default function LeadsPage() {
       label: "State",
       emptyValue: "all",
       emptyLabel: "All States",
-      searchable: true,
+      searchable: false,
       value: stateFilter,
       onChange: (v) => {
         setStateFilter(v);

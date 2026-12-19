@@ -26,10 +26,11 @@ export default function AdminLoginPage() {
         body: JSON.stringify({ email: email.trim(), password }),
       });
 
-      const data = (await res.json()) as { ok?: boolean; message?: string; error?: string };
+      const data = (await res.json()) as { ok?: boolean; message?: string; error?: string; redirect?: string };
 
       if (res.ok && data.ok) {
-        router.replace("/admin");
+        router.replace(data.redirect || "/admin");
+        router.refresh();
       } else {
         if (res.status === 429) {
           setError(data.message ?? "Too many attempts. Please try again later.");

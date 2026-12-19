@@ -1,3 +1,4 @@
+import { PARTNER_PAGE_EDITING } from "@/lib/partner-features";
 import { revalidatePath } from "next/cache";
 import { fail, json, sameOrigin } from "@/lib/http";
 import { partnerOr401 } from "@/lib/partner-auth";
@@ -6,6 +7,7 @@ import { hit } from "@/lib/rate-limit";
 
 /** Partner re-rolls their own page: new layout variants, copy, theme and section order. */
 export async function POST(req: Request): Promise<Response> {
+  if (!PARTNER_PAGE_EDITING) return fail(404, "not found");
   if (!sameOrigin(req)) return fail(403, "forbidden");
   const session = await partnerOr401();
   if (session instanceof Response) return session;

@@ -8,7 +8,7 @@ import {
   PROFESSION_OPTIONS,
   validateLeadClient,
 } from "@/lib/validation/lead-client";
-import { COUNTRIES, DIAL_CODE_OPTIONS } from "./country-data";
+import { COUNTRIES, DIAL_CODE_OPTIONS, dialCodeOf } from "./country-data";
 import { Confetti } from "./Confetti";
 import { LeadExtraFields, useCountryStates } from "./LeadExtraFields";
 import { ArrowRight, Lock, MessageCircle, Send, Zap } from "lucide-react";
@@ -77,7 +77,9 @@ function WebinarLeadFormInner({
   className = "",
 }: Pick<LeadFormProps, "partnerSlug" | "telegramLink" | "whatsappLink" | "className">) {
   const [name, setName] = useState("");
-  const [phoneCountryCode, setPhoneCountryCode] = useState<string>(COUNTRIES[0].dialCode);
+  // WhatsApp prefix is independent of the country of residence (keyed by ISO so +1 US/CA etc. stay distinct).
+  const [phoneIso, setPhoneIso] = useState<string>("IN");
+  const phoneCountryCode = dialCodeOf(phoneIso);
   const [country, setCountry] = useState<string>(COUNTRIES[0].name);
   const [phone, setPhone] = useState("");
   const [capital, setCapital] = useState("");
@@ -388,13 +390,13 @@ function WebinarLeadFormInner({
               <div className="relative shrink-0">
                 <select
                   id={fieldId("countryCode")}
-                  value={phoneCountryCode}
-                  onChange={(e) => setPhoneCountryCode(e.target.value)}
+                  value={phoneIso}
+                  onChange={(e) => setPhoneIso(e.target.value)}
                   aria-label="WhatsApp country code"
                   className="h-full w-28 rounded-xl border border-hairline bg-bg px-2.5 py-2.5 text-base font-medium text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 sm:w-auto sm:text-sm"
                 >
                   {DIAL_CODE_OPTIONS.map((c) => (
-                    <option key={c.dialCode} value={c.dialCode}>
+                    <option key={c.code} value={c.code}>
                       {c.code} {c.dialCode}
                     </option>
                   ))}

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { readAdminToken, subadminMayAccess } from "@/lib/admin-token";
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-pathname", pathname);
@@ -19,6 +20,17 @@ export function proxy(request: NextRequest) {
     const adminCookie = request.cookies.get("fogm_admin")?.value;
     if (!adminCookie) {
       return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
+    }
+  }
+
+  // 2. Sub-admins only reach their own area (partners they created + their team view).
+  if ((pathname.startsWith("/admin") || pathname.startsWith("/api/admin")) && !subadminMayAccess(pathname)) {
+    const claims = await readAdminToken(request.cookies.get("fogm_admin")?.value);
+    if (claims?.role === "subadmin") {
+      if (pathname.startsWith("/api/")) {
+        return NextResponse.json({ ok: false, error: "forbidden" }, { status: 403 });
+      }
+      return NextResponse.redirect(new URL("/admin/partners", request.url));
     }
   }
 

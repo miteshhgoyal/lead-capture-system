@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { isValidObjectId } from "mongoose";
 import { PartnerRevenueView } from "@/components/revenue/PartnerRevenueView";
 import { Breadcrumb } from "@/components/admin/AdminPrimitives";
+import { requireAdmin } from "@/lib/admin-auth";
+import { canAccessPartner } from "@/lib/admin-scope";
 
 export const metadata: Metadata = { title: "Partner Revenue" };
 export const dynamic = "force-dynamic";
@@ -11,7 +13,11 @@ export const dynamic = "force-dynamic";
 export default async function AdminPartnerRevenuePage(props: { params: Promise<{ id: string }> }) {
   const { id } = await props.params;
   if (!isValidObjectId(id)) notFound();
-  const view = await PartnerRevenueView({ partnerId: id, mask: false, admin: true });
+  const admin = await requireAdmin().catch(() => null);
+  if (!admin || !(await canAccessPartner(admin, id))) notFound();
+  // Sub-admins see their partners' revenue with lead contact details masked.
+  const sub = admin.role === "subadmin";
+  const view = await PartnerRevenueView({ partnerId: id, mask: sub, admin: true });
   if (!view) notFound();
   return (
     <div className="space-y-4">

@@ -8,6 +8,7 @@ import { LeadFormSchema, normalizePhone, resolveLeadState } from "@/lib/validati
 import { hit, clientIp } from "@/lib/rate-limit";
 import { triggerLeadAutomations } from "@/lib/automations";
 import { phoneForms } from "@/lib/partner-revenue";
+import { partnerDashKey } from "@/lib/partner-auth";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -124,8 +125,12 @@ export async function POST(req: Request) {
     //    Direct sign-ups never block a partner.
     const forms = phoneForms([normalizedPhone]);
     const sameperson = { phone: { $in: forms.length ? forms : [normalizedPhone] } };
-    const owned = await Lead.findOne({ partnerSlug: { $ne: "direct" }, ...sameperson }).sort({ createdAt: 1, _id: 1 });
-    const existing = owned ?? (await Lead.findOne({ partnerSlug, ...sameperson }));
+    // Both lookups run in parallel (one round trip instead of two).
+    const [owned, samePartner] = await Promise.all([
+      Lead.findOne({ partnerSlug: { $ne: "direct" }, ...sameperson }).sort({ createdAt: 1, _id: 1 }),
+      Lead.findOne({ partnerSlug, ...sameperson }),
+    ]);
+    const existing = owned ?? samePartner;
     const otherOwner = !!existing && existing.partnerSlug !== partnerSlug;
 
     let leadDoc;
@@ -189,11 +194,17 @@ export async function POST(req: Request) {
     }
 
     // 8. Fire automation stub & invalidate stats/state caches
-    await Promise.all([
+    // Off the response path: the visitor gets their confirmation without waiting on cache housekeeping.
+    const ownerId = existing?.partnerId ?? partnerId;
+    void Promise.all([
       triggerLeadAutomations(leadDoc.toObject()),
       cacheDelPrefix("admin:stats:"),
-      cacheDel("leads:states:all", ...(partnerId ? [`leads:states:${String(partnerId)}`] : [])),
-    ]);
+      cacheDel(
+        "leads:states:all",
+        ...(partnerId ? [`leads:states:${String(partnerId)}`, partnerDashKey(partnerId)] : []),
+        ...(ownerId && String(ownerId) !== String(partnerId) ? [partnerDashKey(ownerId)] : [])
+      ),
+    ]).catch((err) => console.error("[leads] post-submit tasks", err));
 
     return jsonResponse({
       ok: true,

@@ -9,7 +9,9 @@ import {
   Link2,
   MessageCircle,
   Send,
+  Network,
   Settings,
+  ShieldCheck,
   Users,
 } from "lucide-react";
 import { PortalShell, type PortalNavSection, type PortalNavItem } from "@/components/portal/PortalShell";
@@ -30,6 +32,12 @@ const ADMIN_SECTIONS: PortalNavSection[] = [
     ],
   },
   {
+    title: "Team",
+    items: [
+      { href: "/admin/users", label: "Sub-admins", Icon: ShieldCheck, keywords: "subadmin team staff tree revenue created by" },
+    ],
+  },
+  {
     title: "Automation",
     items: [
       { href: "/admin/webhooks", label: "Webhooks", Icon: Link2, keywords: "api integrations endpoints" },
@@ -43,7 +51,29 @@ const ADMIN_FOOTER: PortalNavItem[] = [
   { href: "/admin/settings", label: "Settings", Icon: Settings, keywords: "password defaults disclaimer" },
 ];
 
-export function AdminShell({ children, title }: { children: ReactNode; title?: string }) {
+/** Sub-admins only manage the partners they created and see their own tree. */
+const SUBADMIN_SECTIONS: PortalNavSection[] = [
+  {
+    title: "My Area",
+    items: [
+      { href: "/admin/partners", label: "My Partners", Icon: Users, keywords: "affiliates mentors create" },
+      { href: "/admin/team", label: "My Tree", Icon: Network, keywords: "revenue leads stats tree" },
+    ],
+  },
+];
+
+export function AdminShell({
+  children,
+  title,
+  role = "admin",
+  name,
+}: {
+  children: ReactNode;
+  title?: string;
+  role?: "superadmin" | "admin" | "subadmin";
+  name?: string;
+}) {
+  const sub = role === "subadmin";
   const router = useRouter();
 
   const handleLogout = async () => {
@@ -58,14 +88,14 @@ export function AdminShell({ children, title }: { children: ReactNode; title?: s
   return (
     <PortalShell
       portalLabel="Admin"
-      homeHref="/admin"
-      sections={ADMIN_SECTIONS}
-      footerItems={ADMIN_FOOTER}
+      homeHref={sub ? "/admin/partners" : "/admin"}
+      sections={sub ? SUBADMIN_SECTIONS : ADMIN_SECTIONS}
+      footerItems={sub ? [] : ADMIN_FOOTER}
       externalLink={{ href: "/", label: "Live Site" }}
       user={{
-        name: "Admin Console",
-        subtitle: "System Administrator",
-        settingsHref: "/admin/settings",
+        name: name || "Admin Console",
+        subtitle: sub ? "Sub-admin" : role === "superadmin" ? "Super Admin" : "Administrator",
+        settingsHref: sub ? "/admin/team" : "/admin/settings",
       }}
       onLogout={handleLogout}
       title={title}

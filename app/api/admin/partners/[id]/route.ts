@@ -4,15 +4,17 @@ import { isValidObjectId } from "mongoose";
 import { dbConnect } from "@/lib/db";
 import { Partner } from "@/lib/models/Partner";
 import { PartnerSchema, isReservedSlug } from "@/lib/validation/partner";
-import { requireAdmin } from "@/lib/admin-auth";
+import { canAccessPartner } from "@/lib/admin-scope";
+import { isSubadmin, requireAdmin } from "@/lib/admin-auth";
 import { applyContactChange } from "@/lib/partner-contact";
 import { invalidatePartnerCache } from "@/lib/partner-auth";
 
 export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
   try {
-    await requireAdmin();
+    const admin = await requireAdmin();
     const params = await props.params;
     const { id } = params;
+    if (!(await canAccessPartner(admin, id))) return Response.json({ ok: false, error: "Partner not found" }, { status: 404 });
 
     if (!isValidObjectId(id)) {
       return NextResponse.json({ ok: false, error: "Invalid ID" }, { status: 400 });
@@ -38,9 +40,10 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
 
 export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
   try {
-    await requireAdmin();
+    const admin = await requireAdmin();
     const params = await props.params;
     const { id } = params;
+    if (!(await canAccessPartner(admin, id))) return Response.json({ ok: false, error: "Partner not found" }, { status: 404 });
 
     if (!isValidObjectId(id)) {
       return NextResponse.json({ ok: false, error: "Invalid ID" }, { status: 400 });
@@ -94,7 +97,8 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
     if (data.whatsappGroupLink !== undefined) existing.whatsappGroupLink = data.whatsappGroupLink;
     if (data.zoomLink !== undefined) existing.zoomLink = data.zoomLink;
     if (data.isActive !== undefined) existing.isActive = data.isActive;
-    if (data.sharePercent !== undefined) existing.sharePercent = data.sharePercent;
+    // Revenue share is set by full admins only.
+    if (data.sharePercent !== undefined && !isSubadmin(admin)) existing.sharePercent = data.sharePercent;
     if (data.tagline !== undefined) existing.tagline = data.tagline;
     if (data.mentorBio !== undefined) existing.mentorBio = data.mentorBio;
     if (data.logoUrl !== undefined) existing.logoUrl = data.logoUrl;
@@ -136,9 +140,11 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
 
 export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
   try {
-    await requireAdmin();
+    const admin = await requireAdmin();
+    if (isSubadmin(admin)) return Response.json({ ok: false, error: "Only admins can delete partners" }, { status: 403 });
     const params = await props.params;
     const { id } = params;
+    if (!(await canAccessPartner(admin, id))) return Response.json({ ok: false, error: "Partner not found" }, { status: 404 });
 
     if (!isValidObjectId(id)) {
       return NextResponse.json({ ok: false, error: "Invalid ID" }, { status: 400 });

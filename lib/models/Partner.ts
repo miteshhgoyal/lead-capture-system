@@ -108,6 +108,8 @@ export interface IPartner {
   artDirection?: ArtDirectionSpec | null;
   variantConfig?: ComponentVariantMap | null;
   createdBy?: string;
+  /** Admin / sub-admin account that created this partner (null for self-signups and legacy rows). */
+  createdByAdminId?: Types.ObjectId | null;
   /** Partner portal login id (lowercase). Absent for partners that have no portal access yet. */
   /** Business share (0-100) of the revenue from this partner's leads. Admin-only: no partner-facing route writes it. */
   sharePercent?: number;
@@ -223,6 +225,7 @@ const partnerSchema = new Schema<IPartner>(
     artDirection: { type: Schema.Types.Mixed, default: null },
     variantConfig: { type: Schema.Types.Mixed, default: null },
     createdBy: { type: String, trim: true },
+    createdByAdminId: { type: Schema.Types.ObjectId, ref: "AdminUser", default: null, index: true },
     sharePercent: { type: Number, default: 0, min: 0, max: 100 },
     loginId: { type: String, lowercase: true, trim: true },
     style: { type: String, trim: true, maxlength: 300, default: "Hinglish casual" },

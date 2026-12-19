@@ -68,11 +68,13 @@ export async function handleBotRoute(req: Request, path: string[]): Promise<Resp
     case "GET status": {
       const admin = await adminOr401();
       if (admin instanceof Response) return admin;
+      if (admin.role === "subadmin") return fail(403, "forbidden");
       return json({ ok: true, status: await botStatus() });
     }
     case "POST setup": {
       const admin = await adminOr401();
       if (admin instanceof Response) return admin;
+      if (admin.role === "subadmin") return fail(403, "forbidden");
       if (!sameOrigin(req)) return fail(403, "bad_origin");
       const r = await ensureWebhook(true);
       return json({ ok: r.ok, result: r, status: await botStatus() }, r.ok ? 200 : 502);

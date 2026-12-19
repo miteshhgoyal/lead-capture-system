@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { PARTNER_PAGE_EDITING } from "@/lib/partner-features";
 import { type ReactNode } from "react";
 import {
   IndianRupee,
@@ -36,7 +37,9 @@ export function PartnerShell({ partner, autodm = false, children }: Props) {
     {
       title: "Channels & Page",
       items: [
-        { href: "/partner/portal/my-page", label: "My Page", Icon: Palette, keywords: "landing page branding logo" },
+        ...(PARTNER_PAGE_EDITING
+          ? [{ href: "/partner/portal/my-page", label: "My Page", Icon: Palette, keywords: "landing page branding logo" }]
+          : []),
         { href: "/partner/portal/telegram", label: "Telegram", Icon: Send, keywords: "channel broadcasts style" },
         ...(autodm
           ? [{ href: "/autodm", label: "AutoDM", Icon: MessageCircle, keywords: "instagram automations dm" }]

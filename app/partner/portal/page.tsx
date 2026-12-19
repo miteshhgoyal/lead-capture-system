@@ -38,6 +38,8 @@ import {
 import { ShareLinkCard } from "./PortalClient";
 import { OnboardingCard } from "./OnboardingCard";
 import { getOnboarding } from "@/lib/onboarding";
+import { cacheWrap } from "@/lib/redis";
+import { partnerDashKey } from "@/lib/partner-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -58,50 +60,62 @@ export default async function PartnerDashboardPage() {
   startOfToday.setHours(0, 0, 0, 0);
   const weekAgo = new Date(startOfToday.getTime() - 7 * 24 * 3600 * 1000);
 
-  const [paymentsData, total, today, week, recent, pendingTelegram, onboarding, leadsByDayRaw, statusRaw, capitalRaw, experienceRaw, stateRaw] = await Promise.all([
+  // Lead stats are cached per partner (L1 + Redis, 20 s) and dropped as soon as a new lead arrives,
+  // so moving around the portal does not re-run 9 aggregations every time.
+  const loadLeadStats = async () => {
+    const [total, today, week, recent, leadsByDayRaw, statusRaw, capitalRaw, experienceRaw, stateRaw] = await Promise.all([
+        Lead.countDocuments(match),
+        Lead.countDocuments({ $and: [match, { createdAt: { $gte: startOfToday } }] } as never),
+        Lead.countDocuments({ $and: [match, { createdAt: { $gte: weekAgo } }] } as never),
+        Lead.find(match).select("name phone email status createdAt").sort({ createdAt: -1 }).limit(6).lean()
+          .then((rows) => rows.map((l) => ({ _id: String(l._id), name: l.name, phone: l.phone, email: l.email, status: l.status, createdAt: new Date(l.createdAt).toISOString() }))),
+        Lead.aggregate<{ _id: string; total: number; new: number; contacted: number; joined: number; notInterested: number }>([
+          { $match: { $and: [match, { createdAt: { $type: "date" } }] } as never },
+          {
+            $group: {
+              _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "+05:30" } },
+              total: { $sum: 1 },
+              new: { $sum: { $cond: [{ $eq: ["$status", "new"] }, 1, 0] } },
+              contacted: { $sum: { $cond: [{ $eq: ["$status", "contacted"] }, 1, 0] } },
+              joined: { $sum: { $cond: [{ $eq: ["$status", "joined"] }, 1, 0] } },
+              notInterested: { $sum: { $cond: [{ $eq: ["$status", "not-interested"] }, 1, 0] } },
+            },
+          },
+          { $sort: { _id: 1 } },
+        ]),
+        Lead.aggregate<{ _id: string; count: number }>([
+          { $match: match },
+          { $group: { _id: "$status", count: { $sum: 1 } } },
+        ]),
+        Lead.aggregate<{ _id: string | null; count: number }>([
+          { $match: match },
+          { $group: { _id: "$capital", count: { $sum: 1 } } },
+          { $sort: { count: -1 } },
+          { $limit: 5 },
+        ]),
+        Lead.aggregate<{ _id: string | null; count: number }>([
+          { $match: { $and: [match, { experience: { $nin: [null, ""] } }] } as never },
+          { $group: { _id: "$experience", count: { $sum: 1 } } },
+          { $sort: { count: -1 } },
+        ]),
+        Lead.aggregate<{ _id: string | null; count: number }>([
+          { $match: { $and: [match, { state: { $nin: [null, ""] } }] } as never },
+          { $group: { _id: "$state", count: { $sum: 1 } } },
+          { $sort: { count: -1 } },
+          { $limit: 5 },
+        ]),
+    ]);
+    return { total, today, week, recent, leadsByDayRaw, statusRaw, capitalRaw, experienceRaw, stateRaw };
+  };
+
+  const [paymentsData, stats, pendingTelegram, onboarding] = await Promise.all([
     getSinglePartnerPayments(partner),
-    Lead.countDocuments(match),
-    Lead.countDocuments({ $and: [match, { createdAt: { $gte: startOfToday } }] } as never),
-    Lead.countDocuments({ $and: [match, { createdAt: { $gte: weekAgo } }] } as never),
-    Lead.find(match).select("name phone email status createdAt").sort({ createdAt: -1 }).limit(6).lean(),
+    cacheWrap(partnerDashKey(partner._id), 20, loadLeadStats, { l1TtlMs: 10_000 }),
     countPendingApprovals(partner._id),
     getOnboarding(partner),
-    Lead.aggregate<{ _id: string; total: number; new: number; contacted: number; joined: number; notInterested: number }>([
-      { $match: { $and: [match, { createdAt: { $type: "date" } }] } as never },
-      {
-        $group: {
-          _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "+05:30" } },
-          total: { $sum: 1 },
-          new: { $sum: { $cond: [{ $eq: ["$status", "new"] }, 1, 0] } },
-          contacted: { $sum: { $cond: [{ $eq: ["$status", "contacted"] }, 1, 0] } },
-          joined: { $sum: { $cond: [{ $eq: ["$status", "joined"] }, 1, 0] } },
-          notInterested: { $sum: { $cond: [{ $eq: ["$status", "not-interested"] }, 1, 0] } },
-        },
-      },
-      { $sort: { _id: 1 } },
-    ]),
-    Lead.aggregate<{ _id: string; count: number }>([
-      { $match: match },
-      { $group: { _id: "$status", count: { $sum: 1 } } },
-    ]),
-    Lead.aggregate<{ _id: string | null; count: number }>([
-      { $match: match },
-      { $group: { _id: "$capital", count: { $sum: 1 } } },
-      { $sort: { count: -1 } },
-      { $limit: 5 },
-    ]),
-    Lead.aggregate<{ _id: string | null; count: number }>([
-      { $match: { $and: [match, { experience: { $nin: [null, ""] } }] } as never },
-      { $group: { _id: "$experience", count: { $sum: 1 } } },
-      { $sort: { count: -1 } },
-    ]),
-    Lead.aggregate<{ _id: string | null; count: number }>([
-      { $match: { $and: [match, { state: { $nin: [null, ""] } }] } as never },
-      { $group: { _id: "$state", count: { $sum: 1 } } },
-      { $sort: { count: -1 } },
-      { $limit: 5 },
-    ]),
   ]);
+  const { total, today, week, leadsByDayRaw, statusRaw, capitalRaw, experienceRaw, stateRaw } = stats;
+  const recent = stats.recent.map((l) => ({ ...l, createdAt: new Date(l.createdAt) }));
 
   const revenue = paymentsData.revenue;
   const percent = partner.sharePercent ?? 0;

@@ -26,14 +26,14 @@ export async function POST(req: Request): Promise<Response> {
   }
 
   const { email, password } = parsed.data;
-  const ok = await authenticateAdmin(email, password);
+  const user = await authenticateAdmin(email, password);
 
-  if (!ok) {
+  if (!user) {
     // Artificial delay to prevent timing brute-force
     await new Promise((r) => setTimeout(r, 600));
     return fail(401, "invalid_credentials", { message: "Invalid email or password." });
   }
 
-  await createAdminSession({ email });
-  return json({ ok: true, email });
+  await createAdminSession(user);
+  return json({ ok: true, email, role: user.role, redirect: user.role === "subadmin" ? "/admin/partners" : "/admin" });
 }

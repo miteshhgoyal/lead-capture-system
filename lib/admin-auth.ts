@@ -1,10 +1,16 @@
 import { cookies } from "next/headers";
-import { SignJWT, jwtVerify } from "jose";
+import { SignJWT } from "jose";
 import { scrypt, scryptSync, randomBytes, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { dbConnect } from "./db";
 import { AdminUser } from "./models/AdminUser";
 import { fail } from "./http";
+import { cacheDel, cacheWrap } from "./redis";
+import { adminKey, readAdminToken, type AdminClaims, type AdminRole } from "./admin-token";
+
+export type { AdminClaims, AdminRole };
+export const isSubadmin = (a: { role?: AdminRole }) => a.role === "subadmin";
+export const adminUserCacheKey = (id: string) => `admin:user:${id}`;
 
 const scryptAsync = promisify(scrypt);
 
@@ -47,14 +53,10 @@ export async function verifyPasswordAsync(password: string, combinedHash: string
   }
 }
 
-function adminKey(): Uint8Array {
-  const secret = process.env.ADMIN_SESSION_SECRET || "default_development_secret_32_chars_minimum_len";
-  return new TextEncoder().encode(secret.padEnd(32, "0"));
-}
-
-export async function createAdminSession(payload: { email: string; id?: string }): Promise<void> {
-  const token = await new SignJWT({ sub: payload.id || "admin", email: payload.email })
+export async function createAdminSession(payload: { email: string; id?: string; role?: AdminRole; name?: string }): Promise<void> {
+  const token = await new SignJWT({ email: payload.email, role: payload.role ?? "admin", name: payload.name ?? "" })
     .setProtectedHeader({ alg: "HS256" })
+    .setSubject(payload.id || "admin")
     .setIssuedAt()
     .setExpirationTime(`${MAX_AGE}s`)
     .sign(adminKey());
@@ -80,21 +82,37 @@ export async function clearAdminSession(): Promise<void> {
   });
 }
 
-export async function requireAdmin(): Promise<{ email: string; id?: string }> {
+/**
+ * The signed-in admin (with role). Sub-admins are re-checked against the DB (cached 30 s) so a
+ * deactivated or deleted sub-admin loses access right away instead of when the cookie expires.
+ */
+export async function requireAdmin(): Promise<AdminClaims> {
   const cookieJar = await cookies();
-  const token = cookieJar.get(ADMIN_COOKIE)?.value;
-  if (!token) throw Object.assign(new Error("unauthorized"), { status: 401 });
-
-  try {
-    const { payload } = await jwtVerify(token, adminKey(), { algorithms: ["HS256"] });
-    return { email: (payload.email as string) || "admin@example.com", id: payload.sub };
-  } catch (e) {
-    if (e instanceof Error && (e as { status?: number }).status) throw e;
-    throw Object.assign(new Error("unauthorized"), { status: 401 });
+  const claims = await readAdminToken(cookieJar.get(ADMIN_COOKIE)?.value);
+  if (!claims) throw Object.assign(new Error("unauthorized"), { status: 401 });
+  if (claims.role === "subadmin") {
+    const active = await cacheWrap<boolean>(adminUserCacheKey(String(claims.id)), 30, async () => {
+      await dbConnect();
+      const u = await AdminUser.findById(claims.id).select("isActive role").lean().catch(() => null);
+      return Boolean(u && u.isActive !== false && u.role === "subadmin");
+    });
+    if (!active) throw Object.assign(new Error("unauthorized"), { status: 401 });
   }
+  return claims;
 }
 
-export async function adminOr401(): Promise<{ email: string; id?: string } | Response> {
+/** Full admins only (superadmin / admin). Sub-admins get 403. */
+export async function requireFullAdmin(): Promise<AdminClaims> {
+  const a = await requireAdmin();
+  if (a.role === "subadmin") throw Object.assign(new Error("forbidden"), { status: 403 });
+  return a;
+}
+
+export async function invalidateAdminUser(id: string): Promise<void> {
+  await cacheDel(adminUserCacheKey(id));
+}
+
+export async function adminOr401(): Promise<AdminClaims | Response> {
   try {
     return await requireAdmin();
   } catch (e) {
@@ -103,31 +121,35 @@ export async function adminOr401(): Promise<{ email: string; id?: string } | Res
   }
 }
 
-export async function authenticateAdmin(emailInput: string, passwordInput: string): Promise<boolean> {
+/** Returns the session claims for valid credentials, otherwise null. */
+export async function authenticateAdmin(emailInput: string, passwordInput: string): Promise<AdminClaims | null> {
   const email = emailInput.trim().toLowerCase();
   const pass = passwordInput.trim();
 
-  // 1. Check DB admin user
+  // 1. DB admin / sub-admin
   try {
     await dbConnect();
     const adminUser = await AdminUser.findOne({ email }).lean();
     if (adminUser && adminUser.passwordHash) {
       const match = await verifyPasswordAsync(pass, adminUser.passwordHash);
       if (match) {
+        if (adminUser.isActive === false) return null;
         void AdminUser.updateOne({ _id: adminUser._id }, { $set: { lastLoginAt: new Date() } }).catch(() => {});
-        return true;
+        return { email, id: String(adminUser._id), role: adminUser.role ?? "admin", name: adminUser.name };
       }
+      // A sub-admin's email never falls through to the ENV super-admin check.
+      if (adminUser.role === "subadmin") return null;
     }
   } catch (err) {
     console.error("[auth] DB check error:", err);
   }
 
-  // 2. Fallback to ENV admin credentials
+  // 2. ENV super-admin
   const envEmail = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
   const envPass = (process.env.ADMIN_PASSWORD || "").trim();
   if (envEmail && envPass && email === envEmail && pass === envPass) {
-    return true;
+    return { email, id: "admin", role: "superadmin", name: "Admin" };
   }
 
-  return false;
+  return null;
 }

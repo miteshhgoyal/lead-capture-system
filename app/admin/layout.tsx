@@ -18,13 +18,18 @@ async function AdminAuthGuard({ children }: { children: ReactNode }) {
     return <>{children}</>;
   }
 
+  let admin: Awaited<ReturnType<typeof requireAdmin>>;
   try {
-    await requireAdmin();
+    admin = await requireAdmin();
   } catch {
     redirect("/admin/login");
   }
 
-  return <AdminShell>{children}</AdminShell>;
+  return (
+    <AdminShell role={admin.role} name={admin.name || admin.email}>
+      {children}
+    </AdminShell>
+  );
 }
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {

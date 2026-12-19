@@ -5,7 +5,7 @@ import { ArrowRight, Check, Lock, Mail, MessageCircle, Phone, Send } from "lucid
 import { getArchetypeWidgetBundle } from "@/lib/page-builder/archetype-data";
 import type { Archetype, CtaMode } from "@/lib/page-builder/types";
 import { CAPITAL_OPTIONS, PROFESSION_OPTIONS, validateLeadClient } from "@/lib/validation/lead-client";
-import { COUNTRIES, DIAL_CODE_OPTIONS } from "./country-data";
+import { COUNTRIES, DIAL_CODE_OPTIONS, dialCodeOf } from "./country-data";
 import { Confetti } from "./Confetti";
 import { LeadExtraFields, useCountryStates } from "./LeadExtraFields";
 
@@ -48,7 +48,9 @@ export function ProLeadForm({
   const eid = (f: string) => `${uid}-${f}-err`;
 
   const [name, setName] = useState("");
-  const [phoneCountryCode, setPhoneCountryCode] = useState<string>(COUNTRIES[0].dialCode);
+  // WhatsApp prefix is independent of the country of residence (keyed by ISO so +1 US/CA etc. stay distinct).
+  const [phoneIso, setPhoneIso] = useState<string>("IN");
+  const phoneCountryCode = dialCodeOf(phoneIso);
   const [country, setCountry] = useState<string>(COUNTRIES[0].name);
   const [phone, setPhone] = useState("");
   const { states: stateOptions, loading: statesLoading } = useCountryStates(country);
@@ -400,12 +402,12 @@ export function ProLeadForm({
             <select
               id={fid("countryCode")}
               aria-label="WhatsApp country code"
-              value={phoneCountryCode}
-              onChange={(e) => setPhoneCountryCode(e.target.value)}
+              value={phoneIso}
+              onChange={(e) => setPhoneIso(e.target.value)}
               className="min-h-[44px] w-28 shrink-0 rounded-[var(--radius-xl,0.5rem)] border border-hairline-strong bg-bg px-2.5 text-base font-medium text-ink focus:border-accent focus:outline-none sm:w-auto sm:text-sm"
             >
               {DIAL_CODE_OPTIONS.map((c) => (
-                <option key={c.dialCode} value={c.dialCode}>
+                <option key={c.code} value={c.code}>
                   {c.code} {c.dialCode}
                 </option>
               ))}

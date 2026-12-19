@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useState, useTransition, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Check, ImagePlus, Loader2 } from "lucide-react";
 import { Button, Field, Input, Textarea } from "@/components/admin/AdminPrimitives";
 import { slugify } from "@/lib/validation/partner";
 import { getReadableTextColor } from "@/lib/theme-utils";
 import { PhoneInput } from "@/components/partner/ContactFields";
+import { partnerSignupAction } from "./signup-action";
 
 const PRESETS = ["#3b36e0", "#0ea5e9", "#10b981", "#f59e0b", "#ef4444", "#ec4899", "#8b5cf6", "#0f172a"];
 
@@ -18,7 +18,6 @@ type SlugState = "idle" | "checking" | "ok" | "taken";
  * Used in the hero of `/` and on /partner/join. On success the partner is signed in and sent to the portal.
  */
 export function PartnerSignupForm() {
-  const router = useRouter();
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [email, setEmail] = useState("");
@@ -38,7 +37,7 @@ export function PartnerSignupForm() {
 
   const [hp, setHp] = useState("");
   const [uploading, setUploading] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busy, startSubmit] = useTransition();
   const [error, setError] = useState("");
 
   // Live availability check for the page link
@@ -93,24 +92,18 @@ export function PartnerSignupForm() {
     if (!/^\d{6,14}$/.test(phoneNumber.replace(/[\s-]/g, ""))) return setError("Enter a valid phone number (without the country code).");
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("Enter a valid email address.");
     if (slugState === "taken") return setError(slugReason || "That link is taken. Pick another.");
-    setBusy(true);
-    try {
-      const normalizedEmail = email.trim().toLowerCase();
-      const res = await fetch("/api/partners/signup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, slug, loginId: normalizedEmail, password, email: normalizedEmail, phoneCountryCode, phoneNumber, telegramLink, whatsappGroupLink, tagline, mentorBio, logoUrl, primaryColor, hp_company: hp }),
-      });
-      const data = (await res.json()) as { ok?: boolean; error?: string };
-      if (res.ok && data.ok) {
-        router.replace("/partner/portal");
-        return;
-      } else setError(data.error ?? "Could not sign you up.");
-    } catch {
-      setError("Network error. Please try again.");
-    } finally {
-      setBusy(false);
-    }
+    const normalizedEmail = email.trim().toLowerCase();
+    startSubmit(async () => {
+      try {
+        // Server Action: creates the partner, sets the session and redirects to the portal in one response.
+        const res = await partnerSignupAction({ name, slug, loginId: normalizedEmail, password, email: normalizedEmail, phoneCountryCode, phoneNumber, telegramLink, whatsappGroupLink, tagline, mentorBio, logoUrl, primaryColor, hp_company: hp });
+        if (res?.error) setError(res.error);
+      } catch (err) {
+        // redirect() is delivered as a navigation, not an error; anything else is a real failure.
+        if (err && typeof err === "object" && "digest" in err && String((err as { digest?: unknown }).digest).startsWith("NEXT_REDIRECT")) throw err;
+        setError("Network error. Please try again.");
+      }
+    });
   };
 
   const ink = getReadableTextColor(primaryColor);

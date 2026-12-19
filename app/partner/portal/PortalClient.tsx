@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Check, Copy, ExternalLink, Link2, Shuffle } from "lucide-react";
 import { Button, Card } from "@/components/admin/AdminPrimitives";
 import { useToast } from "@/components/admin/Toast";
+import { PARTNER_PAGE_EDITING } from "@/lib/partner-features";
 
 /** Public link of the partner with copy / open / shuffle-layout actions. */
 export function ShareLinkCard({ slug, bare = false }: { slug: string; bare?: boolean }) {
@@ -59,7 +60,7 @@ export function ShareLinkCard({ slug, bare = false }: { slug: string; bare?: boo
           variant="primary"
           size="sm"
           onClick={copy}
-          className="col-span-2 w-full sm:w-auto"
+          className={`${PARTNER_PAGE_EDITING ? "col-span-2" : ""} w-full sm:w-auto`}
           icon={copied ? <Check className="size-3.5" strokeWidth={2} aria-hidden="true" /> : <Copy className="size-3.5" strokeWidth={1.35} aria-hidden="true" />}
         >
           {copied ? "Copied!" : "Copy link"}
@@ -73,6 +74,7 @@ export function ShareLinkCard({ slug, bare = false }: { slug: string; bare?: boo
           <ExternalLink className="size-3.5 text-warm-gray" strokeWidth={1.35} aria-hidden="true" />
           Open
         </a>
+        {PARTNER_PAGE_EDITING && (
         <Button
           variant="secondary"
           size="sm"
@@ -83,6 +85,7 @@ export function ShareLinkCard({ slug, bare = false }: { slug: string; bare?: boo
         >
           {busy ? "Shuffling…" : "Shuffle layout"}
         </Button>
+        )}
       </div>
     </div>
   );

@@ -50,6 +50,12 @@ export async function GET(req: Request) {
       query.capital = capital;
     }
 
+    // Filter by State / Experience
+    const stateF = searchParams.get("state");
+    if (stateF && stateF !== "all") query.state = stateF;
+    const experience = searchParams.get("experience");
+    if (experience && experience !== "all") query.experience = experience;
+
     // Filter by Date Range
     const startDate = searchParams.get("startDate");
     const endDate = searchParams.get("endDate");

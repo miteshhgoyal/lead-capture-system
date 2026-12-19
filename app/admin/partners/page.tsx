@@ -1287,7 +1287,7 @@ export default function PartnersPage() {
             </div>
 
             <div className="grid grid-cols-1 gap-3 pt-1 min-[420px]:grid-cols-2">
-              <div className="rounded-[10px] border border-stone-border bg-pure-white p-3">
+              <div className="portal-card rounded-xl border border-stone-border bg-pure-white p-3">
                 <span className="mb-2 block text-[10px] font-medium uppercase tracking-wider text-warm-gray">Light Preview</span>
                 <div
                   style={{ backgroundColor: primaryColor, color: getReadableTextColor(primaryColor) }}

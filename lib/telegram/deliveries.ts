@@ -5,8 +5,7 @@
  */
 import type { Types } from "mongoose";
 import { dbConnect } from "@/lib/db";
-import { BotError, rewrite } from "@/lib/bot";
-import { postToChat } from "./post";
+import { BotError, rewrite, sendToChat } from "@/bot";
 import { Broadcast } from "@/lib/models/Broadcast";
 import { Delivery, type IDelivery } from "@/lib/models/Delivery";
 import { Partner } from "@/lib/models/Partner";
@@ -275,7 +274,7 @@ export async function approveDelivery(
   }
 
   try {
-    const sent = await postToChat(group.chatId, claimed.preview, String(claimed._id));
+    const sent = await sendToChat(group.chatId, claimed.preview, String(claimed._id));
     const sentAt = new Date();
     const marked = await Delivery.updateOne(
       { _id: id, status: "sending" },

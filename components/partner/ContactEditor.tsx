@@ -152,7 +152,7 @@ function ContactField({ kind, c }: { kind: "phone" | "email"; c: ContactState })
   };
 
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-[10px] border border-stone-border bg-pure-white p-4 shadow-seline-md">
+    <form onSubmit={submit} className="space-y-3 portal-card rounded-xl border border-stone-border bg-pure-white p-4 shadow-seline-md">
       <div className="flex items-center justify-between gap-2">
         <label className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-warm-gray">
           {isPhone ? (

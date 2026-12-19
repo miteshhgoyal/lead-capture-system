@@ -38,6 +38,8 @@ export async function GET(req: Request) {
       capitalBreakdown,
       professionBreakdown,
       countryBreakdown,
+      stateBreakdown,
+      experienceBreakdown,
       overTimeData,
     ] = await Promise.all([
       Lead.countDocuments({}),
@@ -87,6 +89,21 @@ export async function GET(req: Request) {
         { $limit: 8 },
       ]),
 
+      // State breakdown (leads that gave one)
+      Lead.aggregate([
+        { $match: { ...matchQuery, state: { $nin: [null, ""] } } },
+        { $group: { _id: "$state", count: { $sum: 1 } } },
+        { $sort: { count: -1 } },
+        { $limit: 10 },
+      ]),
+
+      // Trading experience breakdown
+      Lead.aggregate([
+        { $match: { ...matchQuery, experience: { $nin: [null, ""] } } },
+        { $group: { _id: "$experience", count: { $sum: 1 } } },
+        { $sort: { count: -1 } },
+      ]),
+
       // Leads over time (grouped by YYYY-MM-DD)
       Lead.aggregate([
         { $match: matchQuery },
@@ -126,6 +143,8 @@ export async function GET(req: Request) {
         count: p.count,
       })),
       countryBreakdown: countryBreakdown.map((c) => ({ country: c._id || "Unknown", count: c.count })),
+      stateBreakdown: stateBreakdown.map((s) => ({ state: s._id as string, count: s.count })),
+      experienceBreakdown: experienceBreakdown.map((e) => ({ experience: e._id as string, count: e.count })),
       overTime: overTimeData.map((d) => ({ date: d._id, count: d.count })),
     });
   } catch (error: any) {

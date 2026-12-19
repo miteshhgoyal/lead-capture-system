@@ -1,4 +1,4 @@
-import { BotError, rewrite } from "@/lib/bot";
+import { BotError, rewrite } from "@/bot";
 import { fail, json, readJson, sameOrigin } from "@/lib/http";
 import { partnerOr401 } from "@/lib/partner-auth";
 import { hit } from "@/lib/rate-limit";

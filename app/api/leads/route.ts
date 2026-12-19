@@ -3,7 +3,7 @@ import { dbConnect } from "@/lib/db";
 import { Lead } from "@/lib/models/Lead";
 import { Partner } from "@/lib/models/Partner";
 import { SiteSettings } from "@/lib/models/SiteSettings";
-import { LeadFormSchema, normalizePhone } from "@/lib/validation/lead";
+import { LeadFormSchema, normalizePhone, resolveLeadState } from "@/lib/validation/lead";
 import { hit, clientIp } from "@/lib/rate-limit";
 import { triggerLeadAutomations } from "@/lib/automations";
 import { phoneForms } from "@/lib/partner-revenue";
@@ -55,6 +55,9 @@ export async function POST(req: Request) {
     }
 
     const data = parsed.data;
+    const stateCheck = resolveLeadState(data.country, data.state);
+    if (!stateCheck.ok) return jsonResponse({ ok: false, error: "Please select your state" }, { status: 400 });
+    const leadState = stateCheck.state;
     const ip = clientIp(req);
 
     // Rate limiting: 10 lead submissions per 60s per IP.
@@ -128,6 +131,8 @@ export async function POST(req: Request) {
       existing.profession = data.profession;
       existing.capital = data.capital;
       existing.country = data.country;
+      existing.state = leadState;
+      existing.experience = data.experience;
       existing.isDuplicate = true;
       existing.duplicateCount = (existing.duplicateCount || 0) + 1;
       // Attribution (where they first came from) is never overwritten by another partner's page.
@@ -154,6 +159,8 @@ export async function POST(req: Request) {
         profession: data.profession,
         capital: data.capital,
         country: data.country,
+        state: leadState,
+        experience: data.experience,
         partnerId,
         partnerSlug,
         partnerName,

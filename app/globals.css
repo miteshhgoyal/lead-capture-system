@@ -55,22 +55,23 @@
   --font-roobert: "Roobert", var(--font-roobert), var(--font-inter), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-display: var(--font-roobert);
 
-  /* Warm Stone Neutrals + Pure Brand Blue Accent (#004fec) */
-  --color-stone-canvas: #fafaf9;
+  /* Portal palette: clean white + blue (same palette as the OSA learner panel). Only the admin / partner panels use these. */
+  --color-stone-canvas: #f5f8ff;
   --color-pure-white: #ffffff;
-  --color-stone-border: #e8e6e5;
-  --color-stone-muted: #d6d3d1;
-  --color-ash-gray: #a8a29e;
-  --color-warm-gray: #78716c;
-  --color-ink-black: #0c0a09;
-  --color-soot: #1c1917;
-  --color-blue-wash: #e4edff;
-  --color-blue-signal: #004fec;
-  --color-blue-edge: #003ec2;
+  --color-stone-border: #dce5f5;
+  --color-stone-muted: #c5d3ec;
+  --color-ash-gray: #8a94ab;
+  --color-warm-gray: #5b6782;
+  --color-ink-black: #0f1a33;
+  --color-soot: #1b2540;
+  --color-blue-wash: #e8f0ff;
+  --color-blue-signal: #0b6bff;
+  --color-blue-edge: #0a58d6;
 
-  --shadow-seline-md: rgba(0, 0, 0, 0.05) 0px 4px 16px 0px;
-  --shadow-seline-subtle: rgba(0, 0, 0, 0.05) 0px 1px 2px 0px;
-  --shadow-seline-xl: rgba(17, 12, 46, 0.12) 0px 12px 45px 0px;
+  --shadow-seline-md: 0 1px 2px 0 rgba(15, 26, 51, 0.05);
+  --shadow-seline-subtle: 0 1px 2px 0 rgba(15, 26, 51, 0.05);
+  --shadow-seline-xl: 0 10px 30px -8px rgba(15, 26, 51, 0.18);
+  --shadow-glow: 0 1px 2px 0 rgba(11, 107, 255, 0.25);
 
   --color-bg: var(--bg);
   --color-alt: var(--bg-alt);
@@ -824,18 +825,18 @@ noscript .fg-draw {
   --accent-ink: #ffffff;
   --accent-text: #004fec;
 
-  /* Warm Stone Neutrals */
-  --bg: #fafaf9;
-  --bg-alt: #f5f4f2;
+  /* Cool blue-tinted neutrals */
+  --bg: #f5f8ff;
+  --bg-alt: #edf2fc;
   --card: #ffffff;
-  --surface-hover: #fafaf9;
-  --ink: #0c0a09;
-  --ink-body: #0c0a09;
-  --ink-grid: rgba(12, 10, 9, 0.06);
-  --mute: #78716c;
-  --faint: #a8a29e;
-  --hairline: #e8e6e5;
-  --hairline-strong: #d6d3d1;
+  --surface-hover: #f5f8ff;
+  --ink: #0f1a33;
+  --ink-body: #0f1a33;
+  --ink-grid: rgba(11, 22, 51, 0.06);
+  --mute: #5b6782;
+  --faint: #8a94ab;
+  --hairline: #dce5f5;
+  --hairline-strong: #c5d3ec;
 
   /* Restrained Semantic Status (status, deltas & alerts only) */
   --up: #15803d;
@@ -857,9 +858,9 @@ noscript .fg-draw {
   --bronze: var(--ink-body);
 
   /* Elevation (Seline flat content cards + floating preview xl) */
-  --shadow-card: rgba(0, 0, 0, 0.05) 0px 4px 16px 0px;
-  --shadow-popover: rgba(17, 12, 46, 0.12) 0px 12px 45px 0px;
-  --backdrop: rgba(12, 10, 9, 0.36);
+  --shadow-card: 0 1px 2px 0 rgba(15, 26, 51, 0.05);
+  --shadow-popover: rgba(10, 29, 71, 0.18) 0px 18px 50px -8px;
+  --backdrop: rgba(6, 19, 49, 0.42);
   --shadow: var(--shadow-card);
   --shadow-lg: var(--shadow-popover);
   --inset: none;
@@ -903,33 +904,48 @@ noscript .fg-draw {
 
 .portal-theme ::selection {
   background: #ccdcff;
-  color: #0c0a09;
+  color: #0b1633;
 }
 
 .portal-canvas-dots {
-  background-image: radial-gradient(#d6d3d1 1px, transparent 1px);
+  background-image: radial-gradient(#c9d4e6 1px, transparent 1px);
   background-size: 16px 16px;
 }
 
 .portal-skeleton {
   background: linear-gradient(
     90deg,
-    #f5f4f2 25%,
-    #e8e6e5 50%,
-    #f5f4f2 75%
+    #eef2fa 25%,
+    #e0e7f4 50%,
+    #eef2fa 75%
   );
   background-size: 200% 100%;
   animation: f-shimmer 1.5s ease-in-out infinite;
 }
 
 .seline-highlight {
-  display: inline-block;
-  border-radius: 4px;
-  background-color: #e4edff;
-  color: #004fec;
-  padding: 2px 8px;
-  font-weight: 400;
-  line-height: 1.18;
+  color: #0b6bff;
+  font-weight: inherit;
+}
+.portal-card {
+  transition: border-color 0.15s ease;
+}
+.portal-icon-chip {
+  background: #e8f0ff;
+  color: #0b6bff;
+}
+.portal-rise {
+  animation: portal-rise 0.25s ease-out both;
+}
+@keyframes portal-rise {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+.portal-glass {
+  background: #ffffff;
+}
+.portal-main-bg {
+  background: #f5f8ff;
 }
 
 @media (prefers-reduced-motion: reduce) {

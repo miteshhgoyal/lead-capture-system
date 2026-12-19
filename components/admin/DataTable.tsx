@@ -290,20 +290,20 @@ export function DataTable<T>({
       <button
         type="button"
         onClick={() => setShowColMenu((v) => !v)}
-        className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-stone-border bg-pure-white px-3 text-xs font-medium text-ink-black transition hover:bg-stone-canvas"
+        className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-stone-border bg-pure-white px-3 text-xs font-medium text-ink-black transition hover:bg-stone-canvas"
       >
         <Columns3 className="size-3.5 text-warm-gray" strokeWidth={1.35} aria-hidden="true" />
         <span>Columns</span>
       </button>
       {showColMenu && (
-        <div className="absolute right-0 top-full z-30 mt-1.5 w-48 rounded-[10px] border border-stone-border bg-pure-white p-1.5 shadow-seline-xl animate-[f-fadein_.15s_ease-out]">
+        <div className="absolute right-0 top-full z-30 mt-1.5 w-48 portal-card rounded-xl border border-stone-border bg-pure-white p-1.5 shadow-seline-xl animate-[f-fadein_.15s_ease-out]">
           <div className="px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.06em] text-ash-gray">
             Toggle columns
           </div>
           {columns.map((col) => (
             <label
               key={col.key}
-              className="flex cursor-pointer items-center gap-2.5 rounded-[6px] px-2.5 py-1.5 text-xs text-ink-black transition hover:bg-stone-canvas"
+              className="flex cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-1.5 text-xs text-ink-black transition hover:bg-stone-canvas"
             >
               <input
                 type="checkbox"
@@ -364,7 +364,7 @@ export function DataTable<T>({
       className={
         flat
           ? "bg-pure-white"
-          : "rounded-[10px] border border-stone-border bg-pure-white shadow-seline-md"
+          : "portal-card rounded-xl border border-stone-border bg-pure-white shadow-seline-md"
       }
     >
       {!hideToolbar && (
@@ -377,7 +377,7 @@ export function DataTable<T>({
           onToggleDensity={hideDensityToggle ? undefined : toggleDensity}
           toolbar={toolbar}
           legend={legend}
-          className={flat ? "" : "rounded-t-[10px] px-4"}
+          className={flat ? "" : "rounded-t-[22px] px-4"}
         />
       )}
 
@@ -385,7 +385,7 @@ export function DataTable<T>({
       <div
         ref={scrollRef}
         className={`overflow-auto cursor-grab transition-opacity ${
-          flat ? "max-h-[60vh]" : `max-h-[70vh] ${hideToolbar ? "rounded-t-[10px]" : ""} ${!hasFooter ? "rounded-b-[10px]" : ""}`
+          flat ? "max-h-[60vh]" : `max-h-[70vh] ${hideToolbar ? "rounded-t-[22px]" : ""} ${!hasFooter ? "rounded-b-[22px]" : ""}`
         } ${(isFetching || (loading && data.length > 0)) && !showSkeleton ? "opacity-60" : ""}`}
         aria-busy={isFetching || loading}
       >
@@ -577,7 +577,7 @@ export function DataTable<T>({
       {hasFooter && (
         <div
           className={`flex flex-wrap items-center justify-between gap-3 border-t border-stone-border bg-pure-white py-3 text-xs text-warm-gray ${
-            flat ? "" : "sticky bottom-0 rounded-b-[10px] px-4"
+            flat ? "" : "sticky bottom-0 rounded-b-[22px] px-4"
           }`}
         >
           <div className="flex items-center gap-4">
@@ -593,7 +593,7 @@ export function DataTable<T>({
                   aria-label="Rows per page"
                   value={pageSize}
                   onChange={(e) => onPageSizeChange(Number(e.target.value))}
-                  className="h-7 rounded-[6px] border border-stone-muted bg-pure-white px-2 text-xs text-ink-black outline-none focus-visible:border-blue-edge"
+                  className="h-7 rounded-[10px] border border-stone-muted bg-pure-white px-2 text-xs text-ink-black outline-none focus-visible:border-blue-edge"
                 >
                   {PAGE_SIZE_OPTIONS.map((s) => (
                     <option key={s} value={s}>

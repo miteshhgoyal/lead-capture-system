@@ -13,7 +13,8 @@
     "verify:render": "node scripts/verify-render.mjs",
     "seed": "tsx --env-file=.env scripts/seed.ts",
     "migrate": "tsx --env-file=.env scripts/migrate.ts",
-    "backfill": "tsx --env-file=.env scripts/backfill-pages.ts"
+    "backfill": "tsx --env-file=.env scripts/backfill-pages.ts",
+    "bot:import": "tsx --env-file=.env scripts/import-bot-data.ts"
   },
   "dependencies": {
     "cloudinary": "^2.11.0",

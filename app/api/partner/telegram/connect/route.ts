@@ -5,7 +5,7 @@ import { fail, json, readJson, sameOrigin } from "@/lib/http";
 import { dbConnect } from "@/lib/db";
 import { partnerOr401 } from "@/lib/partner-auth";
 import { hit } from "@/lib/rate-limit";
-import { channelAddLink } from "@/lib/bot";
+import { channelAddLink } from "@/bot";
 import { ConnectToken } from "@/lib/models/ConnectToken";
 import { TelegramGroup } from "@/lib/models/TelegramGroup";
 import { channelUsername } from "@/lib/telegram/links";
@@ -17,7 +17,7 @@ const BodySchema = z.object({ kind: z.enum(["primary", "extra"]).default("primar
 /**
  * Starts a "connect Telegram channel" session and returns the Telegram link that adds the bot
  * to a channel as admin. Nothing has to be posted: when the bot is added, the webhook matches the
- * channel to this open session (see app/api/telegram/webhook) and GET below reports it.
+ * channel to this open session (see bot/chats.ts, bot/crm.ts) and GET below reports it.
  */
 export async function POST(req: Request): Promise<Response> {
   if (!sameOrigin(req)) return fail(403, "forbidden");
@@ -33,7 +33,7 @@ export async function POST(req: Request): Promise<Response> {
 
   let url: string;
   try {
-    url = channelAddLink();
+    url = await channelAddLink();
   } catch {
     return fail(503, "Telegram is not configured yet. Please contact the admin.");
   }

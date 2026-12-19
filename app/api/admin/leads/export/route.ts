@@ -37,6 +37,12 @@ export async function GET(req: Request) {
     const capital = searchParams.get("capital");
     if (capital && capital !== "all") query.capital = capital;
 
+    // Filter by State / Experience
+    const stateF = searchParams.get("state");
+    if (stateF && stateF !== "all") query.state = stateF;
+    const experience = searchParams.get("experience");
+    if (experience && experience !== "all") query.experience = experience;
+
     const startDate = searchParams.get("startDate");
     const endDate = searchParams.get("endDate");
     if (startDate || endDate) {
@@ -61,6 +67,8 @@ export async function GET(req: Request) {
       "Profession",
       "Capital",
       "Country",
+      "State",
+      "Trading Experience",
       "Partner Name",
       "Partner Slug",
       "Source",
@@ -84,6 +92,8 @@ export async function GET(req: Request) {
       escapeCsvCell(l.profession),
       escapeCsvCell(l.capital),
       escapeCsvCell(l.country),
+      escapeCsvCell(l.state || ""),
+      escapeCsvCell(l.experience || ""),
       escapeCsvCell(l.partnerName),
       escapeCsvCell(l.partnerSlug),
       escapeCsvCell(l.source),

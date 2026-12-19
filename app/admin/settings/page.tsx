@@ -195,7 +195,7 @@ export default function SettingsPage() {
         <div className="grid gap-6 lg:grid-cols-12">
           {/* Left Settings Sub-nav */}
           <nav aria-label="Settings sections" className="lg:col-span-3">
-            <div className="sticky top-6 space-y-1 rounded-[10px] border border-stone-border bg-pure-white p-2 shadow-seline-md">
+            <div className="sticky top-6 space-y-1 portal-card rounded-xl border border-stone-border bg-pure-white p-2 shadow-seline-md">
               {NAV_SECTIONS.map((s) => (
                 <a
                   key={s.id}

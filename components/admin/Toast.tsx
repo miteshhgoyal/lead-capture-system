@@ -47,7 +47,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={t.id}
             role="status"
-            className="pointer-events-auto flex items-center justify-between gap-3 rounded-[10px] border border-stone-border bg-pure-white px-4 py-3 text-sm font-normal text-ink-black shadow-seline-xl transition-all animate-[f-modalin_.2s_ease-out]"
+            className="pointer-events-auto flex items-center justify-between gap-3 portal-card rounded-xl border border-stone-border bg-pure-white px-4 py-3 text-sm font-normal text-ink-black shadow-seline-xl transition-all animate-[f-modalin_.2s_ease-out]"
           >
             <div className="flex min-w-0 items-center gap-2.5">
               {t.type === "error" ? (

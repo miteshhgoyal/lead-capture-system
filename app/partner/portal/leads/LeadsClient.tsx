@@ -11,6 +11,7 @@ import {
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { UnifiedFilterBar, type UnifiedFilterDef } from "@/components/ui/UnifiedFilterBar";
 import { formatINR } from "@/lib/format";
+import { EXPERIENCE_OPTIONS, INDIAN_STATES, OUTSIDE_INDIA } from "@/lib/validation/lead-client";
 
 interface Row {
   id: string;
@@ -18,6 +19,8 @@ interface Row {
   phone: string;
   email: string;
   country: string;
+  state: string;
+  experience: string;
   status: string;
   revenue: number;
   createdAt: string;
@@ -44,6 +47,8 @@ export function LeadsClient() {
   const [debounced, setDebounced] = useState("");
   const [status, setStatus] = useState("all");
   const [paid, setPaid] = useState("all");
+  const [stateF, setStateF] = useState("all");
+  const [experience, setExperience] = useState("all");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [sortField, setSortField] = useState("createdAt");
@@ -62,12 +67,14 @@ export function LeadsClient() {
     if (debounced) q.set("q", debounced);
     if (status !== "all") q.set("status", status);
     if (paid !== "all") q.set("paid", paid);
+    if (stateF !== "all") q.set("state", stateF);
+    if (experience !== "all") q.set("experience", experience);
     if (startDate) q.set("startDate", startDate);
     if (endDate) q.set("endDate", endDate);
     q.set("sortField", sortField);
     q.set("sortOrder", sortDir);
     return q;
-  }, [debounced, status, paid, startDate, endDate, sortField, sortDir]);
+  }, [debounced, status, paid, stateF, experience, startDate, endDate, sortField, sortDir]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -103,12 +110,14 @@ export function LeadsClient() {
     void load();
   }, [load]);
 
-  const hasFilters = Boolean(search || status !== "all" || paid !== "all" || startDate || endDate);
+  const hasFilters = Boolean(search || status !== "all" || paid !== "all" || stateF !== "all" || experience !== "all" || startDate || endDate);
   const clear = () => {
     setSearch("");
     setDebounced("");
     setStatus("all");
     setPaid("all");
+    setStateF("all");
+    setExperience("all");
     setStartDate("");
     setEndDate("");
     setPage(1);
@@ -128,6 +137,8 @@ export function LeadsClient() {
     { key: "phone", header: "Phone", render: (r) => <span className="font-mono text-xs text-mute">{r.phone}</span> },
     { key: "email", header: "Email", render: (r) => <span className="font-mono text-xs text-mute">{r.email}</span> },
     { key: "country", header: "Country", sortable: true },
+    { key: "state", header: "State", sortable: true, render: (r) => <span className="whitespace-nowrap text-xs text-ink">{r.state || "–"}</span> },
+    { key: "experience", header: "Experience", sortable: true, render: (r) => <span className="whitespace-nowrap text-xs text-mute">{r.experience || "–"}</span> },
     {
       key: "status",
       header: "Status",
@@ -178,6 +189,33 @@ export function LeadsClient() {
         setPage(1);
       },
       options: Object.entries(STATUS).map(([v, s]) => ({ value: v, label: s.label })),
+    },
+    {
+      kind: "select",
+      key: "state",
+      label: "State",
+      emptyValue: "all",
+      emptyLabel: "All states",
+      searchable: true,
+      value: stateF,
+      onChange: (v) => {
+        setStateF(v);
+        setPage(1);
+      },
+      options: [...INDIAN_STATES, OUTSIDE_INDIA].map((s) => ({ value: s, label: s })),
+    },
+    {
+      kind: "select",
+      key: "experience",
+      label: "Experience",
+      emptyValue: "all",
+      emptyLabel: "All levels",
+      value: experience,
+      onChange: (v) => {
+        setExperience(v);
+        setPage(1);
+      },
+      options: EXPERIENCE_OPTIONS.map((e) => ({ value: e, label: e })),
     },
     {
       kind: "select",

@@ -1,0 +1,57 @@
+/** Routes one Telegram update to its handler (same order bot.py registered its handlers). */
+import { linkGroup, migrateChat, trackChat } from "./chats";
+import { isOwner, ownerCallback, ownerCommands, ownerHelp, ownerMessage } from "./owner";
+import { ownerId } from "./config";
+import { repo } from "./repo";
+import * as tg from "./telegram";
+import type { TgMessage, TgUpdate } from "./telegram";
+
+/** "/start@MyBot TOKEN" → {cmd:"start", args:["TOKEN"]}. null for non-commands and commands for another bot. */
+export function parseCommand(msg: TgMessage, botUsername: string): { cmd: string; args: string[] } | null {
+  const text = msg.text ?? "";
+  const ent = msg.entities?.find((e) => e.type === "bot_command" && e.offset === 0);
+  if (!ent) return null;
+  const [cmd, at] = text.slice(1, ent.length).split("@");
+  if (at && at.toLowerCase() !== botUsername.toLowerCase()) return null;
+  return { cmd: cmd.toLowerCase(), args: text.slice(ent.length).trim().split(/\s+/).filter(Boolean) };
+}
+
+async function onMessage(msg: TgMessage): Promise<void> {
+  if (msg.migrate_to_chat_id) return migrateChat(msg.chat.id, msg.migrate_to_chat_id);
+  const isPrivate = msg.chat.type === "private";
+  const isGroup = msg.chat.type === "group" || msg.chat.type === "supergroup";
+  const isCommand = !!msg.entities?.some((e) => e.type === "bot_command" && e.offset === 0);
+  if (!isCommand) {
+    if (isPrivate && msg.text && isOwner(msg.from, msg.chat)) await ownerMessage(msg);
+    return;
+  }
+  const cmd = parseCommand(msg, (await tg.getMe()).username);
+  if (!cmd) return;
+  if (cmd.cmd === "start" && isGroup) return linkGroup(msg, cmd.args);
+  if (!isPrivate) return;
+  if (cmd.cmd === "start" || cmd.cmd === "help") {
+    if (isOwner(msg.from, msg.chat)) return ownerHelp(msg);
+    await tg.sendMessage(msg.chat.id, "To connect your channel, use the Telegram page in your partner portal.");
+    return;
+  }
+  const h = ownerCommands[cmd.cmd];
+  if (h && isOwner(msg.from, msg.chat)) await h(msg);
+}
+
+/**
+ * Handles one update. With `dedupe` (webhook), an update Telegram delivers twice is handled once.
+ * Errors are logged, never thrown: one bad update must not block the others.
+ */
+export async function processUpdate(u: TgUpdate, opts: { dedupe?: boolean } = {}): Promise<void> {
+  try {
+    if (opts.dedupe && !(await repo().updates.firstSeen(u.update_id))) return;
+    if (u.my_chat_member) await trackChat(u.my_chat_member);
+    else if (u.callback_query) {
+      const q = u.callback_query;
+      await tg.answerCallbackQuery(q.id).catch(() => undefined);
+      if (ownerId() && q.from.id === ownerId()) await ownerCallback(q);
+    } else if (u.message) await onMessage(u.message);
+  } catch (e) {
+    console.error(`[bot] update ${u.update_id} failed:`, e);
+  }
+}

@@ -1,7 +1,7 @@
 /**
  * Attaches a Telegram chat to a partner, used by both ways a channel gets connected:
- *   - the bot service's webhook (`channel_added`), and
- *   - the site checking Telegram itself (lib/telegram/direct.ts), when the bot service sends nothing.
+ *   - the bot's webhook (`channel_added`), and
+ *   - the site checking Telegram itself (lib/telegram/direct.ts), when the bot sends nothing.
  * Rules: channels only; the landing-page ("primary") channel must be the one the landing page links to.
  */
 import type { Types } from "mongoose";

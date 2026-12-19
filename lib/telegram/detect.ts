@@ -1,19 +1,17 @@
 /**
  * The site checks Telegram itself for the bot in the partner's landing-page channel, so connecting
- * works even when the bot service sends no webhook (Telegram gives bots no "/start" in channels).
+ * works even when the bot sends no webhook (Telegram gives bots no "/start" in channels).
  *
- * With TELEGRAM_BOT_TOKEN: getChat(@channel) + getChatMember(bot) → numeric chat id, type, admin rights.
- * Without it: falls back to the bot service's GET /groups/@channel (if it accepts usernames).
+ * getChat(@channel) + getChatMember(bot) → numeric chat id, type, admin rights (bot/service.ts inspectChat).
  * Only public channels (t.me/<username>) can be checked; private invite-link channels need the webhook.
  */
 import { dbConnect } from "@/lib/db";
-import { BotError, groupInfo } from "@/lib/bot";
+import { BotError, botConfigured, botUsername, inspectChat } from "@/bot";
 import { ConnectToken } from "@/lib/models/ConnectToken";
 import { Partner } from "@/lib/models/Partner";
 import { TelegramGroup } from "@/lib/models/TelegramGroup";
 import { channelUsername } from "@/lib/telegram/links";
 import { attachChannel, recordRefusal, type AttachResult } from "@/lib/telegram/attach";
-import { directConfigured, inspectChat } from "@/lib/telegram/direct";
 
 const MIN_INTERVAL_MS = 3000;
 
@@ -47,11 +45,11 @@ export async function detectSession(sessionId: string): Promise<DetectOutcome> {
     await ConnectToken.updateOne({ _id: s._id, usedAt: null }, { $set: { checkCode: code, checkMessage: message } });
     return { ok: false, error: "waiting", message };
   };
-  const bot = `@${(process.env.BOT_USERNAME ?? "").trim().replace(/^@/, "") || "our bot"}`;
+  const bot = `@${(() => { try { return botUsername(); } catch { return "our bot"; } })()}`;
   const alreadyMine = await TelegramGroup.findOne({ partnerId: partner._id, active: true, username }).select("_id isPrimary").lean();
 
   try {
-    if (directConfigured()) {
+    if (botConfigured()) {
       const info = await inspectChat(`@${username}`);
       if (!info) return note("channel_not_found", `Telegram can't find @${username}. Make sure the channel is public and its link is t.me/${username}.`);
       if (info.botStatus === "left" || info.botStatus === "kicked") return note("bot_not_in_channel", `${bot} is not in @${username} yet. Add it as an admin there.`);
@@ -76,24 +74,8 @@ export async function detectSession(sessionId: string): Promise<DetectOutcome> {
       });
     }
 
-    // No token on the site: ask the bot service (works if its /groups/{chat_id} accepts "@username").
-    let g: Awaited<ReturnType<typeof groupInfo>>;
-    try {
-      g = await groupInfo(`@${username}`);
-    } catch (e) {
-      console.warn(`[telegram] TELEGRAM_BOT_TOKEN is not set and the bot service could not look up @${username}:`, e instanceof BotError ? e.code : e);
-      return note(
-        "site_not_configured",
-        "We can't confirm the connection automatically yet (the site's Telegram token is missing). Please contact the admin; your channel setup is fine."
-      );
-    }
-    if (!g.can_post) {
-      if (/admin/i.test(g.status ?? "")) {
-        await recordRefusal(session, "cannot_post", "The bot is an admin but \"Post messages\" is off. Turn it on in the channel's admin settings.");
-      }
-      return { ok: false, error: "waiting", message: "" };
-    }
-    return attachChannel(partner, session, { chatId: `@${username}`, chatType: "channel", title: g.title ?? username, username, via: "site" });
+    console.warn("[telegram] BOT_TOKEN is not set: cannot check channels");
+    return note("site_not_configured", "We can't confirm the connection automatically yet (the bot is not configured). Please contact the admin; your channel setup is fine.");
   } catch (e) {
     // Not found / not a member yet are the normal "still waiting" answers.
     if (e instanceof BotError && (e.status === 400 || e.status === 403 || e.status === 404)) return { ok: false, error: "waiting", message: "" };
@@ -103,11 +85,11 @@ export async function detectSession(sessionId: string): Promise<DetectOutcome> {
 }
 
 /**
- * Cron: channels connected by the site's own check are unknown to the bot service, so it sends no
+ * Cron: channels connected by the site's own check are unknown to the bot, so it sends no
  * "removed" webhook for them. Re-check that the bot can still post; mark them disconnected otherwise.
  */
 export async function verifySiteChannels(max = 30): Promise<number> {
-  if (!directConfigured()) return 0;
+  if (!botConfigured()) return 0;
   await dbConnect();
   const list = await TelegramGroup.find({ active: true, connectedVia: "site" }).sort({ updatedAt: 1 }).limit(max).select("_id chatId").lean();
   let dropped = 0;

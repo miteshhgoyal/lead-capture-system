@@ -10,6 +10,7 @@ import {
 } from "@/lib/validation/lead-client";
 import { COUNTRIES, type CountryOption } from "./country-data";
 import { Confetti } from "./Confetti";
+import { LeadExtraFields } from "./LeadExtraFields";
 import { ArrowRight, Lock, MessageCircle, Send, Zap } from "lucide-react";
 
 interface LeadFormProps {
@@ -82,6 +83,8 @@ function WebinarLeadFormInner({
   const [email, setEmail] = useState("");
   const [age, setAge] = useState<string>("");
   const [profession, setProfession] = useState("");
+  const [stateName, setStateName] = useState("");
+  const [experience, setExperience] = useState("");
   const [honeypot, setHoneypot] = useState("");
 
   const [tracking, setTracking] = useState<{
@@ -135,6 +138,8 @@ function WebinarLeadFormInner({
       age: parseInt(age, 10),
       profession: profession,
       country: selectedCountry.name,
+      state: stateName,
+      experience,
       hp_company: honeypot,
       ...tracking,
     };
@@ -553,7 +558,24 @@ function WebinarLeadFormInner({
             </select>
           </div>
 
-          {/* 7. Submit Button */}
+          {/* 7. State + trading experience */}
+          <LeadExtraFields
+            country={selectedCountry.name}
+            state={stateName}
+            experience={experience}
+            onState={(v) => {
+              setStateName(v);
+              if (fieldErrors.state) setFieldErrors((prev) => ({ ...prev, state: "" }));
+            }}
+            onExperience={(v) => {
+              setExperience(v);
+              if (fieldErrors.experience) setFieldErrors((prev) => ({ ...prev, experience: "" }));
+            }}
+            errors={fieldErrors}
+            controlClass={controlBase}
+          />
+
+          {/* 8. Submit Button */}
           <button
             type="submit"
             disabled={isPending}

@@ -41,7 +41,7 @@ export function Drawer({ isOpen, title, description, onClose, children, footer }
           <div>
             <div className="flex items-start justify-between gap-3 border-b border-stone-border pb-4">
               <div className="min-w-0">
-                <h2 id="drawer-title" className="font-display text-[20px] font-normal tracking-[-0.01em] text-ink-black">
+                <h2 id="drawer-title" className="text-base font-semibold text-ink-black">
                   {title}
                 </h2>
                 {description && <p className="mt-0.5 text-xs text-warm-gray">{description}</p>}

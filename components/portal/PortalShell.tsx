@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
-  Bell,
   ChevronRight,
   ExternalLink,
   LogOut,
@@ -17,7 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { ToastProvider } from "@/components/admin/Toast";
-import { Avatar, Breadcrumb, Dropdown, Modal, SearchInput } from "@/components/admin/AdminPrimitives";
+import { Avatar, Dropdown, Modal, SearchInput } from "@/components/admin/AdminPrimitives";
 import { SiteLogo, SiteLogoMark } from "@/components/ui/SiteLogo";
 
 export interface PortalNavItem {
@@ -80,6 +79,7 @@ export function PortalShell({
   const currentItem = allItems.find((item) => isCurrent(item.href));
   const pageTitle = title ?? currentItem?.label ?? "Overview";
 
+
   // Global keyboard shortcut: Cmd/Ctrl + K opens quick navigation
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -103,7 +103,7 @@ export function PortalShell({
     );
   }, [allItems, searchQuery]);
 
-  const renderNavLink = (item: PortalNavItem, isRail: boolean) => {
+  const renderNavLink = (item: PortalNavItem) => {
     const active = isCurrent(item.href);
     const Icon = item.Icon;
     return (
@@ -111,318 +111,170 @@ export function PortalShell({
         key={item.href}
         href={item.href}
         onClick={() => setMobileOpen(false)}
-        title={isRail ? item.label : undefined}
+        title={collapsed ? item.label : undefined}
         aria-current={active ? "page" : undefined}
-        className={`group flex min-h-9 items-center gap-3 rounded-full px-3 py-1.5 text-[14px] transition-colors duration-150 ${
-          isRail ? "justify-center px-0" : ""
-        } ${
-          active
-            ? "border border-stone-border bg-stone-canvas font-medium text-ink-black"
-            : "border border-transparent font-normal text-warm-gray hover:bg-stone-canvas/70 hover:text-ink-black"
+        className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${collapsed ? "lg:justify-center lg:px-0" : ""} ${
+          active ? "bg-blue-signal/10 text-blue-signal" : "text-ink-black/70 hover:bg-stone-canvas hover:text-ink-black"
         }`}
       >
-        <span
-          className={`flex size-7 shrink-0 items-center justify-center rounded-[4px] transition-colors duration-150 ${
-            active
-              ? "text-blue-signal"
-              : "text-ash-gray group-hover:text-ink-black"
-          }`}
-        >
-          <Icon className="size-[17px]" strokeWidth={1.35} aria-hidden="true" />
-        </span>
-        {!isRail && <span className="truncate">{item.label}</span>}
+        <Icon className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+        <span className={`flex-1 truncate ${collapsed ? "lg:hidden" : ""}`}>{item.label}</span>
       </Link>
     );
   };
 
-  const renderSidebarContent = (isRail: boolean) => (
-    <div className="flex h-full flex-col justify-between overflow-y-auto">
-      <div>
-        {/* Brand + Collapse Toggle */}
-        <div
-          className={`flex h-16 items-center border-b border-stone-border ${
-            isRail ? "justify-center px-2" : "justify-between gap-2 px-4"
-          }`}
-        >
-          <Link
-            href={homeHref}
-            onClick={() => setMobileOpen(false)}
-            className="flex min-w-0 items-center gap-2.5"
-            aria-label={`${portalLabel} home`}
-          >
-            {isRail ? (
-              <SiteLogoMark className="size-8" />
-            ) : (
-              <>
-                <SiteLogo forceLight className="h-7" />
-                <span className="shrink-0 rounded-full border border-stone-border bg-stone-canvas px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-warm-gray">
-                  {portalLabel}
-                </span>
-              </>
-            )}
-          </Link>
-
-          {!isRail && (
-            <button
-              type="button"
-              onClick={() => setCollapsed(true)}
-              aria-label="Collapse sidebar"
-              title="Collapse sidebar"
-              className="hidden size-8 shrink-0 items-center justify-center rounded-full text-warm-gray transition hover:bg-stone-canvas hover:text-ink-black lg:inline-flex"
-            >
-              <PanelLeftClose className="size-4" strokeWidth={1.35} aria-hidden="true" />
-            </button>
-          )}
-        </div>
-
-        {isRail && (
-          <div className="hidden justify-center border-b border-stone-border py-2 lg:flex">
-            <button
-              type="button"
-              onClick={() => setCollapsed(false)}
-              aria-label="Expand sidebar"
-              title="Expand sidebar"
-              className="inline-flex size-8 items-center justify-center rounded-full text-warm-gray transition hover:bg-stone-canvas hover:text-ink-black"
-            >
-              <PanelLeftOpen className="size-4" strokeWidth={1.35} aria-hidden="true" />
-            </button>
-          </div>
-        )}
-
-        {/* Grouped Navigation */}
-        <nav aria-label={`${portalLabel} navigation`} className="space-y-6 px-3 py-5">
-          {sections.map((section) => (
-            <div key={section.title} className="space-y-1">
-              {!isRail && (
-                <div className="px-3 pb-1 text-[10px] font-medium uppercase tracking-[0.08em] text-ash-gray">
-                  {section.title}
-                </div>
-              )}
-              <div className="space-y-0.5">{section.items.map((item) => renderNavLink(item, isRail))}</div>
-            </div>
-          ))}
-        </nav>
-      </div>
-
-      {/* Footer group: Settings / Account / Logout */}
-      <div className="space-y-2.5 border-t border-stone-border p-3">
-        {footerItems.length > 0 && (
-          <div className="space-y-0.5 pb-1">{footerItems.map((item) => renderNavLink(item, isRail))}</div>
-        )}
-
-        <div
-          className={`flex items-center gap-2.5 rounded-[10px] border border-stone-border bg-stone-canvas p-2 ${
-            isRail ? "justify-center" : ""
-          }`}
-        >
-          <Avatar src={user.avatarUrl} name={user.name} size="sm" />
-          {!isRail && (
-            <div className="min-w-0 flex-1">
-              <span className="block truncate text-xs font-medium text-ink-black">{user.name}</span>
-              <span className="block truncate text-[11px] text-warm-gray">{user.subtitle}</span>
-            </div>
-          )}
-          {!isRail && (
-            <button
-              type="button"
-              onClick={onLogout}
-              aria-label="Sign out"
-              title="Sign out"
-              className="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-warm-gray transition hover:bg-down-bg hover:text-down"
-            >
-              <LogOut className="size-3.5" strokeWidth={1.35} aria-hidden="true" />
-            </button>
-          )}
-        </div>
-
-        {isRail && (
-          <button
-            type="button"
-            onClick={onLogout}
-            aria-label="Sign out"
-            title="Sign out"
-            className="flex h-9 w-full items-center justify-center rounded-full text-warm-gray transition hover:bg-down-bg hover:text-down"
-          >
-            <LogOut className="size-4" strokeWidth={1.35} aria-hidden="true" />
-          </button>
-        )}
-      </div>
-    </div>
-  );
+  const openSearch = () => {
+    setSearchQuery("");
+    setSearchOpen(true);
+  };
 
   return (
     <ToastProvider>
       <div className="portal-theme flex h-dvh overflow-hidden bg-stone-canvas font-sans text-ink-black antialiased">
-        {/* Desktop Sidebar */}
+        {mobileOpen && <div className="fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={() => setMobileOpen(false)} aria-hidden="true" />}
+
         <aside
-          className={`hidden shrink-0 flex-col border-r border-stone-border bg-pure-white transition-[width] duration-200 ease-out lg:flex ${
-            collapsed ? "w-[72px]" : "w-[256px]"
-          }`}
+          className={`fixed inset-y-0 left-0 z-40 flex w-60 shrink-0 flex-col border-r border-stone-border bg-pure-white transition-[transform,width] duration-200 lg:static lg:translate-x-0 ${
+            mobileOpen ? "translate-x-0" : "-translate-x-full"
+          } ${collapsed ? "lg:w-[68px]" : "lg:w-60"}`}
         >
-          {renderSidebarContent(collapsed)}
+          <div className={`flex h-16 items-center gap-2 border-b border-stone-border ${collapsed ? "lg:justify-center lg:px-0" : ""} px-5`}>
+            <Link href={homeHref} onClick={() => setMobileOpen(false)} aria-label={`${portalLabel} home`} className="flex min-w-0 items-center gap-2">
+              {collapsed ? (
+                <>
+                  <SiteLogo forceLight className="h-7 lg:hidden" />
+                  <SiteLogoMark className="hidden size-8 lg:inline-flex" />
+                </>
+              ) : (
+                <SiteLogo forceLight className="h-7" />
+              )}
+            </Link>
+            <button
+              type="button"
+              onClick={() => setMobileOpen(false)}
+              aria-label="Close menu"
+              className="ml-auto rounded-md p-1.5 text-warm-gray hover:bg-stone-canvas lg:hidden"
+            >
+              <X className="size-5" aria-hidden="true" />
+            </button>
+          </div>
+
+          <nav className="flex-1 space-y-3 overflow-y-auto p-3" aria-label={`${portalLabel} navigation`}>
+            {sections.map((section, idx) => (
+              <div key={section.title} className={idx > 0 ? "border-t border-stone-border/70 pt-3" : ""}>
+                <p className={`px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-ink-black/45 ${collapsed ? "lg:hidden" : ""}`}>
+                  {section.title}
+                </p>
+                <div className="space-y-0.5">{section.items.map(renderNavLink)}</div>
+              </div>
+            ))}
+          </nav>
+
+          <div className="space-y-1 border-t border-stone-border p-3">
+            {footerItems.map(renderNavLink)}
+            <button
+              type="button"
+              onClick={onLogout}
+              className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-ink-black/70 transition-colors hover:bg-down-bg hover:text-down ${collapsed ? "lg:justify-center lg:px-0" : ""}`}
+            >
+              <LogOut className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+              <span className={collapsed ? "lg:hidden" : ""}>Sign out</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setCollapsed((c) => !c)}
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              className={`hidden w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-ink-black/50 transition-colors hover:bg-stone-canvas hover:text-ink-black lg:flex ${collapsed ? "lg:justify-center lg:px-0" : ""}`}
+            >
+              {collapsed ? <PanelLeftOpen className="size-4" aria-hidden="true" /> : <PanelLeftClose className="size-4" aria-hidden="true" />}
+              <span className={collapsed ? "lg:hidden" : ""}>Collapse</span>
+            </button>
+          </div>
         </aside>
 
-        {/* Mobile Sidebar Overlay */}
-        {mobileOpen && (
-          <div className="fixed inset-0 z-50 lg:hidden">
-            <div
-              className="fixed inset-0 bg-backdrop backdrop-blur-[2px] animate-[f-fadein_.15s_ease-out]"
-              onClick={() => setMobileOpen(false)}
-            />
-            <div className="fixed inset-y-0 left-0 w-[264px] max-w-[85vw] border-r border-stone-border bg-pure-white shadow-seline-xl animate-[f-modalin_.2s_ease-out]">
-              <button
-                type="button"
-                onClick={() => setMobileOpen(false)}
-                aria-label="Close sidebar"
-                className="absolute right-3 top-4 z-10 inline-flex size-8 items-center justify-center rounded-full text-warm-gray hover:bg-stone-canvas hover:text-ink-black"
-              >
-                <X className="size-4" strokeWidth={1.35} aria-hidden="true" />
-              </button>
-              {renderSidebarContent(false)}
-            </div>
-          </div>
-        )}
-
-        {/* Main Workspace */}
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-          {/* 64px Top Bar */}
-          <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-stone-border bg-pure-white px-4 sm:px-6 lg:px-10">
-            <div className="flex min-w-0 items-center gap-3">
+          <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-stone-border bg-pure-white px-4 sm:px-6">
+            <div className="flex min-w-0 items-center gap-2">
               <button
                 type="button"
                 onClick={() => setMobileOpen(true)}
-                className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-stone-border text-warm-gray transition hover:bg-stone-canvas hover:text-ink-black lg:hidden"
-                aria-label="Open sidebar"
+                className="rounded-md p-1.5 text-warm-gray hover:bg-stone-canvas lg:hidden"
+                aria-label="Open menu"
               >
-                <Menu className="size-4" strokeWidth={1.35} aria-hidden="true" />
+                <Menu className="size-5" aria-hidden="true" />
               </button>
-
-              <Breadcrumb
-                items={[
-                  { label: portalLabel, href: homeHref },
-                  { label: pageTitle },
-                ]}
-              />
+              <p className="truncate text-sm font-semibold text-ink-black">{pageTitle}</p>
             </div>
 
-            <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
-              {/* Global Search / Command Trigger */}
+            <div className="flex shrink-0 items-center gap-2">
               <button
                 type="button"
-                onClick={() => {
-                  setSearchQuery("");
-                  setSearchOpen(true);
-                }}
+                onClick={openSearch}
                 aria-label="Quick navigation search"
-                className="hidden h-9 w-56 items-center justify-between rounded-full border border-stone-border bg-stone-canvas px-3.5 text-xs text-warm-gray transition hover:border-blue-edge hover:text-ink-black md:inline-flex"
+                className="hidden h-9 w-56 items-center justify-between rounded-lg border border-stone-border bg-stone-canvas px-3 text-sm text-warm-gray transition hover:border-stone-muted md:inline-flex"
               >
                 <span className="inline-flex items-center gap-2">
-                  <Search className="size-3.5 text-ash-gray" strokeWidth={1.35} aria-hidden="true" />
-                  <span>Jump to page…</span>
+                  <Search className="size-4" aria-hidden="true" />
+                  Search
                 </span>
-                <kbd className="rounded-full border border-stone-border bg-pure-white px-2 py-0.5 text-[10px] font-medium text-warm-gray">
-                  ⌘K
-                </kbd>
+                <kbd className="rounded border border-stone-border bg-pure-white px-1.5 text-[10px] font-medium text-warm-gray">⌘K</kbd>
               </button>
-
               <button
                 type="button"
-                onClick={() => {
-                  setSearchQuery("");
-                  setSearchOpen(true);
-                }}
+                onClick={openSearch}
                 aria-label="Quick navigation search"
-                className="inline-flex size-9 items-center justify-center rounded-full border border-stone-border text-warm-gray transition hover:bg-stone-canvas hover:text-ink-black md:hidden"
+                className="inline-flex size-9 items-center justify-center rounded-lg text-warm-gray hover:bg-stone-canvas md:hidden"
               >
-                <Search className="size-4" strokeWidth={1.35} aria-hidden="true" />
+                <Search className="size-4" aria-hidden="true" />
               </button>
-
               {externalLink && (
                 <Link
                   href={externalLink.href}
                   target="_blank"
-                  className="hidden h-9 items-center gap-1.5 rounded-full border border-stone-border bg-transparent px-4 text-xs font-normal text-ink-black transition hover:border-stone-muted hover:bg-stone-canvas sm:inline-flex"
+                  className="hidden h-9 items-center gap-1.5 rounded-lg border border-stone-border px-3 text-sm font-medium text-ink-black transition hover:bg-stone-canvas sm:inline-flex"
                 >
-                  <span>{externalLink.label}</span>
-                  <ExternalLink className="size-3.5 text-warm-gray" strokeWidth={1.35} aria-hidden="true" />
+                  {externalLink.label}
+                  <ExternalLink className="size-3.5 text-warm-gray" aria-hidden="true" />
                 </Link>
               )}
-
-              {/* Notifications / Quick Status Menu */}
-              <Dropdown
-                trigger={
-                  <button
-                    type="button"
-                    aria-label="Portal shortcuts and status"
-                    className="inline-flex size-9 items-center justify-center rounded-full border border-stone-border text-warm-gray transition hover:bg-stone-canvas hover:text-ink-black"
-                  >
-                    <Bell className="size-4" strokeWidth={1.35} aria-hidden="true" />
-                  </button>
-                }
-              >
-                <div className="px-2.5 py-2">
-                  <p className="text-xs font-medium text-ink-black">{portalLabel} Workspace</p>
-                  <p className="mt-0.5 text-xs text-warm-gray">Use ⌘K anywhere to jump between sections.</p>
-                </div>
-                {externalLink && (
-                  <Link
-                    href={externalLink.href}
-                    target="_blank"
-                    className="flex items-center justify-between rounded-[6px] px-2.5 py-2 text-xs font-normal text-ink-black transition hover:bg-stone-canvas"
-                  >
-                    <span>{externalLink.label}</span>
-                    <ExternalLink className="size-3.5 text-warm-gray" strokeWidth={1.35} aria-hidden="true" />
-                  </Link>
-                )}
-              </Dropdown>
-
-              {/* User Avatar Menu */}
               <Dropdown
                 trigger={
                   <button
                     type="button"
                     aria-label="User account menu"
-                    className="inline-flex h-9 items-center gap-2 rounded-full border border-stone-border bg-pure-white pl-1 pr-2.5 transition hover:bg-stone-canvas"
+                    className="inline-flex h-9 items-center gap-2 rounded-lg pl-1 pr-2 transition hover:bg-stone-canvas"
                   >
                     <Avatar src={user.avatarUrl} name={user.name} size="sm" />
-                    <span className="hidden max-w-[120px] truncate text-xs font-normal text-ink-black xl:inline">
-                      {user.name}
-                    </span>
+                    <span className="hidden max-w-[140px] truncate text-sm font-medium text-ink-black xl:inline">{user.name}</span>
                   </button>
                 }
               >
                 <div className="border-b border-stone-border px-2.5 py-2">
-                  <p className="truncate text-xs font-medium text-ink-black">{user.name}</p>
+                  <p className="truncate text-xs font-semibold text-ink-black">{user.name}</p>
                   <p className="truncate text-[11px] text-warm-gray">{user.subtitle}</p>
                 </div>
                 <div className="pt-1">
                   {user.settingsHref && (
-                    <Link
-                      href={user.settingsHref}
-                      className="flex items-center gap-2 rounded-[6px] px-2.5 py-2 text-xs font-normal text-ink-black transition hover:bg-stone-canvas"
-                    >
-                      <Settings className="size-3.5 text-warm-gray" strokeWidth={1.35} aria-hidden="true" />
-                      <span>Settings</span>
+                    <Link href={user.settingsHref} className="flex items-center gap-2 rounded-md px-2.5 py-2 text-xs text-ink-black transition hover:bg-stone-canvas">
+                      <Settings className="size-3.5 text-warm-gray" aria-hidden="true" />
+                      Settings
                     </Link>
                   )}
                   <button
                     type="button"
                     onClick={onLogout}
-                    className="flex w-full items-center gap-2 rounded-[6px] px-2.5 py-2 text-xs font-normal text-down transition hover:bg-down-bg"
+                    className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-xs text-down transition hover:bg-down-bg"
                   >
-                    <LogOut className="size-3.5" strokeWidth={1.35} aria-hidden="true" />
-                    <span>Sign Out</span>
+                    <LogOut className="size-3.5" aria-hidden="true" />
+                    Sign out
                   </button>
                 </div>
               </Dropdown>
             </div>
           </header>
 
-          {/* Main Scrolling Content */}
           <main className="flex-1 overflow-y-auto bg-stone-canvas">
-            <div className="mx-auto w-full max-w-[1280px] px-4 py-7 sm:px-6 lg:px-10">
-              {children}
-            </div>
+            <div className="mx-auto w-full max-w-[1280px] px-4 py-6 sm:px-6 lg:px-8">{children}</div>
           </main>
         </div>
       </div>

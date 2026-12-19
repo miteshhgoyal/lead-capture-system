@@ -73,11 +73,11 @@ export function SettingsSection({
   return (
     <section
       id={id}
-      className="scroll-mt-24 rounded-[10px] border border-stone-border bg-pure-white shadow-seline-md"
+      className="scroll-mt-24 portal-card rounded-xl border border-stone-border bg-pure-white shadow-seline-md"
     >
       <div className="grid gap-6 p-6 lg:grid-cols-12">
         <div className="lg:col-span-4">
-          <h2 className="font-display text-[20px] font-normal tracking-[-0.01em] text-ink-black">{title}</h2>
+          <h2 className="text-base font-semibold text-ink-black">{title}</h2>
           {description && <p className="mt-1.5 text-[13px] leading-[1.6] text-warm-gray">{description}</p>}
         </div>
         <div className="space-y-4 lg:col-span-8">{children}</div>

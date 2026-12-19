@@ -6,7 +6,7 @@ export type ConnectKind = (typeof CONNECT_KINDS)[number];
 
 /**
  * A "Connect Telegram channel" session (30 min, single use). Created when the partner presses Connect;
- * the bot being added to a channel is matched to the open session (see app/api/telegram/webhook).
+ * the bot being added to a channel is matched to the open session (see lib/telegram/bot-events.ts).
  * The partner page polls it for the result.
  */
 export interface IConnectToken {

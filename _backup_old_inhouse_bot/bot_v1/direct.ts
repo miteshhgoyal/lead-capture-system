@@ -1,11 +1,11 @@
 /**
- * Direct Telegram Bot API access from the site (server-only), using TELEGRAM_BOT_TOKEN —
- * the token of the same bot the broadcast bot service runs (@BOT_USERNAME).
+ * Direct Telegram Bot API access from the site (server-only), using BOT_TOKEN (TELEGRAM_BOT_TOKEN also works) —
+ * the token of the broadcast bot that runs inside this app (bot/).
  *
- * Why: Telegram sends a bot no "/start" when it is added to a *channel*, so the bot service
+ * Why: Telegram sends a bot no "/start" when it is added to a *channel*, so the bot
  * cannot tell the site which partner added it. With the token, the site checks Telegram itself
  * ("is our bot an admin of @channel?") and connects the channel the moment it is added.
- * getChat / getChatMember / sendMessage do not interfere with the bot service's own polling or webhook.
+ * getChat / getChatMember / sendMessage do not interfere with the bot's own polling or webhook.
  */
 
 export class TelegramApiError extends Error {
@@ -18,14 +18,16 @@ export class TelegramApiError extends Error {
   }
 }
 
-export const directConfigured = (): boolean => !!process.env.TELEGRAM_BOT_TOKEN?.trim();
+const token = () => (process.env.BOT_TOKEN ?? process.env.TELEGRAM_BOT_TOKEN ?? "").trim();
+
+export const directConfigured = (): boolean => !!token();
 
 async function tg<T>(method: string, params: Record<string, unknown>, timeoutMs = 10_000): Promise<T> {
-  const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
-  if (!token) throw new TelegramApiError(0, "telegram_token_not_configured");
+  const t = token();
+  if (!t) throw new TelegramApiError(0, "telegram_token_not_configured");
   let res: Response;
   try {
-    res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+    res = await fetch(`https://api.telegram.org/bot${t}/${method}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(params),

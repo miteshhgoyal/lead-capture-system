@@ -1,45 +1,25 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+/**
+ * What the CRM does when the Telegram bot reports something (group connected / removed / migrated, channel
+ * added / updated / removed). This used to be the signed webhook POST /api/telegram/webhook that the separate
+ * bot.fcl.com service called; the bot now runs inside the site (bot/) and calls this function directly.
+ * The answer is what the bot used to get back as JSON (`ok`, `influencer_name`, `message`, ...).
+ */
 import type { Types } from "mongoose";
-import { json } from "@/lib/http";
 import { dbConnect } from "@/lib/db";
 import { ConnectToken } from "@/lib/models/ConnectToken";
-import { Delivery } from "@/lib/models/Delivery";
 import { Partner } from "@/lib/models/Partner";
 import { TelegramGroup, type TelegramChatType } from "@/lib/models/TelegramGroup";
 import { channelUsername, normUsername } from "@/lib/telegram/links";
 import { attachChannel } from "@/lib/telegram/attach";
 
-const MAX_SKEW_SEC = 300;
-
-function validSignature(raw: string, header: string | null): boolean {
-  const secret = process.env.CRM_WEBHOOK_SECRET;
-  if (!secret) return false;
-  const given = (header ?? "").trim().replace(/^sha256=/i, "").toLowerCase();
-  if (!/^[0-9a-f]{64}$/.test(given)) return false;
-  const expected = createHmac("sha256", secret).update(raw, "utf8").digest();
-  return timingSafeEqual(Buffer.from(given, "hex"), expected);
-}
+export type BotEventResult = { ok: boolean; [key: string]: unknown };
 
 const str = (v: unknown) => (typeof v === "string" || typeof v === "number" ? String(v).trim() : "");
 
-/** Events from the Telegram bot (docs/CRM_INTEGRATION.md). Signed with CRM_WEBHOOK_SECRET over the raw body. */
-export async function POST(req: Request): Promise<Response> {
-  const raw = await req.text();
-  if (!validSignature(raw, req.headers.get("x-signature"))) return json({ ok: false, error: "bad_signature" }, 401);
-
-  let body: { event?: unknown; data?: Record<string, unknown>; ts?: unknown };
-  try {
-    body = JSON.parse(raw);
-  } catch {
-    return json({ ok: false, error: "bad_json" }, 400);
-  }
-  const ts = Number(body.ts);
-  if (!Number.isFinite(ts) || Math.abs(Date.now() / 1000 - ts) > MAX_SKEW_SEC) return json({ ok: false, error: "stale" }, 400);
-  const data = body.data ?? {};
-
+export async function handleBotEvent(event: unknown, data: Record<string, unknown>): Promise<BotEventResult> {
   await dbConnect();
 
-  switch (body.event) {
+  switch (event) {
     case "channel_added":
     case "channel_connected":
     case "group_connected":
@@ -55,7 +35,7 @@ export async function POST(req: Request): Promise<Response> {
           { $set: { active: false, disconnectedAt: new Date(), disconnectReason: "removed_from_group" } }
         );
       }
-      return json({ ok: true });
+      return { ok: true };
     }
 
     case "channel_updated": {
@@ -76,7 +56,7 @@ export async function POST(req: Request): Promise<Response> {
           if (Object.keys(set).length) await TelegramGroup.updateOne({ _id: g._id }, { $set: set });
         }
       }
-      return json({ ok: true });
+      return { ok: true };
     }
 
     case "group_migrated": {
@@ -88,11 +68,11 @@ export async function POST(req: Request): Promise<Response> {
         if (clash) console.warn("[telegram] group_migrated: new chat id already stored, keeping both records");
         else await TelegramGroup.updateOne({ chatId: oldId }, { $set: { chatId: newId } });
       }
-      return json({ ok: true });
+      return { ok: true };
     }
 
     default:
-      return json({ ok: true, ignored: true });
+      return { ok: true, ignored: true };
   }
 }
 
@@ -111,9 +91,9 @@ type PartnerLite = { _id: Types.ObjectId; name: string; isActive: boolean; teleg
  *   4. there is exactly one open session (private invite-link channels cannot be matched otherwise)
  * Rules: channels only; the landing-page ("primary") channel must match the landing link when it is public.
  */
-async function chatConnected(data: Record<string, unknown>): Promise<Response> {
+async function chatConnected(data: Record<string, unknown>): Promise<BotEventResult> {
   const chatId = str(data.chat_id);
-  if (!chatId) return json({ ok: false, error: "bad_request" });
+  if (!chatId) return { ok: false, error: "bad_request" };
   const rawType = str(data.chat_type).toLowerCase() as TelegramChatType;
   const chatType: TelegramChatType = CHAT_TYPES.has(rawType) ? rawType : "group";
   const username = normUsername(data.username);
@@ -126,7 +106,7 @@ async function chatConnected(data: Record<string, unknown>): Promise<Response> {
   const existing = await TelegramGroup.findOne({ chatId, active: true }).select("partnerId").lean();
   if (existing && !token) {
     const owner = await Partner.findById(existing.partnerId).select("name isActive").lean();
-    if (owner?.isActive) return json({ ok: true, influencer_name: owner.name, message: `Already connected to ${owner.name}.` });
+    if (owner?.isActive) return { ok: true, influencer_name: owner.name, message: `Already connected to ${owner.name}.` };
   }
 
   const sessions = (await ConnectToken.find({ usedAt: null, expiresAt: { $gt: now } }).sort({ createdAt: -1 }).limit(500).lean()) as Session[];
@@ -172,12 +152,12 @@ async function chatConnected(data: Record<string, unknown>): Promise<Response> {
   }
 
   if (!partner) {
-    return json({ ok: false, error: "no_session", message: "Open the partner portal and press Connect first, then add the bot again." });
+    return { ok: false, error: "no_session", message: "Open the partner portal and press Connect first, then add the bot again." };
   }
   const p: PartnerLite = partner;
   const s: Session | null = session;
 
   const r = await attachChannel(p, s, { chatId, chatType, title: str(data.title), username, addedBy, addedByName });
-  if (!r.ok) return json({ ok: false, error: r.error, message: r.message, ...(r.expectedUsername ? { expected_username: r.expectedUsername } : {}) });
-  return json({ ok: true, influencer_name: p.name, message: r.message });
+  if (!r.ok) return { ok: false, error: r.error, message: r.message, ...(r.expectedUsername ? { expected_username: r.expectedUsername } : {}) };
+  return { ok: true, influencer_name: p.name, message: r.message };
 }

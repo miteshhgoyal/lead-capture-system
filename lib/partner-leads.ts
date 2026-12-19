@@ -1,9 +1,9 @@
 import { partnerLeadMatch, phoneKey, type PartnerRevenue } from "./partner-revenue";
-import { LEAD_STATUS_OPTIONS } from "./validation/lead";
+import { EXPERIENCE_OPTIONS, INDIAN_STATES, LEAD_STATUS_OPTIONS, OUTSIDE_INDIA } from "./validation/lead";
 
 export const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-const SORTABLE = new Set(["createdAt", "name", "status", "country"]);
+const SORTABLE = new Set(["createdAt", "name", "status", "country", "state", "experience"]);
 
 /**
  * Filters shared by the portal leads table and its CSV export.
@@ -22,6 +22,11 @@ export function buildPortalLeadFilter(
 
   const status = sp.get("status");
   if (status && (LEAD_STATUS_OPTIONS as readonly string[]).includes(status)) and.push({ status });
+
+  const state = sp.get("state");
+  if (state && (state === OUTSIDE_INDIA || (INDIAN_STATES as readonly string[]).includes(state))) and.push({ state });
+  const experience = sp.get("experience");
+  if (experience && (EXPERIENCE_OPTIONS as readonly string[]).includes(experience)) and.push({ experience });
 
   const range: Record<string, Date> = {};
   const from = sp.get("startDate") ? new Date(sp.get("startDate")!) : null;

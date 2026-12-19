@@ -219,7 +219,7 @@ export async function PartnerRevenueView({ partnerId: id, mask, admin }: { partn
                   <p className="py-2 text-xs text-mute">
                     {admin ? "Came via partner" : "Joined through your link"} on {fmt(l.joined)}
                   </p>
-                  <div className="overflow-x-auto rounded-[10px] border border-stone-border bg-pure-white">
+                  <div className="overflow-x-auto portal-card rounded-xl border border-stone-border bg-pure-white">
                     <table className="w-full border-separate border-spacing-0 tabular-nums">
                       <thead>
                         <tr>

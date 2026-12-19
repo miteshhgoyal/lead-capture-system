@@ -5,6 +5,8 @@ import Link from "next/link";
 import {
   Activity,
   Briefcase,
+  GraduationCap,
+  MapPin,
   Globe,
   TrendingUp,
   UserCheck,
@@ -37,6 +39,8 @@ interface StatsData {
   capitalBreakdown: { capital: string; count: number }[];
   professionBreakdown: { profession: string; count: number }[];
   countryBreakdown: { country: string; count: number }[];
+  stateBreakdown?: { state: string; count: number }[];
+  experienceBreakdown?: { experience: string; count: number }[];
   overTime: { date: string; count: number }[];
 }
 
@@ -115,14 +119,13 @@ export default function AdminOverviewPage() {
         <ErrorState message={error} onRetry={() => void fetchStats(range)} />
       )}
 
-      {/* Row 1: 12-Col Bento — Left 3 Stacked KPI Cards + Right Trend Line Chart */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="flex flex-col gap-4 lg:col-span-4">
+      {/* Row 1: KPI strip */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {loading ? (
             <>
-              <Skeleton className="h-[132px] rounded-2xl" />
-              <Skeleton className="h-[132px] rounded-2xl" />
-              <Skeleton className="h-[132px] rounded-2xl" />
+              <Skeleton className="h-[112px] rounded-xl" />
+              <Skeleton className="h-[112px] rounded-xl" />
+              <Skeleton className="h-[112px] rounded-xl" />
             </>
           ) : (
             <>
@@ -160,8 +163,10 @@ export default function AdminOverviewPage() {
               />
             </>
           )}
-        </div>
+      </div>
 
+      {/* Row 2: trend chart + leaderboard */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="lg:col-span-8">
           <Card className="flex h-full flex-col justify-between">
             <CardHeader
@@ -190,11 +195,7 @@ export default function AdminOverviewPage() {
             </div>
           </Card>
         </div>
-      </div>
-
-      {/* Row 2: Top Partners + Real Trading Capital Breakdown */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-7">
+        <div className="lg:col-span-4">
           <Card className="h-full">
             <CardHeader
               title="Top Partners by Leads"
@@ -223,10 +224,8 @@ export default function AdminOverviewPage() {
                   <div key={p.slug} className="flex items-center justify-between gap-3 py-3">
                     <div className="flex min-w-0 items-center gap-3">
                       <span
-                        className={`flex size-7 shrink-0 items-center justify-center rounded-[4px] text-xs font-medium tabular-nums ${
-                          i === 0
-                            ? "bg-soot text-pure-white"
-                            : "border border-stone-border bg-stone-canvas text-ink-black"
+                        className={`flex size-7 shrink-0 items-center justify-center rounded-md text-xs font-semibold tabular-nums ${
+                          i === 0 ? "bg-blue-signal text-white" : "bg-stone-canvas text-warm-gray"
                         }`}
                       >
                         {i + 1}
@@ -248,17 +247,20 @@ export default function AdminOverviewPage() {
             )}
           </Card>
         </div>
+      </div>
 
-        <div className="lg:col-span-5">
+      {/* Row 3: audience mix */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="md:col-span-2 xl:col-span-1">
           <Card className="flex h-full flex-col justify-between">
             <div>
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-[4px] border border-stone-border bg-stone-canvas text-blue-signal">
+                  <span className="flex size-8 shrink-0 items-center justify-center portal-icon-chip rounded-lg">
                     <Wallet className="size-4" strokeWidth={1.35} aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
-                    <h3 className="font-display text-[18px] font-normal tracking-[-0.017em] text-ink-black">Trading Capital</h3>
+                    <h3 className="text-[15px] font-semibold text-ink-black">Trading Capital</h3>
                     <p className="text-xs text-warm-gray">Declared investment range ({range.toUpperCase()})</p>
                   </div>
                 </div>
@@ -333,10 +335,6 @@ export default function AdminOverviewPage() {
             </div>
           </Card>
         </div>
-      </div>
-
-      {/* Row 3: Profession & Top Countries */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <BreakdownCard
           title="Profession"
           subtitle="Declared background"
@@ -350,6 +348,20 @@ export default function AdminOverviewPage() {
           loading={loading}
           icon={<Globe className="size-4" strokeWidth={1.5} aria-hidden="true" />}
           items={(data?.countryBreakdown ?? []).map((c) => ({ label: c.country, count: c.count }))}
+        />
+        <BreakdownCard
+          title="Top States"
+          subtitle="Where leads are in India"
+          loading={loading}
+          icon={<MapPin className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+          items={(data?.stateBreakdown ?? []).map((s) => ({ label: s.state, count: s.count }))}
+        />
+        <BreakdownCard
+          title="Trading Experience"
+          subtitle="Declared level"
+          loading={loading}
+          icon={<GraduationCap className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+          items={(data?.experienceBreakdown ?? []).map((e) => ({ label: e.experience, count: e.count }))}
         />
       </div>
     </div>
@@ -373,11 +385,11 @@ function BreakdownCard({
   return (
     <Card className="flex flex-col">
       <div className="flex items-center gap-2.5">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-[4px] border border-stone-border bg-stone-canvas text-ink-black">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-wash text-blue-signal">
           {icon}
         </span>
         <div className="min-w-0">
-          <h4 className="truncate font-display text-[18px] font-normal tracking-[-0.017em] text-ink-black">{title}</h4>
+          <h4 className="truncate text-[15px] font-semibold text-ink-black">{title}</h4>
           <p className="text-xs text-warm-gray">{subtitle}</p>
         </div>
       </div>
@@ -400,10 +412,10 @@ function BreakdownCard({
                 </span>
                 <span className="shrink-0 font-medium text-ink-black tabular-nums">{item.count.toLocaleString()}</span>
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-stone-border/70">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-blue-wash">
                 <div
                   style={{ width: `${Math.max(8, Math.round((item.count / max) * 100))}%` }}
-                  className="h-full rounded-full bg-soot"
+                  className="h-full rounded-full bg-blue-signal"
                 />
               </div>
             </div>

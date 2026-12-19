@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { Button, Field, HighlightText, Input } from "@/components/admin/AdminPrimitives";
 import { SiteLogo } from "@/components/ui/SiteLogo";
+import { PortalAuthLayout } from "@/components/portal/PortalAuthLayout";
 
 export function PartnerLoginForm() {
   const router = useRouter();
@@ -37,14 +38,19 @@ export function PartnerLoginForm() {
   };
 
   return (
-    <div className="portal-theme relative flex min-h-screen flex-col items-center justify-center bg-stone-canvas px-4 py-12 font-sans text-ink-black">
-      <div className="w-full max-w-sm rounded-[16px] border border-stone-border bg-pure-white p-8 shadow-seline-xl">
+    <PortalAuthLayout
+      eyebrow="Partner portal"
+      headline="Grow your"
+      highlight="audience."
+      typed={["Your page. Your leads. Your earnings.", "Company updates post in your own voice.", "Share one link and watch signups roll in."]}
+      points={["Live leads and earnings dashboard", "Telegram posts written in your style", "Your own landing page, ready to share"]}
+    >
         <div className="mb-6 flex flex-col items-center text-center">
           <SiteLogo forceLight className="h-8" />
           <span className="mt-4 inline-flex items-center rounded-full border border-stone-border bg-stone-canvas px-3 py-0.5 text-[10px] font-medium uppercase tracking-wider text-warm-gray">
             Partner Portal
           </span>
-          <h1 className="mt-4 font-display text-[28px] font-normal leading-[1.2] tracking-[-0.025em] text-ink-black">
+          <h1 className="mt-4 text-xl font-semibold tracking-tight tracking-[-0.025em] text-ink-black">
             Welcome <HighlightText>back</HighlightText>
           </h1>
           <p className="mt-2 text-[14px] leading-[1.64] text-warm-gray">
@@ -60,7 +66,7 @@ export function PartnerLoginForm() {
             <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
           </Field>
           {error && (
-            <div role="alert" className="rounded-[6px] border border-down-border bg-down-bg p-3 text-xs font-medium text-down">
+            <div role="alert" className="rounded-lg border border-down-border bg-down-bg p-3 text-xs font-medium text-down">
               {error}
             </div>
           )}
@@ -76,7 +82,6 @@ export function PartnerLoginForm() {
             Become a partner
           </Link>
         </p>
-      </div>
-    </div>
+    </PortalAuthLayout>
   );
 }

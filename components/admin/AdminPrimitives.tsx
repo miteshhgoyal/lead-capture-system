@@ -38,9 +38,7 @@ export function onSpotlightMove(_e: React.PointerEvent<HTMLElement>) {
 /** Inline blue highlight span: #004fec text on #e4edff pill wash (use once per headline). */
 export function HighlightText({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <span className={`seline-highlight ${className}`}>
-      {children}
-    </span>
+    <span className={`seline-highlight ${className}`}>{children}</span>
   );
 }
 
@@ -82,7 +80,7 @@ export function Button({
   ...props
 }: ButtonProps) {
   const base =
-    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full transition duration-150 ease-out active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-signal focus-visible:ring-offset-2 focus-visible:ring-offset-card motion-reduce:transition-none cursor-pointer";
+    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg transition duration-150 ease-out active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-signal focus-visible:ring-offset-2 focus-visible:ring-offset-card motion-reduce:transition-none cursor-pointer";
 
   const sizes = {
     sm: iconOnly ? "size-8 p-0 text-xs" : "h-8 px-3.5 text-xs",
@@ -93,11 +91,11 @@ export function Button({
 
   const variants: Record<ButtonVariant, string> = {
     primary:
-      "border border-blue-edge bg-blue-signal font-medium text-pure-white shadow-seline-subtle enabled:hover:bg-blue-edge",
+      "border border-blue-signal bg-blue-signal font-medium text-pure-white enabled:hover:bg-blue-edge enabled:hover:border-blue-edge",
     secondary:
-      "border border-stone-border bg-transparent font-normal text-ink-black enabled:hover:bg-stone-canvas enabled:hover:border-stone-muted",
+      "border border-stone-border bg-pure-white font-medium text-ink-black enabled:hover:bg-stone-canvas enabled:hover:border-stone-muted",
     soft:
-      "border border-blue-edge/35 bg-blue-wash/60 font-medium text-ink-black enabled:hover:bg-blue-wash",
+      "border border-transparent bg-blue-signal/10 font-medium text-blue-signal enabled:hover:bg-blue-signal/15",
     danger:
       "border border-down bg-down font-medium text-pure-white shadow-seline-subtle enabled:hover:opacity-90",
     ghost:
@@ -228,7 +226,7 @@ export function Card({
   return (
     <div
       onClick={onClick}
-      className={`rounded-[10px] border border-stone-border bg-pure-white p-6 shadow-seline-md transition-colors duration-150 ${
+      className={`portal-card rounded-xl border border-stone-border bg-pure-white p-5 shadow-seline-subtle ${
         onClick ? "cursor-pointer hover:border-stone-muted" : ""
       } ${className}`}
     >
@@ -257,7 +255,7 @@ export function CardHeader({
   return (
     <div className={`flex flex-wrap items-start justify-between gap-3 ${className}`}>
       <div className="min-w-0">
-        <h3 className="font-display text-[18px] font-normal leading-[1.35] tracking-[-0.017em] text-ink-black">
+        <h3 className="text-[15px] font-semibold leading-snug text-ink-black">
           {title}
         </h3>
         {description && (
@@ -294,33 +292,27 @@ export function PageHeader({
   title,
   highlight,
   description,
+  typed: _typed,
   children,
 }: {
   title: string;
   highlight?: string;
   description?: string;
+  /** Kept for compatibility; not shown in the minimal header. */
+  typed?: string[];
   children?: ReactNode;
 }) {
   return (
-    <div className="mb-8 flex flex-col justify-between gap-4 border-b border-stone-border pb-6 sm:flex-row sm:items-end">
+    <header className="mb-6 flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="font-display text-[28px] font-normal leading-[1.2] tracking-[-0.025em] text-ink-black sm:text-[32px]">
+        <h1 className="text-xl font-semibold tracking-tight text-ink-black">
           {title}
-          {highlight && (
-            <>
-              {" "}
-              <HighlightText>{highlight}</HighlightText>
-            </>
-          )}
+          {highlight && <span className="text-blue-signal"> {highlight}</span>}
         </h1>
-        {description && (
-          <p className="mt-2 max-w-2xl text-[14px] font-normal leading-[1.64] tracking-[0.003em] text-warm-gray">
-            {description}
-          </p>
-        )}
+        {description && <p className="mt-1 max-w-2xl text-sm text-warm-gray">{description}</p>}
       </div>
-      {children && <div className="flex flex-wrap items-center gap-2.5 shrink-0">{children}</div>}
-    </div>
+      {children && <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">{children}</div>}
+    </header>
   );
 }
 
@@ -336,9 +328,7 @@ export function SectionHeader({
   return (
     <div className="mb-4 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
       <div>
-        <h2 className="font-display text-[20px] font-normal leading-[1.2] tracking-[-0.01em] text-ink-black">
-          {title}
-        </h2>
+        <h2 className="text-base font-semibold text-ink-black">{title}</h2>
         {description && (
           <p className="mt-0.5 text-[13px] leading-[1.53] text-warm-gray">{description}</p>
         )}
@@ -370,48 +360,33 @@ export function StatTile({
   actionLabel?: string;
 }) {
   return (
-    <div className="rounded-[10px] border border-stone-border bg-pure-white p-6 shadow-seline-md transition-colors duration-150 hover:border-stone-muted">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2.5">
-          {icon && (
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-[4px] border border-stone-border bg-stone-canvas text-ink-black">
-              {icon}
-            </div>
-          )}
-          <span className="truncate text-[13px] font-normal text-warm-gray">{label}</span>
-        </div>
-        {href && (
-          <Link
-            href={href}
-            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-stone-border px-2.5 py-0.5 text-xs font-normal text-ink-black transition-colors hover:bg-stone-canvas"
-          >
-            <span>{actionLabel}</span>
-            <ArrowUpRight className="size-3 text-warm-gray" strokeWidth={1.35} aria-hidden="true" />
-          </Link>
-        )}
+    <div className="rounded-xl border border-t-4 border-stone-border border-t-blue-signal/60 bg-pure-white p-4 shadow-seline-subtle">
+      <div className="flex items-start justify-between gap-2">
+        <p className="truncate text-sm font-medium text-warm-gray" title={tooltip}>
+          {label}
+        </p>
+        {icon && <span className="shrink-0 text-blue-signal [&_svg]:size-4">{icon}</span>}
       </div>
-
-      <div className="mt-3 font-display text-[30px] font-normal leading-[1.15] tracking-[-0.025em] text-ink-black tabular-nums sm:text-[32px]">
+      <div className="mt-2 truncate text-2xl font-semibold text-ink-black tabular-nums">
         <FormatCurrency value={value} />
       </div>
-
-      {(subtext || delta) && (
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-          {subtext ? <span className="text-warm-gray">{subtext}</span> : <span />}
-          {delta && <DeltaChip value={delta.value} positive={delta.positive ?? true} />}
+      {(subtext || delta || href) && (
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs">
+          {subtext ? <span className="truncate text-warm-gray">{subtext}</span> : <span />}
+          <span className="flex items-center gap-2">
+            {delta && <DeltaChip value={delta.value} positive={delta.positive ?? true} />}
+            {href && (
+              <Link href={href} className="inline-flex items-center gap-0.5 font-medium text-blue-signal hover:underline">
+                {actionLabel}
+                <ArrowUpRight className="size-3" aria-hidden="true" />
+              </Link>
+            )}
+          </span>
         </div>
-      )}
-
-      {tooltip && (
-        <p className="mt-2.5 border-t border-stone-border pt-2.5 text-xs text-ash-gray" title={tooltip}>
-          {tooltip}
-        </p>
       )}
     </div>
   );
 }
-
-/* ─────────────────────────── CountUp ────────────────────────────────────── */
 
 export function CountUp({
   value,
@@ -504,7 +479,7 @@ export function Field({
 }
 
 export const controlClass =
-  "h-9 w-full rounded-[6px] border border-stone-muted bg-pure-white px-3 py-1 text-sm text-ink-black outline-none transition placeholder:text-warm-gray hover:border-ash-gray focus-visible:border-blue-edge focus-visible:ring-2 focus-visible:ring-blue-signal/30 disabled:cursor-not-allowed disabled:opacity-50";
+  "h-9 w-full portal-card rounded-xl border border-stone-border bg-pure-white px-3 py-1 text-sm text-ink-black outline-none transition placeholder:text-warm-gray hover:border-ash-gray focus-visible:border-blue-edge focus-visible:ring-2 focus-visible:ring-blue-signal/30 disabled:cursor-not-allowed disabled:opacity-50";
 
 export const Input = forwardRef<
   HTMLInputElement,
@@ -570,7 +545,7 @@ export const Textarea = forwardRef<
     <textarea
       ref={ref}
       aria-invalid={error || undefined}
-      className={`w-full rounded-[6px] border border-stone-muted bg-pure-white p-3 text-sm text-ink-black outline-none transition placeholder:text-warm-gray hover:border-ash-gray focus-visible:border-blue-edge focus-visible:ring-2 focus-visible:ring-blue-signal/30 disabled:cursor-not-allowed disabled:opacity-50 ${
+      className={`w-full portal-card rounded-xl border border-stone-border bg-pure-white p-3 text-sm text-ink-black outline-none transition placeholder:text-warm-gray hover:border-ash-gray focus-visible:border-blue-edge focus-visible:ring-2 focus-visible:ring-blue-signal/30 disabled:cursor-not-allowed disabled:opacity-50 ${
         error ? "border-down focus-visible:border-down focus-visible:ring-down/20" : ""
       } ${className}`}
       {...props}
@@ -679,7 +654,7 @@ export function Select({
         disabled={disabled}
         onClick={() => setOpen(!open)}
         onKeyDown={handleKeyDown}
-        className="flex h-9 w-full items-center justify-between rounded-[6px] border border-stone-muted bg-pure-white px-3 text-sm text-ink-black transition hover:border-ash-gray focus-visible:border-blue-edge focus-visible:ring-2 focus-visible:ring-blue-signal/30 disabled:opacity-50"
+        className="flex h-9 w-full items-center justify-between portal-card rounded-xl border border-stone-border bg-pure-white px-3 text-sm text-ink-black transition hover:border-ash-gray focus-visible:border-blue-edge focus-visible:ring-2 focus-visible:ring-blue-signal/30 disabled:opacity-50"
       >
         <span className="flex items-center gap-2 truncate">
           {selected?.icon}
@@ -696,7 +671,7 @@ export function Select({
         <div
           id={listboxId}
           role="listbox"
-          className="absolute z-50 mt-1.5 max-h-60 w-full overflow-auto rounded-[10px] border border-stone-border bg-pure-white p-1 shadow-seline-xl animate-[f-fadein_.15s_ease-out]"
+          className="absolute z-50 mt-1.5 max-h-60 w-full overflow-auto portal-card rounded-xl border border-stone-border bg-pure-white p-1 shadow-seline-xl animate-[f-fadein_.15s_ease-out]"
         >
           {options.map((opt, i) => {
             const isSel = opt.value === value;
@@ -753,7 +728,7 @@ export function DatePickerTrigger({
         value={value}
         onChange={onChange}
         aria-label={label}
-        className="h-9 rounded-[6px] border border-stone-muted bg-pure-white pl-9 pr-3 text-xs font-normal text-ink-black outline-none transition hover:border-ash-gray focus-visible:border-blue-edge focus-visible:ring-2 focus-visible:ring-blue-signal/30 disabled:opacity-50"
+        className="h-9 portal-card rounded-xl border border-stone-border bg-pure-white pl-9 pr-3 text-xs font-normal text-ink-black outline-none transition hover:border-ash-gray focus-visible:border-blue-edge focus-visible:ring-2 focus-visible:ring-blue-signal/30 disabled:opacity-50"
         {...props}
       />
     </div>
@@ -930,7 +905,7 @@ export function Tabs<T extends string>({
   return (
     <div
       role="tablist"
-      className={`flex flex-wrap items-center gap-2 border-b border-stone-border pb-3.5 ${className}`}
+      className={`flex flex-wrap items-center gap-1 border-b border-stone-border ${className}`}
     >
       {items.map((item) => {
         const active = item.value === value;
@@ -941,10 +916,10 @@ export function Tabs<T extends string>({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(item.value)}
-            className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm transition-colors cursor-pointer ${
+            className={`-mb-px inline-flex items-center gap-2 border-b-2 px-3 py-2 text-sm font-medium transition-colors cursor-pointer ${
               active
-                ? "bg-soot font-medium text-pure-white"
-                : "border border-stone-border bg-pure-white font-normal text-ink-black hover:bg-stone-canvas"
+                ? "border-blue-signal text-blue-signal"
+                : "border-transparent text-warm-gray hover:text-ink-black"
             }`}
           >
             <span>{item.label}</span>
@@ -1089,7 +1064,7 @@ export function Dropdown({
       {open && (
         <div
           onClick={() => setOpen(false)}
-          className={`absolute top-full z-50 mt-1.5 min-w-48 rounded-[10px] border border-stone-border bg-pure-white p-1.5 shadow-seline-xl animate-[f-fadein_.15s_ease-out] ${
+          className={`absolute top-full z-50 mt-1.5 min-w-48 portal-card rounded-xl border border-stone-border bg-pure-white p-1.5 shadow-seline-xl animate-[f-fadein_.15s_ease-out] ${
             align === "right" ? "right-0" : "left-0"
           }`}
         >
@@ -1174,7 +1149,7 @@ export function Pagination({
               aria-label="Rows per page"
               value={pageSize}
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
-              className="h-8 rounded-[6px] border border-stone-muted bg-pure-white px-2 text-xs text-ink-black outline-none focus-visible:border-blue-edge"
+              className="h-8 portal-card rounded-xl border border-stone-border bg-pure-white px-2 text-xs text-ink-black outline-none focus-visible:border-blue-edge"
             >
               {[10, 20, 25, 50, 100].map((n) => (
                 <option key={n} value={n}>
@@ -1356,7 +1331,7 @@ export function Modal({
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="font-display text-[20px] font-normal tracking-[-0.01em] text-ink-black">{title}</h2>
+            <h2 className="text-base font-semibold text-ink-black">{title}</h2>
             {description && <p className="mt-1 text-xs text-warm-gray">{description}</p>}
           </div>
           <button
@@ -1400,10 +1375,10 @@ export function EmptyState({
           : "flex flex-col items-center justify-center rounded-[10px] border border-dashed border-stone-muted bg-pure-white px-6 py-12 text-center"
       }
     >
-      <div className="mb-3.5 flex size-10 items-center justify-center rounded-[4px] border border-stone-border bg-stone-canvas text-blue-signal">
+      <div className="mb-3.5 flex size-10 items-center justify-center portal-icon-chip rounded-lg">
         {icon ?? <FolderOpen className="size-5" strokeWidth={1.25} aria-hidden="true" />}
       </div>
-      <h3 className="font-display text-[20px] font-normal tracking-[-0.01em] text-ink-black">{title}</h3>
+      <h3 className="text-base font-semibold text-ink-black">{title}</h3>
       {description && <p className="mt-1 max-w-sm text-[14px] leading-[1.64] text-warm-gray">{description}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
@@ -1433,7 +1408,7 @@ export function ErrorState({
       <div className="mb-3 flex size-10 items-center justify-center rounded-[4px] border border-down-border bg-pure-white text-down">
         <AlertCircle className="size-5" strokeWidth={1.25} aria-hidden="true" />
       </div>
-      <h3 className="font-display text-[20px] font-normal tracking-[-0.01em] text-ink-black">{title}</h3>
+      <h3 className="text-base font-semibold text-ink-black">{title}</h3>
       <p className="mt-1 max-w-md text-[14px] leading-[1.64] text-warm-gray">{message}</p>
       {onRetry && (
         <div className="mt-4">

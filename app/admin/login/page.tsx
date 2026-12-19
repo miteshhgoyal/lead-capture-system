@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, ShieldCheck } from "lucide-react";
 import { Button, Field, HighlightText, Input } from "@/components/admin/AdminPrimitives";
 import { SiteLogo } from "@/components/ui/SiteLogo";
+import { PortalAuthLayout } from "@/components/portal/PortalAuthLayout";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -45,15 +46,20 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="portal-theme relative flex min-h-screen flex-col items-center justify-center bg-stone-canvas px-4 py-12 font-sans text-ink-black">
-      <div className="w-full max-w-sm rounded-[16px] border border-stone-border bg-pure-white p-8 shadow-seline-xl">
+    <PortalAuthLayout
+      eyebrow="Admin console"
+      headline="Run the whole"
+      highlight="network."
+      typed={["Write one message. Reach every partner channel.", "Track leads, partners and payments live.", "Every post rewritten in each partner’s voice."]}
+      points={["Leads, partners and payments in one place", "AI broadcasts to every Telegram channel", "Secure, admin-only access"]}
+    >
         <div className="mb-6 flex flex-col items-center text-center">
           <SiteLogo forceLight className="h-8" />
           <span className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-stone-border bg-stone-canvas px-3 py-0.5 text-[10px] font-medium uppercase tracking-wider text-warm-gray">
             <ShieldCheck className="size-3 text-blue-signal" strokeWidth={1.5} aria-hidden="true" />
             Admin Console
           </span>
-          <h1 className="mt-4 font-display text-[28px] font-normal leading-[1.2] tracking-[-0.025em] text-ink-black">
+          <h1 className="mt-4 text-xl font-semibold tracking-tight tracking-[-0.025em] text-ink-black">
             Sign in to <HighlightText>Admin</HighlightText>
           </h1>
           <p className="mt-2 text-[14px] leading-[1.64] text-warm-gray">
@@ -89,7 +95,7 @@ export default function AdminLoginPage() {
           {error && (
             <div
               role="alert"
-              className="rounded-[6px] border border-down-border bg-down-bg p-3 text-xs font-medium text-down"
+              className="rounded-lg border border-down-border bg-down-bg p-3 text-xs font-medium text-down"
             >
               {error}
             </div>
@@ -102,7 +108,6 @@ export default function AdminLoginPage() {
         </form>
 
         <p className="mt-6 text-center text-xs text-warm-gray">Free Course Link · Lead Capture System</p>
-      </div>
-    </div>
+    </PortalAuthLayout>
   );
 }

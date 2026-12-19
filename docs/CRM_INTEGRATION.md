@@ -1,3 +1,7 @@
+> **Historical.** This describes the old setup where the bot ran as a separate Python service (bot.fcl.com) and
+> talked to the site over HTTP. The bot now runs inside the site: see [TELEGRAM_BOT.md](./TELEGRAM_BOT.md) (bot/ folder, routes at /bot/*).
+> The flows below (group linking, CRM approval, idempotent send) are unchanged; only the transport is gone.
+
 # CRM ↔ Telegram bot integration (Next.js)
 
 > **Update (28 Nov 2026): partners now connect Telegram _channels_, not groups, with one tap.** The CRM side is done;

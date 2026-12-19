@@ -21,7 +21,7 @@ export async function GET(req: Request): Promise<Response> {
   await dbConnect();
   const [rows, total] = await Promise.all([
     Lead.find(filter as never)
-      .select("name phone email country status createdAt")
+      .select("name phone email country state experience status createdAt")
       .sort(sort)
       .skip((page - 1) * limit)
       .limit(limit)
@@ -37,6 +37,8 @@ export async function GET(req: Request): Promise<Response> {
       phone: maskPhone(l.phone),
       email: maskEmail(l.email),
       country: l.country,
+      state: l.state || "",
+      experience: l.experience || "",
       status: l.status,
       revenue: revenueForPhone(revenue, l.phone),
       createdAt: l.createdAt.toISOString(),

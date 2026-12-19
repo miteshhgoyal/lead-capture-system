@@ -46,6 +46,7 @@ export const RESERVED_SLUGS = new Set([
   "contact",
   "dev",
   "autodm",
+  "bot",
   "data-deletion",
 ]);
 

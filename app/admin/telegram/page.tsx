@@ -26,9 +26,10 @@ import { DataTable, type Column } from "@/components/admin/DataTable";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { useToast } from "@/components/admin/Toast";
 import { UnifiedFilterBar, type UnifiedFilterDef } from "@/components/ui/UnifiedFilterBar";
+import { BotPanel } from "@/bot/ui/BotPanel";
 
 type Status = "generating" | "pending_approval" | "sending" | "sent" | "rejected" | "failed" | "expired";
-type Tab = "broadcasts" | "channels" | "log";
+type Tab = "broadcasts" | "channels" | "log" | "bot";
 
 interface BroadcastRow {
   _id: string;
@@ -139,11 +140,13 @@ export default function TelegramAdminPage() {
           { value: "broadcasts", label: "Send & broadcasts" },
           { value: "channels", label: "Connected channels" },
           { value: "log", label: "Message log" },
+          { value: "bot", label: "Bot" },
         ]}
       />
       {tab === "broadcasts" && <BroadcastsTab onOpenLog={openLog} />}
       {tab === "channels" && <ChannelsTab onOpenLog={openLog} />}
       {tab === "log" && <LogTab initial={logFilter} />}
+      {tab === "bot" && <BotPanel />}
     </div>
   );
 }

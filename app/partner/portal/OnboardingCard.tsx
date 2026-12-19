@@ -88,9 +88,9 @@ export function OnboardingCard({ data, slug }: { data: OnboardingData; slug: str
 
   if (collapsed) {
     return (
-      <section className="flex flex-col gap-3 rounded-[10px] border border-stone-border bg-pure-white p-6 shadow-seline-md sm:flex-row sm:items-center sm:justify-between">
+      <section className="flex flex-col gap-3 portal-card rounded-xl border border-stone-border bg-pure-white p-6 shadow-seline-md sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-[4px] border border-stone-border bg-stone-canvas text-blue-signal">
+          <span className="flex size-10 shrink-0 items-center justify-center portal-icon-chip rounded-lg">
             <Sparkles className="size-4" strokeWidth={1.35} aria-hidden="true" />
           </span>
           <div className="min-w-0">
@@ -110,7 +110,7 @@ export function OnboardingCard({ data, slug }: { data: OnboardingData; slug: str
   }
 
   return (
-    <section className="overflow-hidden rounded-[10px] border border-stone-border bg-pure-white shadow-seline-md">
+    <section className="overflow-hidden portal-card rounded-xl border border-stone-border bg-pure-white shadow-seline-md">
       {/* Header */}
       <header className="space-y-3 border-b border-stone-border p-6">
         <div className="flex items-center justify-between gap-3">

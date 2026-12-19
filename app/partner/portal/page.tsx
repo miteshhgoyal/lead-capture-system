@@ -58,7 +58,7 @@ export default async function PartnerDashboardPage() {
   startOfToday.setHours(0, 0, 0, 0);
   const weekAgo = new Date(startOfToday.getTime() - 7 * 24 * 3600 * 1000);
 
-  const [revenue, paymentsData, total, today, week, recent, pendingTelegram, onboarding, leadsByDayRaw, statusRaw, capitalRaw] = await Promise.all([
+  const [revenue, paymentsData, total, today, week, recent, pendingTelegram, onboarding, leadsByDayRaw, statusRaw, capitalRaw, experienceRaw, stateRaw] = await Promise.all([
     getPartnerRevenue(partner),
     getPartnerPayments(),
     Lead.countDocuments(match),
@@ -91,6 +91,17 @@ export default async function PartnerDashboardPage() {
       { $sort: { count: -1 } },
       { $limit: 5 },
     ]),
+    Lead.aggregate<{ _id: string | null; count: number }>([
+      { $match: { ...match, experience: { $nin: [null, ""] } } },
+      { $group: { _id: "$experience", count: { $sum: 1 } } },
+      { $sort: { count: -1 } },
+    ]),
+    Lead.aggregate<{ _id: string | null; count: number }>([
+      { $match: { ...match, state: { $nin: [null, ""] } } },
+      { $group: { _id: "$state", count: { $sum: 1 } } },
+      { $sort: { count: -1 } },
+      { $limit: 5 },
+    ]),
   ]);
 
   const percent = partner.sharePercent ?? 0;
@@ -119,6 +130,10 @@ export default async function PartnerDashboardPage() {
   const capitalBreakdown: PartnerCapitalItem[] = capitalRaw
     .filter((c) => Boolean(c._id && String(c._id).trim()))
     .map((c) => ({ label: String(c._id), count: c.count }));
+  const toItems = (raw: { _id: string | null; count: number }[]): PartnerCapitalItem[] =>
+    raw.filter((c) => Boolean(c._id && String(c._id).trim())).map((c) => ({ label: String(c._id), count: c.count }));
+  const experienceBreakdown = toItems(experienceRaw);
+  const stateBreakdown = toItems(stateRaw);
 
   return (
     <div className="space-y-8">
@@ -126,6 +141,11 @@ export default async function PartnerDashboardPage() {
         title="Welcome,"
         highlight={partner.name}
         description="Your leads, earnings, and public page performance."
+        typed={[
+          "Share your link. Every signup lands here.",
+          "Company updates post to your Telegram in your own voice.",
+          "Track earnings from every lead you bring.",
+        ]}
       />
 
       <ShareLinkCard slug={partner.slug} />
@@ -134,7 +154,7 @@ export default async function PartnerDashboardPage() {
 
       {pendingTelegram > 0 && (
         <Link href="/partner/portal/telegram" className="block">
-          <div className="flex items-center justify-between gap-3 rounded-[10px] border border-warn-border bg-warn-bg p-4 transition hover:opacity-95 sm:px-6">
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-warn-border bg-warn-bg p-4 transition hover:opacity-95 sm:px-6">
             <div className="flex items-center gap-3">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-[4px] border border-warn-border bg-pure-white text-warn">
                 <BellRing className="size-4" strokeWidth={1.35} aria-hidden="true" />
@@ -152,7 +172,7 @@ export default async function PartnerDashboardPage() {
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="font-display text-[20px] font-normal tracking-[-0.01em] text-ink-black">Leads</h2>
+            <h2 className="text-base font-semibold text-ink-black">Leads</h2>
             <p className="text-[13px] text-warm-gray">People who signed up through your page.</p>
           </div>
         </div>
@@ -187,6 +207,8 @@ export default async function PartnerDashboardPage() {
           statusSummary={statusSummary}
           payingCustomers={revenue.available ? revenue.payingCustomers : null}
           capitalBreakdown={capitalBreakdown}
+          experienceBreakdown={experienceBreakdown}
+          stateBreakdown={stateBreakdown}
           todayKey={todayKey}
         />
       </section>
@@ -195,7 +217,7 @@ export default async function PartnerDashboardPage() {
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="font-display text-[20px] font-normal tracking-[-0.01em] text-ink-black">Earnings</h2>
+            <h2 className="text-base font-semibold text-ink-black">Earnings</h2>
             <p className="text-[13px] text-warm-gray">Revenue from your leads and your business share.</p>
           </div>
           <Link href="/partner/portal/revenue" className="text-xs font-medium text-blue-edge hover:underline">

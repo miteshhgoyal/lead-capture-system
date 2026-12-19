@@ -99,7 +99,7 @@ export function ConfirmDialog({
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <h3 id="confirm-dialog-title" className="font-display text-[20px] font-normal tracking-[-0.01em] text-ink-black">
+            <h3 id="confirm-dialog-title" className="text-base font-semibold text-ink-black">
               {title}
             </h3>
             {displayMessage && <p className="mt-1.5 text-[14px] leading-[1.64] text-warm-gray">{displayMessage}</p>}

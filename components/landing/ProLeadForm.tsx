@@ -7,6 +7,7 @@ import type { Archetype, CtaMode } from "@/lib/page-builder/types";
 import { CAPITAL_OPTIONS, PROFESSION_OPTIONS, validateLeadClient } from "@/lib/validation/lead-client";
 import { COUNTRIES, type CountryOption } from "./country-data";
 import { Confetti } from "./Confetti";
+import { LeadExtraFields } from "./LeadExtraFields";
 
 interface ProLeadFormProps {
   partnerSlug?: string;
@@ -53,6 +54,8 @@ export function ProLeadForm({
   const [capital, setCapital] = useState("");
   const [age, setAge] = useState("");
   const [profession, setProfession] = useState("");
+  const [stateName, setStateName] = useState("");
+  const [experience, setExperience] = useState("");
   const [honeypot, setHoneypot] = useState("");
   const [tracking, setTracking] = useState<Record<string, string | undefined>>({});
 
@@ -195,6 +198,8 @@ export function ProLeadForm({
       age: parseInt(age, 10),
       profession,
       country: country.name,
+      state: stateName,
+      experience,
       hp_company: honeypot,
       ...tracking,
     });
@@ -538,6 +543,22 @@ export function ProLeadForm({
             )}
           </div>
         </div>
+
+        <LeadExtraFields
+          country={country.name}
+          state={stateName}
+          experience={experience}
+          onState={(v) => {
+            setStateName(v);
+            clearFieldError("state");
+          }}
+          onExperience={(v) => {
+            setExperience(v);
+            clearFieldError("experience");
+          }}
+          errors={fieldErrors}
+          controlClass={inputCls}
+        />
 
         <button
           type="submit"

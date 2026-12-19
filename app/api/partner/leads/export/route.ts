@@ -25,12 +25,12 @@ export async function GET(req: Request): Promise<Response> {
 
   await dbConnect();
   const rows = await Lead.find(filter as never)
-    .select("name phone email country status createdAt")
+    .select("name phone email country state experience status createdAt")
     .sort(sort)
     .limit(MAX_ROWS)
     .lean();
 
-  const header = ["Date (UTC)", "Name", "Phone (masked)", "Email (masked)", "Country", "Status", ...(revenue.available ? ["Revenue (INR)"] : [])];
+  const header = ["Date (UTC)", "Name", "Phone (masked)", "Email (masked)", "Country", "State", "Trading Experience", "Status", ...(revenue.available ? ["Revenue (INR)"] : [])];
   const lines = rows.map((l) =>
     [
       l.createdAt.toISOString(),
@@ -38,6 +38,8 @@ export async function GET(req: Request): Promise<Response> {
       maskPhone(l.phone),
       maskEmail(l.email),
       l.country,
+      l.state || "",
+      l.experience || "",
       l.status,
       ...(revenue.available ? [revenueForPhone(revenue, l.phone)] : []),
     ]

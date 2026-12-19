@@ -6,11 +6,17 @@ export function SiteLogo({
   className = "h-9",
   alt = "Free Course Link",
   forceLight = false,
+  forceDark = false,
 }: {
   className?: string;
   alt?: string;
   forceLight?: boolean;
+  /** Always the logo made for dark backgrounds (e.g. the navy portal sidebar). */
+  forceDark?: boolean;
 }) {
+  if (forceDark) {
+    return <img src={SITE_LOGO_DARK} alt={alt} className={`${className} w-auto object-contain`} />;
+  }
   if (forceLight) {
     return <img src={SITE_LOGO_LIGHT} alt={alt} className={`${className} w-auto object-contain`} />;
   }
@@ -26,7 +32,7 @@ export function SiteLogo({
 export function SiteLogoMark({ className = "size-8" }: { className?: string }) {
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-[4px] border border-hairline bg-soot text-[11px] font-medium tracking-tight text-pure-white ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-lg bg-blue-signal text-[11px] font-medium tracking-tight text-pure-white ${className}`}
       aria-hidden="true"
     >
       FCL

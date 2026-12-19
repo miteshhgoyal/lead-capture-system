@@ -28,7 +28,7 @@ import { DataTable, type Column } from "@/components/admin/DataTable";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { useToast } from "@/components/admin/Toast";
 import { UnifiedFilterBar, type UnifiedFilterDef } from "@/components/ui/UnifiedFilterBar";
-import { CAPITAL_OPTIONS, type LeadStatus } from "@/lib/validation/lead";
+import { CAPITAL_OPTIONS, EXPERIENCE_OPTIONS, INDIAN_STATES, OUTSIDE_INDIA, type LeadStatus } from "@/lib/validation/lead";
 
 interface LeadItem {
   _id: string;
@@ -40,6 +40,8 @@ interface LeadItem {
   profession: string;
   capital: string;
   country: string;
+  state?: string;
+  experience?: string;
   partnerSlug: string;
   partnerName: string;
   source: "partner-page" | "direct" | "webhook";
@@ -93,6 +95,8 @@ export default function LeadsPage() {
   const [partnerFilter, setPartnerFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [capitalFilter, setCapitalFilter] = useState("all");
+  const [stateFilter, setStateFilter] = useState("all");
+  const [experienceFilter, setExperienceFilter] = useState("all");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
 
@@ -141,6 +145,8 @@ export default function LeadsPage() {
       if (partnerFilter !== "all") q.set("partnerSlug", partnerFilter);
       if (statusFilter !== "all") q.set("status", statusFilter);
       if (capitalFilter !== "all") q.set("capital", capitalFilter);
+      if (stateFilter !== "all") q.set("state", stateFilter);
+      if (experienceFilter !== "all") q.set("experience", experienceFilter);
       if (startDate) q.set("startDate", startDate);
       if (endDate) q.set("endDate", endDate);
 
@@ -159,7 +165,7 @@ export default function LeadsPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, limit, search, partnerFilter, statusFilter, capitalFilter, startDate, endDate, showToast]);
+  }, [page, limit, search, partnerFilter, statusFilter, capitalFilter, stateFilter, experienceFilter, startDate, endDate, showToast]);
 
   useEffect(() => {
     void fetchLeads();
@@ -287,6 +293,8 @@ export default function LeadsPage() {
     if (partnerFilter !== "all") q.set("partnerSlug", partnerFilter);
     if (statusFilter !== "all") q.set("status", statusFilter);
     if (capitalFilter !== "all") q.set("capital", capitalFilter);
+    if (stateFilter !== "all") q.set("state", stateFilter);
+    if (experienceFilter !== "all") q.set("experience", experienceFilter);
     if (startDate) q.set("startDate", startDate);
     if (endDate) q.set("endDate", endDate);
     return `/api/admin/leads/export?${q.toString()}`;
@@ -298,13 +306,15 @@ export default function LeadsPage() {
   };
 
   const allSelected = leads.length > 0 && selectedIds.size === leads.length;
-  const hasFilters = Boolean(search || partnerFilter !== "all" || statusFilter !== "all" || capitalFilter !== "all" || startDate || endDate);
+  const hasFilters = Boolean(search || partnerFilter !== "all" || statusFilter !== "all" || capitalFilter !== "all" || stateFilter !== "all" || experienceFilter !== "all" || startDate || endDate);
 
   const resetFilters = () => {
     setSearch("");
     setPartnerFilter("all");
     setStatusFilter("all");
     setCapitalFilter("all");
+    setStateFilter("all");
+    setExperienceFilter("all");
     setStartDate("");
     setEndDate("");
     setPage(1);
@@ -358,6 +368,33 @@ export default function LeadsPage() {
         setPage(1);
       },
       options: CAPITAL_OPTIONS.map((c) => ({ value: c, label: c })),
+    },
+    {
+      kind: "select",
+      key: "state",
+      label: "State",
+      emptyValue: "all",
+      emptyLabel: "All States",
+      searchable: true,
+      value: stateFilter,
+      onChange: (v) => {
+        setStateFilter(v);
+        setPage(1);
+      },
+      options: [...INDIAN_STATES, OUTSIDE_INDIA].map((s) => ({ value: s, label: s })),
+    },
+    {
+      kind: "select",
+      key: "experience",
+      label: "Experience",
+      emptyValue: "all",
+      emptyLabel: "All Experience",
+      value: experienceFilter,
+      onChange: (v) => {
+        setExperienceFilter(v);
+        setPage(1);
+      },
+      options: EXPERIENCE_OPTIONS.map((e) => ({ value: e, label: e })),
     },
     {
       kind: "daterange",
@@ -438,6 +475,16 @@ export default function LeadsPage() {
       key: "capital",
       header: "Capital",
       render: (lead) => <span className="whitespace-nowrap text-xs font-medium text-ink-black">{lead.capital}</span>,
+    },
+    {
+      key: "state",
+      header: "State / Experience",
+      render: (lead) => (
+        <div className="text-xs">
+          <div className="whitespace-nowrap font-medium text-ink-black">{lead.state || "—"}</div>
+          <div className="whitespace-nowrap text-warm-gray">{lead.experience || "—"}</div>
+        </div>
+      ),
     },
     {
       key: "partnerName",
@@ -667,6 +714,8 @@ export default function LeadsPage() {
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-mute">
                       <span>{lead.age} yrs · {lead.profession}</span>
                       <span className="font-medium text-ink">{lead.capital}</span>
+                      {lead.state && <span>{lead.state}</span>}
+                      {lead.experience && <span>{lead.experience}</span>}
                     </div>
                   </div>
 
@@ -782,9 +831,17 @@ export default function LeadsPage() {
                 </span>
               </div>
 
-              <div className="rounded-xl border border-hairline bg-bg/50 p-3.5 sm:col-span-2">
-                <span className="block text-xs font-medium text-mute">Country</span>
-                <span className="mt-1 block text-xs font-semibold text-ink">{activeLead.country}</span>
+              <div className="rounded-xl border border-hairline bg-bg/50 p-3.5">
+                <span className="block text-xs font-medium text-mute">Country &amp; State</span>
+                <span className="mt-1 block text-xs font-semibold text-ink">
+                  {activeLead.country}
+                  {activeLead.state ? ` · ${activeLead.state}` : ""}
+                </span>
+              </div>
+
+              <div className="rounded-xl border border-hairline bg-bg/50 p-3.5">
+                <span className="block text-xs font-medium text-mute">Trading Experience</span>
+                <span className="mt-1 block text-xs font-semibold text-ink">{activeLead.experience || "—"}</span>
               </div>
             </div>
 

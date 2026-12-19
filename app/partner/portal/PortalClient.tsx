@@ -45,7 +45,7 @@ export function ShareLinkCard({ slug, bare = false }: { slug: string; bare?: boo
   const inner = (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 items-center gap-3.5">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-[4px] border border-stone-border bg-stone-canvas text-blue-signal">
+        <span className="flex size-10 shrink-0 items-center justify-center portal-icon-chip rounded-lg">
           <Link2 className="size-5" strokeWidth={1.35} aria-hidden="true" />
         </span>
         <div className="min-w-0">
@@ -87,5 +87,5 @@ export function ShareLinkCard({ slug, bare = false }: { slug: string; bare?: boo
     </div>
   );
 
-  return bare ? inner : <Card>{inner}</Card>;
+  return bare ? inner : <Card spotlight>{inner}</Card>;
 }

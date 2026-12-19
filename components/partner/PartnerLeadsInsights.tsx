@@ -106,12 +106,16 @@ export function PartnerLeadsInsights({
   statusSummary,
   payingCustomers,
   capitalBreakdown,
+  experienceBreakdown = [],
+  stateBreakdown = [],
   todayKey,
 }: {
   points: PartnerDailyLeadsPoint[];
   statusSummary: PartnerStatusSummary;
   payingCustomers: number | null;
   capitalBreakdown: PartnerCapitalItem[];
+  experienceBreakdown?: PartnerCapitalItem[];
+  stateBreakdown?: PartnerCapitalItem[];
   todayKey: string;
 }) {
   const hasCallStatuses =
@@ -264,7 +268,6 @@ export function PartnerLeadsInsights({
   const paid = Math.min(statusSummary.total, Math.max(0, payingCustomers ?? 0));
   const unpaid = Math.max(0, statusSummary.total - paid);
   const convTotal = statusSummary.total || 1;
-  const capitalTotal = capitalBreakdown.reduce((s, c) => s + c.count, 0) || 1;
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
@@ -426,35 +429,9 @@ export function PartnerLeadsInsights({
                   </div>
                 )}
 
-                {capitalBreakdown.length > 0 && (
-                  <div className="space-y-3 border-t border-hairline pt-4">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-mute">
-                      Declared trading capital
-                    </p>
-                    <div className="space-y-2.5">
-                      {capitalBreakdown.map((c, idx) => {
-                        const pct = Math.round((c.count / capitalTotal) * 100);
-                        const dotClass = CAPITAL_DOTS[idx % CAPITAL_DOTS.length];
-                        return (
-                          <div key={c.label} className="space-y-1">
-                            <div className="flex items-center justify-between gap-2 text-xs">
-                              <span className="inline-flex min-w-0 items-center gap-2 font-medium text-ink">
-                                <span className={`size-2 shrink-0 rounded-full ${dotClass}`} aria-hidden="true" />
-                                <span className="truncate">{c.label}</span>
-                              </span>
-                              <span className="shrink-0 font-semibold text-mute tabular-nums">
-                                {c.count.toLocaleString()} ({pct}%)
-                              </span>
-                            </div>
-                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-bg-alt">
-                              <div style={{ width: `${pct}%` }} className={`h-full rounded-full ${dotClass}`} />
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
+                <BreakdownList title="Declared trading capital" items={capitalBreakdown} />
+                <BreakdownList title="Trading experience" items={experienceBreakdown} />
+                <BreakdownList title="Top states" items={stateBreakdown} />
               </div>
             )}
           </div>
@@ -466,6 +443,38 @@ export function PartnerLeadsInsights({
             </span>
           </div>
         </Card>
+      </div>
+    </div>
+  );
+}
+
+function BreakdownList({ title, items }: { title: string; items: PartnerCapitalItem[] }) {
+  if (!items.length) return null;
+  const total = items.reduce((sum, c) => sum + c.count, 0) || 1;
+  return (
+    <div className="space-y-3 border-t border-hairline pt-4">
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-mute">{title}</p>
+      <div className="space-y-2.5">
+        {items.map((c, idx) => {
+          const pct = Math.round((c.count / total) * 100);
+          const dotClass = CAPITAL_DOTS[idx % CAPITAL_DOTS.length];
+          return (
+            <div key={c.label} className="space-y-1">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="inline-flex min-w-0 items-center gap-2 font-medium text-ink">
+                  <span className={`size-2 shrink-0 rounded-full ${dotClass}`} aria-hidden="true" />
+                  <span className="truncate">{c.label}</span>
+                </span>
+                <span className="shrink-0 font-semibold text-mute tabular-nums">
+                  {c.count.toLocaleString()} ({pct}%)
+                </span>
+              </div>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-bg-alt">
+                <div style={{ width: `${pct}%` }} className={`h-full rounded-full ${dotClass}`} />
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

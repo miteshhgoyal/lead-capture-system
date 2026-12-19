@@ -128,7 +128,7 @@ export function TelegramClient({
       </div>
 
       <section className="space-y-3">
-        <h2 className="font-display text-[20px] font-normal tracking-[-0.01em] text-ink-black">Waiting for approval</h2>
+        <h2 className="text-base font-semibold text-ink-black">Waiting for approval</h2>
         {pending.length === 0 ? (
           <EmptyState
             icon={<Send className="size-5" strokeWidth={1.5} aria-hidden="true" />}
@@ -625,7 +625,7 @@ function HistoryCard({ items }: { items: DeliveryView[] }) {
   return (
     <div className="space-y-3">
       <div>
-        <h2 className="font-display text-[20px] font-normal tracking-[-0.01em] text-ink-black">History</h2>
+        <h2 className="text-base font-semibold text-ink-black">History</h2>
         <p className="text-[13px] text-warm-gray">Recent broadcasts processed for your channels</p>
       </div>
       <DataTable<DeliveryView>

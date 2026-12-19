@@ -21,24 +21,26 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
   if (!parsed.success) return fail(400, parsed.error.issues[0]?.message ?? "Invalid details");
   const { loginId, password } = parsed.data;
 
-  await dbConnect();
-  const partner = await Partner.findById(id).select("+passwordHash");
-  if (!partner) return fail(404, "Partner not found");
-
-  if (loginId !== partner.loginId && (await Partner.exists({ loginId, _id: { $ne: id } }))) {
-    return fail(409, "That login ID is already in use.");
-  }
-  if (!password && !partner.passwordHash) return fail(400, "Set a password for the first login.");
-
-  partner.loginId = loginId;
-  if (password) partner.passwordHash = await hashPasswordAsync(password);
-
   try {
-    await partner.save();
+    await dbConnect();
+    const partner = await Partner.findById(id).select("+passwordHash slug loginId").lean();
+    if (!partner) return fail(404, "Partner not found");
+
+    if (loginId !== partner.loginId && (await Partner.exists({ loginId, _id: { $ne: id } }))) {
+      return fail(409, "That login ID is already in use.");
+    }
+    if (!password && !partner.passwordHash) return fail(400, "Set a password for the first login.");
+
+    // Targeted update: saving the whole document would re-validate unrelated (possibly legacy) fields
+    // and fail the reset for partners with an old/incomplete profile.
+    const set: Record<string, unknown> = { loginId };
+    if (password) set.passwordHash = await hashPasswordAsync(password);
+    await Partner.updateOne({ _id: id }, { $set: set }, { runValidators: false });
     await invalidatePartnerCache(id, partner.slug);
+    return json({ ok: true, loginId, passwordChanged: Boolean(password) });
   } catch (e) {
     if ((e as { code?: number }).code === 11000) return fail(409, "That login ID is already in use.");
-    throw e;
+    console.error("[admin/partners/credentials]", e);
+    return fail(500, "Could not save the login. Please try again.");
   }
-  return json({ ok: true, loginId });
 }

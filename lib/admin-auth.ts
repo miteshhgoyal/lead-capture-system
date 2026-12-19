@@ -53,8 +53,8 @@ export async function verifyPasswordAsync(password: string, combinedHash: string
   }
 }
 
-export async function createAdminSession(payload: { email: string; id?: string; role?: AdminRole; name?: string }): Promise<void> {
-  const token = await new SignJWT({ email: payload.email, role: payload.role ?? "admin", name: payload.name ?? "" })
+export async function createAdminSession(payload: { email: string; id?: string; role?: AdminRole; name?: string; pv?: string }): Promise<void> {
+  const token = await new SignJWT({ email: payload.email, role: payload.role ?? "admin", name: payload.name ?? "", pv: payload.pv ?? "" })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(payload.id || "admin")
     .setIssuedAt()
@@ -91,12 +91,13 @@ export async function requireAdmin(): Promise<AdminClaims> {
   const claims = await readAdminToken(cookieJar.get(ADMIN_COOKIE)?.value);
   if (!claims) throw Object.assign(new Error("unauthorized"), { status: 401 });
   if (claims.role === "subadmin") {
-    const active = await cacheWrap<boolean>(adminUserCacheKey(String(claims.id)), 30, async () => {
+    const state = await cacheWrap<{ active: boolean; pv: string }>(adminUserCacheKey(String(claims.id)), 30, async () => {
       await dbConnect();
-      const u = await AdminUser.findById(claims.id).select("isActive role").lean().catch(() => null);
-      return Boolean(u && u.isActive !== false && u.role === "subadmin");
+      const u = await AdminUser.findById(claims.id).select("isActive role passwordHash").lean().catch(() => null);
+      return { active: Boolean(u && u.isActive !== false && u.role === "subadmin"), pv: (u?.passwordHash ?? "").slice(0, 16) };
     });
-    if (!active) throw Object.assign(new Error("unauthorized"), { status: 401 });
+    // A password reset changes pv, so sessions signed with the old password stop working.
+    if (!state.active || state.pv !== claims.pv) throw Object.assign(new Error("unauthorized"), { status: 401 });
   }
   return claims;
 }
@@ -135,7 +136,7 @@ export async function authenticateAdmin(emailInput: string, passwordInput: strin
       if (match) {
         if (adminUser.isActive === false) return null;
         void AdminUser.updateOne({ _id: adminUser._id }, { $set: { lastLoginAt: new Date() } }).catch(() => {});
-        return { email, id: String(adminUser._id), role: adminUser.role ?? "admin", name: adminUser.name };
+        return { email, id: String(adminUser._id), role: adminUser.role ?? "admin", name: adminUser.name, pv: adminUser.passwordHash.slice(0, 16) };
       }
       // A sub-admin's email never falls through to the ENV super-admin check.
       if (adminUser.role === "subadmin") return null;

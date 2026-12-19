@@ -64,7 +64,7 @@ export function TeamTree({
         <span className="text-right">Leads</span>
         <span className="text-right">Revenue</span>
         <span className="text-right">Partner share</span>
-        <span className="w-16" />
+        <span className="w-28" />
       </div>
       {tree.nodes.map((node) => {
         const isOpen = open[node.key] ?? defaultOpen;
@@ -92,7 +92,7 @@ export function TeamTree({
               <Stat label="Leads" value={num(node.totals.leads)} sub={`${num(node.totals.leads30d)} in 30d`} />
               <Stat label="Revenue" value={rev(node.totals.revenue)} sub={`${num(node.totals.payingCustomers)} paying`} />
               <Stat label="Partner share" value={rev(node.totals.partnerShare)} />
-              <div className="col-span-2 flex justify-end gap-1 md:col-span-1 md:w-16">{actions?.(node)}</div>
+              <div className="col-span-2 flex justify-end gap-1 md:col-span-1 md:w-28">{actions?.(node)}</div>
             </div>
 
             {isOpen && (

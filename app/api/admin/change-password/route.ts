@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { dbConnect } from "@/lib/db";
 import { AdminUser } from "@/lib/models/AdminUser";
-import { requireAdmin, hashPassword, verifyPassword } from "@/lib/admin-auth";
+import { requireAdmin, hashPassword, verifyPassword, invalidateAdminUser, createAdminSession } from "@/lib/admin-auth";
 
 export async function POST(req: Request) {
   try {
@@ -47,6 +47,12 @@ export async function POST(req: Request) {
 
     adminUser.passwordHash = hashPassword(newPassword);
     await adminUser.save();
+
+    if (admin.role === "subadmin") {
+      // New password = new session version: drop the cached check and re-sign this browser's session.
+      await invalidateAdminUser(String(adminUser._id));
+      await createAdminSession({ email: adminUser.email, id: String(adminUser._id), role: "subadmin", name: adminUser.name, pv: adminUser.passwordHash.slice(0, 16) });
+    }
 
     return NextResponse.json({ ok: true, message: "Password updated successfully" });
   } catch (error: any) {

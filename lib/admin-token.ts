@@ -8,6 +8,8 @@ export interface AdminClaims {
   id?: string;
   role: AdminRole;
   name?: string;
+  /** Password version (first chars of the hash salt): changes on reset, which ends old sessions. */
+  pv?: string;
 }
 
 export function adminKey(): Uint8Array {
@@ -26,6 +28,7 @@ export async function readAdminToken(token: string | undefined): Promise<AdminCl
       id: payload.sub,
       role,
       name: typeof payload.name === "string" ? payload.name : undefined,
+      pv: typeof payload.pv === "string" ? payload.pv : undefined,
     };
   } catch {
     return null;

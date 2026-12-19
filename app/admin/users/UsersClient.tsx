@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Lock, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { KeyRound, Lock, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { Button, Drawer, ErrorState, Field, Input, PageHeader, Skeleton, Switch } from "@/components/admin/AdminPrimitives";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
+import { ResetPasswordModal } from "@/components/admin/ResetPasswordModal";
 import { useToast } from "@/components/admin/Toast";
 import { TeamTree, TreeTotalsRow } from "@/components/admin/TeamTree";
 import type { AdminTree, TreeNode } from "@/lib/admin-tree";
@@ -20,6 +21,7 @@ export function UsersClient() {
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<TreeNode | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [resetTarget, setResetTarget] = useState<TreeNode | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -96,6 +98,15 @@ export function UsersClient() {
           title="Edit"
         >
           <Pencil className="size-4" strokeWidth={1.35} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={() => setResetTarget(n)}
+          className="inline-flex size-8 items-center justify-center rounded-full text-warm-gray transition hover:bg-stone-canvas hover:text-ink-black"
+          aria-label={`Reset password for ${n.name}`}
+          title="Reset password"
+        >
+          <KeyRound className="size-4" strokeWidth={1.35} aria-hidden="true" />
         </button>
         {locked ? (
           <span
@@ -184,6 +195,26 @@ export function UsersClient() {
           </div>
         )}
       </Drawer>
+
+      <ResetPasswordModal
+        isOpen={resetTarget !== null}
+        who={resetTarget?.name ?? ""}
+        loginLabel="Email"
+        initialLoginId={resetTarget?.email ?? ""}
+        loginUrl={`${typeof window !== "undefined" ? window.location.origin : ""}/admin/login`}
+        onClose={() => setResetTarget(null)}
+        onSubmit={async ({ password }) => {
+          if (!resetTarget?.adminId) return "No sub-admin selected";
+          const res = await fetch(`/api/admin/users/${resetTarget.adminId}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ password }),
+          });
+          const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+          if (!res.ok || !data.ok) return data.error || `Could not reset the password (${res.status}).`;
+          return null;
+        }}
+      />
 
       <ConfirmDialog
         isOpen={deleteTarget !== null}

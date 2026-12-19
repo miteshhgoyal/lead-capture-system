@@ -15,6 +15,7 @@ import {
   UserCheck,
   Users,
   X,
+  KeyRound,
 } from "lucide-react";
 import {
   Badge,
@@ -34,6 +35,7 @@ import {
 import { Drawer } from "@/components/admin/Drawer";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
+import { ResetPasswordModal } from "@/components/admin/ResetPasswordModal";
 import { useToast } from "@/components/admin/Toast";
 import { UnifiedFilterBar, type UnifiedFilterDef } from "@/components/ui/UnifiedFilterBar";
 import { slugify, isReservedSlug } from "@/lib/validation/partner";
@@ -125,6 +127,7 @@ export default function PartnersPage() {
   const [editingPartner, setEditingPartner] = useState<PartnerItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<PartnerItem | null>(null);
   const [regenTarget, setRegenTarget] = useState<PartnerItem | null>(null);
+  const [resetTarget, setResetTarget] = useState<PartnerItem | null>(null);
   const [savedSuccessUrl, setSavedSuccessUrl] = useState<string | null>(null);
 
   // Form state
@@ -369,11 +372,11 @@ export default function PartnersPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ loginId: loginId.trim(), password: newPassword || undefined }),
       });
-      const data = await res.json();
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; loginId?: string };
       if (res.ok && data.ok) {
         showToast(newPassword ? "Portal login and password saved" : "Portal login saved", "success");
         setNewPassword("");
-        setEditingPartner({ ...editingPartner, loginId: data.loginId });
+        setEditingPartner({ ...editingPartner, loginId: data.loginId ?? editingPartner.loginId });
         await fetchPartners();
       } else {
         showToast(data.error || "Failed to save login", "error");
@@ -761,6 +764,16 @@ export default function PartnersPage() {
         aria-label="Edit partner"
       >
         <Pencil className="size-4" strokeWidth={1.35} aria-hidden="true" />
+      </button>
+
+      <button
+        type="button"
+        onClick={() => setResetTarget(partner)}
+        className="inline-flex size-8 items-center justify-center rounded-full text-warm-gray transition hover:bg-stone-canvas hover:text-ink-black"
+        title="Reset portal password"
+        aria-label={`Reset portal password for ${partner.name}`}
+      >
+        <KeyRound className="size-4" strokeWidth={1.35} aria-hidden="true" />
       </button>
 
       <button
@@ -1407,6 +1420,27 @@ export default function PartnersPage() {
           </div>
         )}
       </Drawer>
+
+      <ResetPasswordModal
+        isOpen={resetTarget !== null}
+        who={resetTarget?.name ?? ""}
+        initialLoginId={resetTarget?.loginId || resetTarget?.email || ""}
+        editableLoginId
+        loginUrl={`${typeof window !== "undefined" ? window.location.origin : ""}/partner/login`}
+        onClose={() => setResetTarget(null)}
+        onSubmit={async ({ loginId: id, password }) => {
+          if (!resetTarget) return "No partner selected";
+          const res = await fetch(`/api/admin/partners/${resetTarget._id}/credentials`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ loginId: id, password }),
+          });
+          const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+          if (!res.ok || !data.ok) return data.error || `Could not reset the password (${res.status}).`;
+          void fetchPartners();
+          return null;
+        }}
+      />
 
       <ConfirmDialog
         isOpen={!!regenTarget}

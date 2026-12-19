@@ -2,7 +2,7 @@ import { isValidObjectId } from "mongoose";
 import { z } from "zod";
 import { fail, json, readJson, sameOrigin } from "@/lib/http";
 import { dbConnect } from "@/lib/db";
-import { partnerOr401 } from "@/lib/partner-auth";
+import { invalidatePartnerCache, partnerOr401 } from "@/lib/partner-auth";
 import { clientIp, hit } from "@/lib/rate-limit";
 import { Partner } from "@/lib/models/Partner";
 import { ContactOtp } from "@/lib/models/ContactOtp";
@@ -131,6 +131,7 @@ export async function POST(req: Request): Promise<Response> {
     partner.emailVerifiedAt = now;
   }
   await partner.save();
+  await invalidatePartnerCache(partner._id, partner.slug);
   rec.verifiedAt = now;
   await rec.save();
   return json({ ok: true, verified: rec.channel, clubSynced: contact.clubSynced, clubMessage: contact.clubMessage });

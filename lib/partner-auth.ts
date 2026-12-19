@@ -1,12 +1,15 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { SignJWT, jwtVerify } from "jose";
 import { dbConnect } from "./db";
 import { Partner, type IPartner } from "./models/Partner";
 import { fail } from "./http";
+import { cacheDel, cacheSet, cacheWrap } from "./redis";
 
 export const PARTNER_COOKIE = "fogm_partner";
 const MAX_AGE = 60 * 60 * 24 * 7; // 7 days
 const AUDIENCE = "partner-portal";
+const SESSION_CACHE_TTL_SEC = 60;
 
 /** Separate key from the admin one, so a partner token can never be replayed as an admin token. */
 function partnerKey(): Uint8Array {
@@ -16,6 +19,18 @@ function partnerKey(): Uint8Array {
 
 /** First chars of the scrypt salt: changes whenever the password changes, which kills old sessions. */
 const pwVersion = (hash?: string) => (hash ?? "").slice(0, 16);
+
+export const partnerSessionKey = (id: unknown) => `partner:session:${String(id)}`;
+
+export async function invalidatePartnerCache(partnerId: unknown, slug?: string): Promise<void> {
+  const keys = [partnerSessionKey(partnerId)];
+  if (slug) keys.push(`partner:page:${slug.toLowerCase().trim()}`);
+  await cacheDel(...keys);
+}
+
+export async function primePartnerSessionCache(partner: IPartner): Promise<void> {
+  await cacheSet(partnerSessionKey(partner._id), partner, SESSION_CACHE_TTL_SEC, 15_000);
+}
 
 export async function createPartnerSession(partner: { _id: unknown; passwordHash?: string }): Promise<void> {
   const token = await new SignJWT({ pv: pwVersion(partner.passwordHash) })
@@ -42,24 +57,33 @@ export async function clearPartnerSession(): Promise<void> {
 }
 
 /**
- * The signed-in partner, or null. Re-checked against the database on every call, so an admin
- * inactivating a partner or resetting their password logs them out immediately.
+ * The signed-in partner, or null. Deduplicated per request via React `cache()` and backed by
+ * L1 + Redis cache (invalidated immediately on password/profile/status changes).
  */
-export async function getPartnerSession(): Promise<IPartner | null> {
+export const getPartnerSession = cache(async (): Promise<IPartner | null> => {
   const token = (await cookies()).get(PARTNER_COOKIE)?.value;
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, partnerKey(), { algorithms: ["HS256"], audience: AUDIENCE });
     if (!payload.sub) return null;
-    await dbConnect();
-    const partner = await Partner.findById(payload.sub).select("+passwordHash").lean<IPartner | null>();
+
+    const partner = await cacheWrap<IPartner | null>(
+      partnerSessionKey(payload.sub),
+      SESSION_CACHE_TTL_SEC,
+      async () => {
+        await dbConnect();
+        return Partner.findById(payload.sub).select("+passwordHash").lean<IPartner | null>();
+      },
+      { l1TtlMs: 10_000, shouldCache: (v) => Boolean(v && v.isActive && v.passwordHash) }
+    );
+
     if (!partner || !partner.isActive || !partner.passwordHash) return null;
     if (pwVersion(partner.passwordHash) !== payload.pv) return null;
     return partner;
   } catch {
     return null;
   }
-}
+});
 
 export async function partnerOr401(): Promise<IPartner | Response> {
   return (await getPartnerSession()) ?? fail(401, "unauthorized");

@@ -29,8 +29,7 @@ export default function AdminLoginPage() {
       const data = (await res.json()) as { ok?: boolean; message?: string; error?: string };
 
       if (res.ok && data.ok) {
-        router.push("/admin");
-        router.refresh();
+        router.replace("/admin");
       } else {
         if (res.status === 429) {
           setError(data.message ?? "Too many attempts. Please try again later.");

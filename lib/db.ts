@@ -13,7 +13,13 @@ export async function dbConnect(): Promise<typeof mongoose> {
   if (cache.conn) return cache.conn;
   const uri = process.env.MONGODB_URI;
   if (!uri) throw new Error("MONGODB_URI is not set");
-  cache.p ??= mongoose.connect(uri, { bufferCommands: false });
+  cache.p ??= mongoose.connect(uri, {
+    bufferCommands: false,
+    maxPoolSize: 20,
+    minPoolSize: 2,
+    serverSelectionTimeoutMS: 5000,
+    socketTimeoutMS: 20000,
+  });
   try {
     cache.conn = await cache.p;
   } catch (e) {

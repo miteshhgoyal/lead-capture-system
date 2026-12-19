@@ -6,6 +6,7 @@ import { Partner } from "@/lib/models/Partner";
 import { PartnerSchema, isReservedSlug } from "@/lib/validation/partner";
 import { requireAdmin } from "@/lib/admin-auth";
 import { applyContactChange } from "@/lib/partner-contact";
+import { invalidatePartnerCache } from "@/lib/partner-auth";
 
 export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
   try {
@@ -108,6 +109,8 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
     }
 
     const updated = await existing.save();
+    await invalidatePartnerCache(id, oldSlug);
+    if (updated.slug !== oldSlug) await invalidatePartnerCache(id, updated.slug);
 
     // Revalidate old and new paths for instant zero-redeploy updates
     try {
@@ -146,6 +149,7 @@ export async function DELETE(_req: Request, props: { params: Promise<{ id: strin
     if (!deleted) {
       return NextResponse.json({ ok: false, error: "Partner not found" }, { status: 404 });
     }
+    await invalidatePartnerCache(id, deleted.slug);
 
     try {
       revalidatePath(`/${deleted.slug}`);

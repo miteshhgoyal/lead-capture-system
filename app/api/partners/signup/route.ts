@@ -1,11 +1,10 @@
-import { revalidatePath } from "next/cache";
 import { fail, json, readJson, sameOrigin } from "@/lib/http";
 import { hit, clientIp } from "@/lib/rate-limit";
 import { dbConnect } from "@/lib/db";
 import { Partner } from "@/lib/models/Partner";
 import { PartnerSignupSchema } from "@/lib/validation/partner-portal";
-import { hashPassword } from "@/lib/admin-auth";
-import { createPartnerSession } from "@/lib/partner-auth";
+import { hashPasswordAsync } from "@/lib/admin-auth";
+import { createPartnerSession, primePartnerSessionCache } from "@/lib/partner-auth";
 import { generatePartnerPage } from "@/lib/page-builder/generate";
 import { checkMobile } from "@/lib/validation/contact";
 
@@ -26,10 +25,17 @@ export async function POST(req: Request): Promise<Response> {
   rest.phoneNumber = mobile.number;
 
   await dbConnect();
-  if (await Partner.exists({ slug: rest.slug })) return fail(409, `The link "${rest.slug}" is already taken. Pick another.`);
-  if (await Partner.exists({ loginId })) return fail(409, "That login ID is already in use.");
+  const resolvedLoginId = (loginId || rest.email).toLowerCase();
 
-  const passwordHash = hashPassword(password);
+  const [conflict, passwordHash] = await Promise.all([
+    Partner.findOne({ $or: [{ slug: rest.slug }, { loginId: resolvedLoginId }] })
+      .select("slug loginId")
+      .lean(),
+    hashPasswordAsync(password),
+  ]);
+  if (conflict?.slug === rest.slug) return fail(409, `The link "${rest.slug}" is already taken. Pick another.`);
+  if (conflict) return fail(409, "That login ID / email is already in use.");
+
   try {
     const partner = await Partner.create({
       ...rest,
@@ -37,7 +43,7 @@ export async function POST(req: Request): Promise<Response> {
       logoUrl: logoUrl || undefined,
       theme: { primaryColor },
       isActive: true,
-      loginId,
+      loginId: resolvedLoginId,
       passwordHash,
       createdBy: "self-signup",
       // Layout, copy, theme and section order are randomised once here, like admin-created partners.
@@ -51,12 +57,10 @@ export async function POST(req: Request): Promise<Response> {
       ),
     });
 
-    await createPartnerSession({ _id: partner._id, passwordHash });
-    try {
-      revalidatePath("/partners");
-    } catch {
-      /* ignore */
-    }
+    await Promise.all([
+      createPartnerSession({ _id: partner._id, passwordHash }),
+      primePartnerSessionCache(partner.toObject()),
+    ]);
     return json({ ok: true, slug: partner.slug });
   } catch (e) {
     if ((e as { code?: number }).code === 11000) return fail(409, "That link or login ID is already taken.");

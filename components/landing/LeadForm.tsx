@@ -8,9 +8,9 @@ import {
   PROFESSION_OPTIONS,
   validateLeadClient,
 } from "@/lib/validation/lead-client";
-import { COUNTRIES, type CountryOption } from "./country-data";
+import { COUNTRIES, DIAL_CODE_OPTIONS } from "./country-data";
 import { Confetti } from "./Confetti";
-import { LeadExtraFields } from "./LeadExtraFields";
+import { LeadExtraFields, useCountryStates } from "./LeadExtraFields";
 import { ArrowRight, Lock, MessageCircle, Send, Zap } from "lucide-react";
 
 interface LeadFormProps {
@@ -77,7 +77,8 @@ function WebinarLeadFormInner({
   className = "",
 }: Pick<LeadFormProps, "partnerSlug" | "telegramLink" | "whatsappLink" | "className">) {
   const [name, setName] = useState("");
-  const [selectedCountry, setSelectedCountry] = useState<CountryOption>(COUNTRIES[0]);
+  const [phoneCountryCode, setPhoneCountryCode] = useState<string>(COUNTRIES[0].dialCode);
+  const [country, setCountry] = useState<string>(COUNTRIES[0].name);
   const [phone, setPhone] = useState("");
   const [capital, setCapital] = useState("");
   const [email, setEmail] = useState("");
@@ -106,6 +107,7 @@ function WebinarLeadFormInner({
   const uid = useId();
   const fieldId = (f: string) => `${uid}-${f}`;
   const errorId = (f: string) => `${uid}-${f}-error`;
+  const { states: stateOptions, loading: statesLoading } = useCountryStates(country);
 
   // Extract UTMs and referrer upon mount
   useEffect(() => {
@@ -129,22 +131,27 @@ function WebinarLeadFormInner({
     setFormError(null);
     setFieldErrors({});
 
+    if (statesLoading) {
+      setFormError("Loading states for the selected country. Please wait a moment.");
+      return;
+    }
+
     const formDataToValidate = {
       name: name.trim(),
-      countryCode: selectedCountry.dialCode,
+      countryCode: phoneCountryCode,
       phone: phone.trim(),
       capital: capital,
       email: email.trim().toLowerCase(),
       age: parseInt(age, 10),
       profession: profession,
-      country: selectedCountry.name,
+      country,
       state: stateName,
       experience,
       hp_company: honeypot,
       ...tracking,
     };
 
-    const parsed = validateLeadClient(formDataToValidate);
+    const parsed = validateLeadClient(formDataToValidate, { availableStates: stateOptions });
     if (!parsed.ok) {
       setFieldErrors(parsed.fieldErrors);
       setFormError("Please fill in all required fields accurately.");
@@ -215,7 +222,7 @@ function WebinarLeadFormInner({
           <p className="mt-2 max-w-full break-words text-sm text-mute">
             We&apos;ve sent your exclusive Zoom link and webinar pass to{" "}
             <span className="font-semibold text-ink">
-              {selectedCountry.dialCode} {phone}
+              {phoneCountryCode} {phone}
             </span>{" "}
             via WhatsApp and to <span className="break-all font-semibold text-ink">{email}</span>.
           </p>
@@ -381,16 +388,13 @@ function WebinarLeadFormInner({
               <div className="relative shrink-0">
                 <select
                   id={fieldId("countryCode")}
-                  value={selectedCountry.dialCode}
-                  onChange={(e) => {
-                    const match = COUNTRIES.find((c) => c.dialCode === e.target.value);
-                    if (match) setSelectedCountry(match);
-                  }}
-                  aria-label="Country code"
+                  value={phoneCountryCode}
+                  onChange={(e) => setPhoneCountryCode(e.target.value)}
+                  aria-label="WhatsApp country code"
                   className="h-full w-28 rounded-xl border border-hairline bg-bg px-2.5 py-2.5 text-base font-medium text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 sm:w-auto sm:text-sm"
                 >
-                  {COUNTRIES.map((c, i) => (
-                    <option key={`${c.code}-${i}`} value={c.dialCode}>
+                  {DIAL_CODE_OPTIONS.map((c) => (
+                    <option key={c.dialCode} value={c.dialCode}>
                       {c.code} {c.dialCode}
                     </option>
                   ))}
@@ -543,16 +547,17 @@ function WebinarLeadFormInner({
             </label>
             <select
               id={fieldId("country")}
-              value={selectedCountry.name}
+              value={country}
               onChange={(e) => {
-                const match = COUNTRIES.find((c) => c.name === e.target.value);
-                if (match) setSelectedCountry(match);
+                setCountry(e.target.value);
+                setStateName("");
+                if (fieldErrors.state) setFieldErrors((prev) => ({ ...prev, state: "" }));
               }}
               className={controlBase}
             >
               {COUNTRIES.map((c) => (
                 <option key={c.name} value={c.name}>
-                  {c.name} ({c.dialCode})
+                  {c.name}
                 </option>
               ))}
             </select>
@@ -560,9 +565,12 @@ function WebinarLeadFormInner({
 
           {/* 7. State + trading experience */}
           <LeadExtraFields
-            country={selectedCountry.name}
+            states={stateOptions}
+            loadingStates={statesLoading}
             state={stateName}
             experience={experience}
+            stateId={fieldId("state")}
+            stateErrorId={errorId("state")}
             onState={(v) => {
               setStateName(v);
               if (fieldErrors.state) setFieldErrors((prev) => ({ ...prev, state: "" }));

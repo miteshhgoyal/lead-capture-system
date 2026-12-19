@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { dbConnect } from "@/lib/db";
 import { Lead } from "@/lib/models/Lead";
 import { Partner } from "@/lib/models/Partner";
-import { SiteSettings } from "@/lib/models/SiteSettings";
+import { getSettings } from "@/lib/settings";
+import { cacheDel, cacheDelPrefix } from "@/lib/redis";
 import { LeadFormSchema, normalizePhone, resolveLeadState } from "@/lib/validation/lead";
 import { hit, clientIp } from "@/lib/rate-limit";
 import { triggerLeadAutomations } from "@/lib/automations";
@@ -82,22 +83,27 @@ export async function POST(req: Request) {
     let partnerWhatsapp = "";
 
     const requestedSlug = data.partnerSlug?.trim().toLowerCase() ?? "";
-    if (requestedSlug && requestedSlug !== "direct") {
-      const partner = await Partner.findOne({ slug: requestedSlug, isActive: true }).lean();
-      if (partner) {
-        partnerId = partner._id;
-        partnerSlug = partner.slug;
-        partnerName = partner.name;
-        source = "partner-page";
-        partnerTelegram = partner.telegramLink || "";
-        partnerWhatsapp = partner.whatsappGroupLink || "";
-      }
+    const [partner, siteSettings] = await Promise.all([
+      requestedSlug && requestedSlug !== "direct"
+        ? Partner.findOne({ slug: requestedSlug, isActive: true })
+            .select("_id slug name telegramLink whatsappGroupLink")
+            .lean()
+        : Promise.resolve(null),
+      getSettings(),
+    ]);
+
+    if (partner) {
+      partnerId = partner._id;
+      partnerSlug = partner.slug;
+      partnerName = partner.name;
+      source = "partner-page";
+      partnerTelegram = partner.telegramLink || "";
+      partnerWhatsapp = partner.whatsappGroupLink || "";
     }
 
     // Community links shown after submit: the partner's own, else the site defaults.
-    const siteSettings = await SiteSettings.findOne({ key: "main" }).lean();
-    telegramLink = partnerTelegram || siteSettings?.defaultTelegramLink || "https://t.me/onestockacademy";
-    whatsappLink = partnerWhatsapp || siteSettings?.defaultWhatsappLink || "";
+    telegramLink = partnerTelegram || siteSettings.defaultTelegramLink || "https://t.me/onestockacademy";
+    whatsappLink = partnerWhatsapp || siteSettings.defaultWhatsappLink || "";
 
     // 5. Phone Normalization (E.164)
     const normalizedPhone = normalizePhone(data.phone, data.countryCode);
@@ -182,8 +188,12 @@ export async function POST(req: Request) {
       });
     }
 
-    // 8. Fire automation stub (WhatsApp / Zoom notification)
-    await triggerLeadAutomations(leadDoc.toObject());
+    // 8. Fire automation stub & invalidate stats/state caches
+    await Promise.all([
+      triggerLeadAutomations(leadDoc.toObject()),
+      cacheDelPrefix("admin:stats:"),
+      cacheDel("leads:states:all", ...(partnerId ? [`leads:states:${String(partnerId)}`] : [])),
+    ]);
 
     return jsonResponse({
       ok: true,

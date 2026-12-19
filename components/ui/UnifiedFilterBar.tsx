@@ -193,7 +193,7 @@ function SelectFilterPill({
       </button>
 
       {open && !def.disabled && (
-        <div className="absolute left-0 top-full z-40 mt-1.5 w-60 portal-card rounded-xl border border-stone-border bg-pure-white p-1.5 shadow-seline-md">
+        <div className="absolute left-0 top-full z-40 mt-1.5 w-60 max-w-[calc(100vw-2rem)] portal-card rounded-xl border border-stone-border bg-pure-white p-1.5 shadow-seline-md">
           {showSearch && (
             <div className="relative mb-1.5">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-ash-gray" aria-hidden="true" />

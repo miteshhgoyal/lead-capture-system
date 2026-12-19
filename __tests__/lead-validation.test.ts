@@ -1,7 +1,15 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
+import { AppRouterContext, type AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { normalizePhone, LeadFormSchema, resolveLeadState } from "../lib/validation/lead";
 import { validateLeadClient } from "../lib/validation/lead-client";
+import { getStatesForCountry } from "../lib/locations/states";
+import { PartnerSignupSchema } from "../lib/validation/partner-portal";
+import { LeadForm } from "../components/landing/LeadForm";
+import { ProLeadForm } from "../components/landing/ProLeadForm";
+import { PartnerSignupForm } from "../components/partner/PartnerSignupForm";
 
 describe("Lead Validation & Normalization", () => {
   it("normalizes standard 10-digit Indian numbers to E.164", () => {
@@ -101,5 +109,73 @@ describe("Lead Validation & Normalization", () => {
     }
     const abroad = validateLeadClient({ ...base, country: "UAE", state: "", experience: "Above intermediate" });
     assert.equal(abroad.ok && abroad.data.state, "Outside India");
+  });
+
+  it("fetches states dynamically per country and validates non-India states", () => {
+    const inStates = getStatesForCountry("India");
+    assert.ok(inStates.includes("Maharashtra"));
+    const usStates = getStatesForCountry("United States");
+    assert.ok(usStates.includes("California"));
+    assert.ok(usStates.includes("Texas"));
+    const aeStates = getStatesForCountry("United Arab Emirates");
+    assert.ok(aeStates.includes("Dubai"));
+    assert.deepEqual(getStatesForCountry("Other Country"), []);
+
+    assert.deepEqual(resolveLeadState("United States", "california"), { ok: true, state: "California" });
+    assert.deepEqual(resolveLeadState("United States", "Atlantis"), { ok: false });
+    assert.deepEqual(resolveLeadState("Other Country", ""), { ok: true, state: "Outside India" });
+
+    const base = {
+      name: "Rahul",
+      countryCode: "+971",
+      phone: "501234567",
+      capital: "₹1L–₹5L",
+      email: "r@gmail.com",
+      age: 26,
+      profession: "Salaried",
+      country: "United States",
+      experience: "Beginner",
+    };
+    const missingUsState = validateLeadClient({ ...base, state: "" }, { availableStates: usStates });
+    assert.equal(missingUsState.ok, false);
+    const validUs = validateLeadClient({ ...base, state: "california" }, { availableStates: usStates });
+    assert.equal(validUs.ok && validUs.data.state, "California");
+    assert.equal(validUs.ok && validUs.data.countryCode, "+971");
+  });
+
+  it("renders native select for state (no custom combobox) and single email/login input on partner signup", () => {
+    const leadHtml = renderToString(createElement(LeadForm, { partnerSlug: "test" }));
+    assert.ok(!leadHtml.includes('role="combobox"'));
+    assert.ok(leadHtml.includes("Select your state"));
+    assert.ok(!leadHtml.includes("India (+91)"));
+
+    const proHtml = renderToString(createElement(ProLeadForm, { partnerSlug: "test" }));
+    assert.ok(!proHtml.includes('role="combobox"'));
+    assert.ok(proHtml.includes("Select your state"));
+    assert.ok(!proHtml.includes("India (+91)"));
+
+    const fakeRouter = {
+      back: () => {},
+      forward: () => {},
+      refresh: () => {},
+      push: () => {},
+      replace: () => {},
+      prefetch: () => {},
+    } as unknown as AppRouterInstance;
+    const signupHtml = renderToString(
+      createElement(AppRouterContext.Provider, { value: fakeRouter }, createElement(PartnerSignupForm))
+    );
+    assert.equal((signupHtml.match(/placeholder="you@email\.com"/g) || []).length, 1);
+
+    const parsedSignup = PartnerSignupSchema.safeParse({
+      name: "Test Academy",
+      slug: "test-academy",
+      password: "password123",
+      email: "owner@example.com",
+      phoneCountryCode: "+91",
+      phoneNumber: "9876543210",
+      telegramLink: "https://t.me/testacademy",
+    });
+    assert.equal(parsedSignup.success, true);
   });
 });

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { fail, json, readJson, sameOrigin } from "@/lib/http";
 import { dbConnect } from "@/lib/db";
-import { partnerOr401 } from "@/lib/partner-auth";
+import { invalidatePartnerCache, partnerOr401 } from "@/lib/partner-auth";
 import { hit } from "@/lib/rate-limit";
 import { Partner } from "@/lib/models/Partner";
 import { openBynixAccount } from "@/lib/bynix";
@@ -38,10 +38,12 @@ export async function POST(req: Request): Promise<Response> {
       { _id: session._id },
       { $set: { "bynix.status": "opened", "bynix.openedAt": session.bynix?.openedAt ?? now, "bynix.error": null, ...(referral ? { bynixReferralLink: referral } : {}) } }
     );
+    await invalidatePartnerCache(session._id);
     return json({ ok: true, status: "opened", referralSaved: !!referral });
   }
   if (action === "reset") {
     await Partner.updateOne({ _id: session._id }, { $set: { "bynix.status": "not_started", "bynix.openedAt": null } });
+    await invalidatePartnerCache(session._id);
     return json({ ok: true, status: "not_started" });
   }
 
@@ -60,6 +62,7 @@ export async function POST(req: Request): Promise<Response> {
         $inc: { "bynix.attempts": 1 },
       }
     );
+    await invalidatePartnerCache(session._id);
     return json({ ok: true, mode: "api", status: "opened" });
   }
 
@@ -77,5 +80,6 @@ export async function POST(req: Request): Promise<Response> {
       $inc: { "bynix.attempts": 1 },
     }
   );
+  await invalidatePartnerCache(session._id);
   return json({ ok: true, mode: "redirect", url: r.url, status: already ? "opened" : "redirected" });
 }

@@ -19,9 +19,7 @@ type SlugState = "idle" | "checking" | "ok" | "taken";
  */
 export function PartnerSignupForm() {
   const router = useRouter();
-
   const [name, setName] = useState("");
-  const [loginId, setLoginId] = useState("");
   const [password, setPassword] = useState("");
   const [email, setEmail] = useState("");
   const [phoneCountryCode, setPhoneCountryCode] = useState("+91");
@@ -97,15 +95,16 @@ export function PartnerSignupForm() {
     if (slugState === "taken") return setError(slugReason || "That link is taken. Pick another.");
     setBusy(true);
     try {
+      const normalizedEmail = email.trim().toLowerCase();
       const res = await fetch("/api/partners/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, slug, loginId, password, email, phoneCountryCode, phoneNumber, telegramLink, whatsappGroupLink, tagline, mentorBio, logoUrl, primaryColor, hp_company: hp }),
+        body: JSON.stringify({ name, slug, loginId: normalizedEmail, password, email: normalizedEmail, phoneCountryCode, phoneNumber, telegramLink, whatsappGroupLink, tagline, mentorBio, logoUrl, primaryColor, hp_company: hp }),
       });
       const data = (await res.json()) as { ok?: boolean; error?: string };
       if (res.ok && data.ok) {
-        router.push("/partner/portal");
-        router.refresh();
+        router.replace("/partner/portal");
+        return;
       } else setError(data.error ?? "Could not sign you up.");
     } catch {
       setError("Network error. Please try again.");
@@ -128,21 +127,16 @@ export function PartnerSignupForm() {
           <Input value={name} onChange={(e) => onName(e.target.value)} required maxLength={100} placeholder="Rahul Trading Academy" autoComplete="organization" />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Login ID" required>
-            <Input value={loginId} onChange={(e) => setLoginId(e.target.value)} required minLength={3} maxLength={60} autoComplete="username" placeholder="you@email.com" />
+          <Field label="Email (Login ID)" required hint="Used to sign in">
+            <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required maxLength={200} autoComplete="email" placeholder="you@email.com" />
           </Field>
           <Field label="Password" required>
             <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete="new-password" placeholder="8+ characters" />
           </Field>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Official phone" required>
-            <PhoneInput code={phoneCountryCode} number={phoneNumber} onCode={setPhoneCountryCode} onNumber={setPhoneNumber} required />
-          </Field>
-          <Field label="Official email" required>
-            <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required maxLength={200} autoComplete="email" placeholder="you@email.com" />
-          </Field>
-        </div>
+        <Field label="Official phone" required>
+          <PhoneInput code={phoneCountryCode} number={phoneNumber} onCode={setPhoneCountryCode} onNumber={setPhoneNumber} required />
+        </Field>
         <Field label="Telegram channel link" required hint="Your channel; leads join it after signing up">
           <Input type="url" value={telegramLink} onChange={(e) => setTelegramLink(e.target.value)} required placeholder="https://t.me/yourchannel" />
         </Field>

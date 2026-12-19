@@ -1,9 +1,10 @@
 import { dbConnect } from "./db";
 import { Lead } from "./models/Lead";
 import { Partner } from "./models/Partner";
-import { fetchTxns, phoneForms, phoneKey, shareOf } from "./partner-revenue";
+import { fetchTxns, ownedBy, ownersOf, partnerLeadMatch, phoneForms, phoneKey, shareOf, type PaidInfo, type PartnerRevenue } from "./partner-revenue";
 import { isSalesDbConfigured } from "./sales-db";
 import { getRevenueRules, paymentCounts } from "./revenue-rules";
+import { cacheDel, cacheWrap } from "./redis";
 
 /** One payment from the Sales CRM, tied to the partner lead it came from. Admin-only (unmasked contact details). */
 export interface PaymentRow {
@@ -50,85 +51,230 @@ const g = globalThis as unknown as { _payRowsCache?: { at: number; v: PaymentsDa
  */
 export async function getPartnerPayments(fresh = false): Promise<PaymentsDataset> {
   if (!isSalesDbConfigured()) return { available: false, reason: "not_configured", rows: [], partners: [] };
+  if (fresh) {
+    g._payRowsCache = undefined;
+    await cacheDel("revenue:payments:all");
+  }
   const hit = g._payRowsCache;
   if (!fresh && hit && Date.now() - hit.at < CACHE_MS) return hit.v;
 
-  try {
-    await dbConnect();
-    const partners = await Partner.find({}).select("name slug isActive sharePercent").sort({ name: 1 }).lean();
-    const byId = new Map(partners.map((p) => [String(p._id), p]));
-    const bySlug = new Map(partners.map((p) => [p.slug, p]));
+  const value = await cacheWrap<PaymentsDataset>(
+    "revenue:payments:all",
+    60,
+    async () => {
+      try {
+        await dbConnect();
+        const partners = await Partner.find({}).select("name slug isActive sharePercent").sort({ name: 1 }).lean();
+        const byId = new Map(partners.map((p) => [String(p._id), p]));
+        const bySlug = new Map(partners.map((p) => [p.slug, p]));
 
-    const leads = await Lead.find({ $or: [{ partnerId: { $ne: null } }, { partnerSlug: { $nin: ["", null] } }] })
-      .select("name phone email partnerId partnerSlug createdAt")
-      .sort({ createdAt: 1 })
-      .lean();
+        const leads = await Lead.find({ $or: [{ partnerId: { $ne: null } }, { partnerSlug: { $nin: ["", null] } }] })
+          .select("name phone email partnerId partnerSlug createdAt")
+          .sort({ createdAt: 1 })
+          .lean();
 
-    // phone key -> one lead per partner (the earliest sign-up)
-    type L = { id: string; name: string; phone: string; email: string; createdAt: Date };
-    const byKey = new Map<string, Map<string, L>>();
-    const phones: string[] = [];
-    for (const l of leads) {
-      const key = phoneKey(l.phone);
-      const partner = (l.partnerId && byId.get(String(l.partnerId))) || bySlug.get(l.partnerSlug);
-      if (!key || !partner) continue;
-      let per = byKey.get(key);
-      if (!per) {
-        per = new Map();
-        byKey.set(key, per);
-        phones.push(String(l.phone));
+        // phone key -> one lead per partner (the earliest sign-up)
+        type L = { id: string; name: string; phone: string; email: string; createdAt: Date };
+        const byKey = new Map<string, Map<string, L>>();
+        const phones: string[] = [];
+        for (const l of leads) {
+          const key = phoneKey(l.phone);
+          const partner = (l.partnerId && byId.get(String(l.partnerId))) || bySlug.get(l.partnerSlug);
+          if (!key || !partner) continue;
+          let per = byKey.get(key);
+          if (!per) {
+            per = new Map();
+            byKey.set(key, per);
+            phones.push(String(l.phone));
+          }
+          const pid = String(partner._id);
+          if (!per.has(pid)) per.set(pid, { id: String(l._id), name: l.name, phone: l.phone, email: l.email, createdAt: l.createdAt });
+        }
+
+        const [txns, rules] = await Promise.all([
+          byKey.size ? fetchTxns(new Set(byKey.keys()), phoneForms(phones)) : Promise.resolve([]),
+          getRevenueRules(),
+        ]);
+        const rows: PaymentRow[] = [];
+        for (const t of txns) {
+          const per = byKey.get(t.key10);
+          if (!per) continue;
+          const ownerId = per.keys().next().value as string; // earliest partner lead for this phone
+          const ownerLeadAt = per.get(ownerId)!.createdAt;
+          if (!paymentCounts(t.paidAt, ownerLeadAt, rules)) continue;
+          for (const [pid, lead] of per) {
+            const p = byId.get(pid)!;
+            const sharePercent = p.sharePercent ?? 0;
+            rows.push({
+              id: `${t.id}:${pid}`,
+              txnId: t.id,
+              source: t.source,
+              kind: t.kind,
+              product: t.product,
+              amount: t.amount,
+              paidAt: t.paidAt ? new Date(t.paidAt).toISOString() : null,
+              partnerId: pid,
+              partnerName: p.name,
+              partnerSlug: p.slug,
+              partnerActive: p.isActive,
+              sharePercent,
+              share: shareOf(t.amount, sharePercent),
+              leadId: lead.id,
+              leadName: lead.name,
+              leadPhone: lead.phone,
+              leadEmail: lead.email,
+              leadCreatedAt: lead.createdAt.toISOString(),
+              shared: per.size > 1,
+              owner: pid === ownerId,
+            });
+          }
+        }
+        return {
+          available: true,
+          rows,
+          partners: partners.map((p) => ({ id: String(p._id), name: p.name, slug: p.slug })),
+        };
+      } catch (e) {
+        console.error("[partner-payments] Sales DB read failed:", e);
+        return { available: false, reason: "unreachable", rows: [], partners: [] };
       }
-      const pid = String(partner._id);
-      if (!per.has(pid)) per.set(pid, { id: String(l._id), name: l.name, phone: l.phone, email: l.email, createdAt: l.createdAt });
-    }
+    },
+    { l1TtlMs: 15_000, shouldCache: (v) => v.available }
+  );
 
-    const txns = byKey.size ? await fetchTxns(new Set(byKey.keys()), phoneForms(phones)) : [];
-    const rows: PaymentRow[] = [];
-    const rules = await getRevenueRules();
-    for (const t of txns) {
-      const per = byKey.get(t.key10);
-      if (!per) continue;
-      const ownerId = per.keys().next().value as string; // earliest partner lead for this phone
-      const ownerLeadAt = per.get(ownerId)!.createdAt;
-      if (!paymentCounts(t.paidAt, ownerLeadAt, rules)) continue;
-      for (const [pid, lead] of per) {
-        const p = byId.get(pid)!;
-        const sharePercent = p.sharePercent ?? 0;
-        rows.push({
-          id: `${t.id}:${pid}`,
-          txnId: t.id,
-          source: t.source,
-          kind: t.kind,
-          product: t.product,
-          amount: t.amount,
-          paidAt: t.paidAt ? new Date(t.paidAt).toISOString() : null,
-          partnerId: pid,
-          partnerName: p.name,
-          partnerSlug: p.slug,
-          partnerActive: p.isActive,
-          sharePercent,
-          share: shareOf(t.amount, sharePercent),
-          leadId: lead.id,
-          leadName: lead.name,
-          leadPhone: lead.phone,
-          leadEmail: lead.email,
-          leadCreatedAt: lead.createdAt.toISOString(),
-          shared: per.size > 1,
-          owner: pid === ownerId,
-        });
-      }
-    }
-    const value: PaymentsDataset = {
-      available: true,
-      rows,
-      partners: partners.map((p) => ({ id: String(p._id), name: p.name, slug: p.slug })),
-    };
-    g._payRowsCache = { at: Date.now(), v: value };
-    return value;
-  } catch (e) {
-    console.error("[partner-payments] Sales DB read failed:", e);
-    return { available: false, reason: "unreachable", rows: [], partners: [] };
+  if (value.available) g._payRowsCache = { at: Date.now(), v: value };
+  return value;
+}
+
+const EMPTY_REV: PartnerRevenue = {
+  available: true,
+  totalRevenue: 0,
+  transactions: 0,
+  payingCustomers: 0,
+  byPhone: {},
+  payingLeadIds: [],
+};
+
+/**
+ * Scoped payment + revenue lookup for ONE partner only (never scans other partners' leads or CRM rows).
+ */
+export async function getSinglePartnerPayments(partner: {
+  _id: unknown;
+  slug: string;
+  name: string;
+  isActive: boolean;
+  sharePercent?: number;
+}): Promise<{ available: boolean; reason?: "not_configured" | "unreachable"; revenue: PartnerRevenue; rows: PaymentRow[] }> {
+  if (!isSalesDbConfigured()) {
+    return { available: false, reason: "not_configured", revenue: { ...EMPTY_REV, available: false, reason: "not_configured" }, rows: [] };
   }
+
+  const pid = String(partner._id);
+  return cacheWrap(
+    `revenue:partner_payments:${pid}`,
+    60,
+    async () => {
+      try {
+        await dbConnect();
+        const leads = await Lead.find(partnerLeadMatch(partner) as never)
+          .select("name phone email createdAt")
+          .sort({ createdAt: 1 })
+          .lean();
+        if (!leads.length) return { available: true, revenue: EMPTY_REV, rows: [] };
+
+        const all = leads
+          .map((l) => ({
+            id: String(l._id),
+            key: phoneKey(l.phone),
+            name: l.name,
+            phone: String(l.phone),
+            email: l.email,
+            createdAt: l.createdAt,
+          }))
+          .filter((l) => l.key);
+
+        if (!all.length) return { available: true, revenue: EMPTY_REV, rows: [] };
+
+        const owners = await ownersOf(all.map((l) => l.phone));
+        const mine = all.filter((l) => ownedBy(owners.get(l.key), partner));
+        if (!mine.length) return { available: true, revenue: EMPTY_REV, rows: [] };
+
+        const earliestByKey = new Map<string, (typeof mine)[number]>();
+        for (const l of mine) {
+          if (!earliestByKey.has(l.key)) earliestByKey.set(l.key, l);
+        }
+
+        const keys = new Set(earliestByKey.keys());
+        const [txns, rules] = await Promise.all([
+          fetchTxns(keys, phoneForms(mine.map((l) => l.phone))),
+          getRevenueRules(),
+        ]);
+
+        const sharePercent = partner.sharePercent ?? 0;
+        const rows: PaymentRow[] = [];
+        const byPhone: Record<string, PaidInfo> = {};
+        let totalRevenue = 0;
+        let transactions = 0;
+
+        for (const t of txns) {
+          const ownerInfo = owners.get(t.key10);
+          const lead = earliestByKey.get(t.key10);
+          if (!lead || !paymentCounts(t.paidAt, ownerInfo?.createdAt, rules)) continue;
+
+          totalRevenue += t.amount;
+          transactions += 1;
+          const cur = (byPhone[t.key10] ??= { amount: 0, txns: 0, lastPaidAt: null });
+          cur.amount += t.amount;
+          cur.txns += 1;
+          const iso = t.paidAt ? new Date(t.paidAt).toISOString() : null;
+          if (iso && (!cur.lastPaidAt || iso > cur.lastPaidAt)) cur.lastPaidAt = iso;
+
+          rows.push({
+            id: `${t.id}:${pid}`,
+            txnId: t.id,
+            source: t.source,
+            kind: t.kind,
+            product: t.product,
+            amount: t.amount,
+            paidAt: iso,
+            partnerId: pid,
+            partnerName: partner.name,
+            partnerSlug: partner.slug,
+            partnerActive: partner.isActive,
+            sharePercent,
+            share: shareOf(t.amount, sharePercent),
+            leadId: lead.id,
+            leadName: lead.name,
+            leadPhone: lead.phone,
+            leadEmail: lead.email,
+            leadCreatedAt: lead.createdAt.toISOString(),
+            shared: false,
+            owner: true,
+          });
+        }
+
+        const revenue: PartnerRevenue = {
+          available: true,
+          totalRevenue,
+          transactions,
+          payingCustomers: Object.keys(byPhone).length,
+          byPhone,
+          payingLeadIds: mine.filter((l) => byPhone[l.key]).map((l) => l.id),
+        };
+
+        return { available: true, revenue, rows };
+      } catch (e) {
+        console.error("[partner-payments] Scoped Sales DB read failed:", e);
+        return {
+          available: false,
+          reason: "unreachable" as const,
+          revenue: { ...EMPTY_REV, available: false, reason: "unreachable" as const },
+          rows: [],
+        };
+      }
+    },
+    { l1TtlMs: 15_000, shouldCache: (v) => v.available }
+  );
 }
 
 export interface PaymentFilters {

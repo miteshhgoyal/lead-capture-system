@@ -3,7 +3,8 @@ import { isValidObjectId } from "mongoose";
 import { dbConnect } from "@/lib/db";
 import { Lead } from "@/lib/models/Lead";
 import { requireAdmin } from "@/lib/admin-auth";
-import { LEAD_STATUS_OPTIONS, type LeadStatus } from "@/lib/validation/lead";
+import { LEAD_STATUS_OPTIONS, INDIAN_STATES, OUTSIDE_INDIA, type LeadStatus } from "@/lib/validation/lead";
+import { cacheDel, cacheDelPrefix, cacheWrap } from "@/lib/redis";
 
 export async function GET(req: Request) {
   try {
@@ -75,9 +76,18 @@ export async function GET(req: Request) {
     const sort: any = { [sortField]: sortOrder };
 
     await dbConnect();
-    const [leads, total] = await Promise.all([
+    const [leads, total, availableStates] = await Promise.all([
       Lead.find(query).sort(sort).skip(skip).limit(limit).lean(),
       Lead.countDocuments(query),
+      cacheWrap(
+        "leads:states:all",
+        30,
+        async () => {
+          const rawStates = await Lead.distinct("state", { state: { $nin: [null, ""] } });
+          return [...new Set<string>([...INDIAN_STATES, ...rawStates.map(String), OUTSIDE_INDIA])].filter(Boolean);
+        },
+        { l1TtlMs: 10_000 }
+      ),
     ]);
 
     const formatted = leads.map((l) => ({
@@ -91,6 +101,7 @@ export async function GET(req: Request) {
     return NextResponse.json({
       ok: true,
       leads: formatted,
+      availableStates,
       pagination: {
         total,
         page,
@@ -128,6 +139,7 @@ export async function PATCH(req: Request) {
       { _id: { $in: validIds } },
       { $set: { status, updatedAt: new Date() } }
     );
+    await cacheDelPrefix("admin:stats:");
 
     return NextResponse.json({ ok: true, modifiedCount: result.modifiedCount });
   } catch (error: any) {
@@ -152,6 +164,7 @@ export async function DELETE(req: Request) {
     const validIds = ids.filter((id) => isValidObjectId(id));
     await dbConnect();
     const result = await Lead.deleteMany({ _id: { $in: validIds } });
+    await Promise.all([cacheDelPrefix("admin:stats:"), cacheDel("leads:states:all"), cacheDelPrefix("leads:states:")]);
 
     return NextResponse.json({ ok: true, deletedCount: result.deletedCount });
   } catch (error: any) {

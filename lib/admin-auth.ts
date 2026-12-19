@@ -1,9 +1,12 @@
 import { cookies } from "next/headers";
 import { SignJWT, jwtVerify } from "jose";
-import { scryptSync, randomBytes, timingSafeEqual } from "node:crypto";
+import { scrypt, scryptSync, randomBytes, timingSafeEqual } from "node:crypto";
+import { promisify } from "node:util";
 import { dbConnect } from "./db";
 import { AdminUser } from "./models/AdminUser";
 import { fail } from "./http";
+
+const scryptAsync = promisify(scrypt);
 
 export const ADMIN_COOKIE = "fogm_admin";
 const MAX_AGE = 60 * 60 * 24; // 24 hours
@@ -14,11 +17,29 @@ export function hashPassword(password: string): string {
   return `${salt}:${derivedKey}`;
 }
 
+export async function hashPasswordAsync(password: string): Promise<string> {
+  const salt = randomBytes(16).toString("hex");
+  const derivedKey = (await scryptAsync(password, salt, 64)) as Buffer;
+  return `${salt}:${derivedKey.toString("hex")}`;
+}
+
 export function verifyPassword(password: string, combinedHash: string): boolean {
   try {
     const [salt, key] = combinedHash.split(":");
     if (!salt || !key) return false;
     const derivedKey = scryptSync(password, salt, 64);
+    const keyBuf = Buffer.from(key, "hex");
+    return timingSafeEqual(derivedKey, keyBuf);
+  } catch {
+    return false;
+  }
+}
+
+export async function verifyPasswordAsync(password: string, combinedHash: string): Promise<boolean> {
+  try {
+    const [salt, key] = combinedHash.split(":");
+    if (!salt || !key) return false;
+    const derivedKey = (await scryptAsync(password, salt, 64)) as Buffer;
     const keyBuf = Buffer.from(key, "hex");
     return timingSafeEqual(derivedKey, keyBuf);
   } catch {
@@ -91,9 +112,9 @@ export async function authenticateAdmin(emailInput: string, passwordInput: strin
     await dbConnect();
     const adminUser = await AdminUser.findOne({ email }).lean();
     if (adminUser && adminUser.passwordHash) {
-      const match = verifyPassword(pass, adminUser.passwordHash);
+      const match = await verifyPasswordAsync(pass, adminUser.passwordHash);
       if (match) {
-        await AdminUser.updateOne({ _id: adminUser._id }, { $set: { lastLoginAt: new Date() } });
+        void AdminUser.updateOne({ _id: adminUser._id }, { $set: { lastLoginAt: new Date() } }).catch(() => {});
         return true;
       }
     }

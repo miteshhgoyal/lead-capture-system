@@ -3,6 +3,7 @@ import { isValidObjectId } from "mongoose";
 import { dbConnect } from "@/lib/db";
 import { Lead } from "@/lib/models/Lead";
 import { requireAdmin } from "@/lib/admin-auth";
+import { cacheDel, cacheDelPrefix } from "@/lib/redis";
 import { LEAD_STATUS_OPTIONS, type LeadStatus } from "@/lib/validation/lead";
 
 export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
@@ -68,6 +69,7 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
     if (!updated) {
       return NextResponse.json({ ok: false, error: "Lead not found" }, { status: 404 });
     }
+    await cacheDelPrefix("admin:stats:");
 
     return NextResponse.json({
       ok: true,
@@ -102,6 +104,7 @@ export async function DELETE(_req: Request, props: { params: Promise<{ id: strin
     if (!deleted) {
       return NextResponse.json({ ok: false, error: "Lead not found" }, { status: 404 });
     }
+    await Promise.all([cacheDelPrefix("admin:stats:"), cacheDel("leads:states:all"), cacheDelPrefix("leads:states:")]);
 
     return NextResponse.json({ ok: true });
   } catch (error: any) {

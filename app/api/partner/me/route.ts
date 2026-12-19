@@ -2,8 +2,8 @@ import { revalidatePath } from "next/cache";
 import { fail, json, readJson, sameOrigin } from "@/lib/http";
 import { dbConnect } from "@/lib/db";
 import { Partner } from "@/lib/models/Partner";
-import { hashPassword, verifyPassword } from "@/lib/admin-auth";
-import { createPartnerSession, partnerOr401 } from "@/lib/partner-auth";
+import { hashPasswordAsync, verifyPasswordAsync } from "@/lib/admin-auth";
+import { createPartnerSession, invalidatePartnerCache, partnerOr401 } from "@/lib/partner-auth";
 import { PartnerSelfUpdateSchema } from "@/lib/validation/partner-portal";
 import { applyContactChange } from "@/lib/partner-contact";
 import { verificationPolicy } from "@/lib/contact-verification";
@@ -39,7 +39,7 @@ export async function PATCH(req: Request): Promise<Response> {
 
   let newHash: string | undefined;
   if (d.newPassword) {
-    if (!d.currentPassword || !verifyPassword(d.currentPassword, partner.passwordHash ?? "")) {
+    if (!d.currentPassword || !(await verifyPasswordAsync(d.currentPassword, partner.passwordHash ?? ""))) {
       return fail(400, "Current password is incorrect.");
     }
   }
@@ -63,14 +63,12 @@ export async function PATCH(req: Request): Promise<Response> {
   if (!contact.ok) return fail(contact.status, contact.error);
 
   if (d.newPassword) {
-    if (!d.currentPassword || !verifyPassword(d.currentPassword, partner.passwordHash ?? "")) {
-      return fail(400, "Current password is incorrect.");
-    }
-    newHash = hashPassword(d.newPassword);
+    newHash = await hashPasswordAsync(d.newPassword);
     partner.passwordHash = newHash;
   }
 
   await partner.save();
+  await invalidatePartnerCache(partner._id, partner.slug);
   // Guard against fields being dropped silently (e.g. a stale schema): report it instead of a false "saved".
   const fresh = await Partner.findById(partner._id).select("email phoneCountryCode phoneNumber bynixReferralLink").lean();
   const lost = (["email", "phoneCountryCode", "phoneNumber"] as const).filter((k) => d[k] !== undefined && fresh?.[k] !== partner[k]);

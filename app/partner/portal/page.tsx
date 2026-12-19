@@ -15,8 +15,8 @@ import { dbConnect } from "@/lib/db";
 import { Lead } from "@/lib/models/Lead";
 import { countPendingApprovals } from "@/lib/telegram/deliveries";
 import { getPartnerSession } from "@/lib/partner-auth";
-import { getPartnerRevenue, partnerLeadMatch, shareOf } from "@/lib/partner-revenue";
-import { getPartnerPayments, summarizePartnerEarningsTrend, todayISTDateKey } from "@/lib/partner-payments";
+import { partnerLeadMatch, shareOf } from "@/lib/partner-revenue";
+import { getSinglePartnerPayments, summarizePartnerEarningsTrend, todayISTDateKey } from "@/lib/partner-payments";
 import { maskEmail, maskPhone } from "@/lib/mask";
 import { compactINR, formatINR } from "@/lib/format";
 import {
@@ -58,9 +58,8 @@ export default async function PartnerDashboardPage() {
   startOfToday.setHours(0, 0, 0, 0);
   const weekAgo = new Date(startOfToday.getTime() - 7 * 24 * 3600 * 1000);
 
-  const [revenue, paymentsData, total, today, week, recent, pendingTelegram, onboarding, leadsByDayRaw, statusRaw, capitalRaw, experienceRaw, stateRaw] = await Promise.all([
-    getPartnerRevenue(partner),
-    getPartnerPayments(),
+  const [paymentsData, total, today, week, recent, pendingTelegram, onboarding, leadsByDayRaw, statusRaw, capitalRaw, experienceRaw, stateRaw] = await Promise.all([
+    getSinglePartnerPayments(partner),
     Lead.countDocuments(match),
     Lead.countDocuments({ $and: [match, { createdAt: { $gte: startOfToday } }] } as never),
     Lead.countDocuments({ $and: [match, { createdAt: { $gte: weekAgo } }] } as never),
@@ -104,12 +103,10 @@ export default async function PartnerDashboardPage() {
     ]),
   ]);
 
+  const revenue = paymentsData.revenue;
   const percent = partner.sharePercent ?? 0;
   const share = shareOf(revenue.totalRevenue, percent);
-  const partnerIdStr = String(partner._id);
-  const earningsTrend = summarizePartnerEarningsTrend(
-    paymentsData.rows.filter((r) => r.partnerId === partnerIdStr && r.owner)
-  );
+  const earningsTrend = summarizePartnerEarningsTrend(paymentsData.rows);
   const todayKey = todayISTDateKey();
   const leadsTrend: PartnerDailyLeadsPoint[] = leadsByDayRaw.map((d) => ({
     date: d._id,

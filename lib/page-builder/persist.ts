@@ -2,6 +2,7 @@ import { Types } from "mongoose";
 import { dbConnect } from "../db";
 import { Partner, type IPartner } from "../models/Partner";
 import { SiteSettings, type ISiteSettings } from "../models/SiteSettings";
+import { cacheDel, cacheWrap } from "../redis";
 import { generatePartnerPage, type GenerateOptions } from "./generate";
 import { preserveLockedSections } from "./section-ops";
 import type { PartnerPageConfig } from "./types";
@@ -67,6 +68,7 @@ export async function regeneratePartnerPage(id: string | Types.ObjectId, options
     primaryColor: partner.theme?.primaryColor,
   });
   await Partner.updateOne({ _id: partner._id }, { $set: toUpdate(generated) });
+  await cacheDel(`partner:session:${String(partner._id)}`, `partner:page:${partner.slug}`);
   return generated;
 }
 
@@ -75,14 +77,21 @@ export { toUpdate as pageConfigUpdate };
 
 /** The root page (`/`): the saved page from site settings, or null to keep the original design. */
 export async function getRootPage(): Promise<PartnerPageConfig | null> {
-  try {
-    await dbConnect();
-    const doc = await SiteSettings.findOne({ key: "main" }).lean<ISiteSettings | null>();
-    return hasPageConfig(doc) ? toUpdate(doc) : null;
-  } catch (error) {
-    console.error("[getRootPage] DB read failed, using the original design:", error);
-    return null;
-  }
+  return cacheWrap(
+    "root_page:main",
+    300,
+    async () => {
+      try {
+        await dbConnect();
+        const doc = await SiteSettings.findOne({ key: "main" }).lean<ISiteSettings | null>();
+        return hasPageConfig(doc) ? toUpdate(doc) : null;
+      } catch (error) {
+        console.error("[getRootPage] DB read failed, using the original design:", error);
+        return null;
+      }
+    },
+    { l1TtlMs: 10_000 }
+  );
 }
 
 /** Admin action: shuffles the root page. `legacy` restores the original design. */
@@ -91,5 +100,6 @@ export async function regenerateRootPage(options: GenerateOptions = {}): Promise
   // The root page is the Partner Program page: same shuffler, program copy.
   const generated = generateProgramPage(options);
   await SiteSettings.updateOne({ key: "main" }, { $set: toUpdate(generated) }, { upsert: true });
+  await cacheDel("root_page:main", "settings:main");
   return generated;
 }

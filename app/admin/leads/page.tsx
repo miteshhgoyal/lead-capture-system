@@ -101,6 +101,7 @@ export default function LeadsPage() {
   const [endDate, setEndDate] = useState("");
 
   const [partnersList, setPartnersList] = useState<{ slug: string; name: string }[]>([]);
+  const [stateOptions, setStateOptions] = useState<string[]>(() => [...INDIAN_STATES, OUTSIDE_INDIA]);
 
   // Selection & Bulk
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -156,6 +157,9 @@ export default function LeadsPage() {
         throw new Error(json.error || "Failed to fetch leads");
       }
       setLeads(json.leads);
+      if (Array.isArray(json.availableStates) && json.availableStates.length > 0) {
+        setStateOptions(json.availableStates);
+      }
       setTotalLeads(json.pagination.total);
       setTotalPages(json.pagination.totalPages);
     } catch (e) {
@@ -381,7 +385,7 @@ export default function LeadsPage() {
         setStateFilter(v);
         setPage(1);
       },
-      options: [...INDIAN_STATES, OUTSIDE_INDIA].map((s) => ({ value: s, label: s })),
+      options: stateOptions.map((s) => ({ value: s, label: s })),
     },
     {
       kind: "select",

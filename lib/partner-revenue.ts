@@ -2,6 +2,7 @@ import { dbConnect } from "./db";
 import { Lead } from "./models/Lead";
 import { getSalesDb, isSalesDbConfigured } from "./sales-db";
 import { getRevenueRules, paymentCounts } from "./revenue-rules";
+import { cacheWrap } from "./redis";
 
 /** Lead filter that belongs to a partner: by id, plus older leads that only stored the slug. */
 export const partnerLeadMatch = (partner: { _id: unknown; slug: string }) => ({
@@ -193,7 +194,7 @@ function summarize(leadsOfPartner: { id: string; key: string }[], paid: Record<s
  * First-partner rule: a person (phone) earns revenue for ONE partner only, the one whose lead for that phone is the
  * oldest. Direct (no partner) leads do not count as an owner. Returns phoneKey -> owner partner id / slug.
  */
-async function ownersOf(phones: string[]): Promise<Map<string, { partnerId: string | null; partnerSlug: string; createdAt: Date }>> {
+export async function ownersOf(phones: string[]): Promise<Map<string, { partnerId: string | null; partnerSlug: string; createdAt: Date }>> {
   const owners = new Map<string, { partnerId: string | null; partnerSlug: string; createdAt: Date }>();
   if (!phones.length) return owners;
   const rows = await Lead.find({ phone: { $in: phoneForms(phones) }, partnerSlug: { $ne: "direct" } })
@@ -207,10 +208,10 @@ async function ownersOf(phones: string[]): Promise<Map<string, { partnerId: stri
   return owners;
 }
 
-const ownedBy = (owner: { partnerId: string | null; partnerSlug: string } | undefined, partner: { _id: unknown; slug: string }) =>
+export const ownedBy = (owner: { partnerId: string | null; partnerSlug: string } | undefined, partner: { _id: unknown; slug: string }) =>
   !!owner && (owner.partnerId ? owner.partnerId === String(partner._id) : owner.partnerSlug === partner.slug);
 
-/** Revenue that came from one partner's leads (only people this partner brought first). Cached for a minute. */
+/** Revenue that came from one partner's leads (only people this partner brought first). Cached in Redis + memory. */
 export async function getPartnerRevenue(partner: { _id: unknown; slug: string }): Promise<PartnerRevenue> {
   if (!isSalesDbConfigured()) return { ...EMPTY, available: false, reason: "not_configured" };
 
@@ -218,25 +219,31 @@ export async function getPartnerRevenue(partner: { _id: unknown; slug: string })
   const hit = cache.get(cacheKey);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.v as PartnerRevenue;
 
-  try {
-    await dbConnect();
-    const leads = await Lead.find(partnerLeadMatch(partner) as never).select("phone").lean();
-    const all = leads.map((l) => ({ id: String(l._id), key: phoneKey(l.phone), phone: String(l.phone) })).filter((l) => l.key);
-    const owners = await ownersOf(all.map((l) => l.phone));
-    const mine = all.filter((l) => ownedBy(owners.get(l.key), partner));
-    if (mine.length === 0) {
-      cache.set(cacheKey, { at: Date.now(), v: EMPTY });
-      return EMPTY;
-    }
-    const leadAt = new Map(mine.map((l) => [l.key, owners.get(l.key)!.createdAt]));
-    const paid = await paidByPhone(new Set(mine.map((l) => l.key)), phoneForms(mine.map((l) => l.phone)), leadAt);
-    const value = summarize(mine, paid);
-    cache.set(cacheKey, { at: Date.now(), v: value });
-    return value;
-  } catch (e) {
-    console.error("[partner-revenue] Sales DB read failed:", e);
-    return { ...EMPTY, available: false, reason: "unreachable" };
-  }
+  const value = await cacheWrap<PartnerRevenue>(
+    `revenue:partner:${String(partner._id)}`,
+    60,
+    async () => {
+      try {
+        await dbConnect();
+        const leads = await Lead.find(partnerLeadMatch(partner) as never).select("phone").lean();
+        const all = leads.map((l) => ({ id: String(l._id), key: phoneKey(l.phone), phone: String(l.phone) })).filter((l) => l.key);
+        if (all.length === 0) return EMPTY;
+        const owners = await ownersOf(all.map((l) => l.phone));
+        const mine = all.filter((l) => ownedBy(owners.get(l.key), partner));
+        if (mine.length === 0) return EMPTY;
+        const leadAt = new Map(mine.map((l) => [l.key, owners.get(l.key)!.createdAt]));
+        const paid = await paidByPhone(new Set(mine.map((l) => l.key)), phoneForms(mine.map((l) => l.phone)), leadAt);
+        return summarize(mine, paid);
+      } catch (e) {
+        console.error("[partner-revenue] Sales DB read failed:", e);
+        return { ...EMPTY, available: false, reason: "unreachable" };
+      }
+    },
+    { l1TtlMs: 15_000, shouldCache: (v) => v.available }
+  );
+
+  if (value.available) cache.set(cacheKey, { at: Date.now(), v: value });
+  return value;
 }
 
 export interface PartnerRevenueRow {
@@ -258,45 +265,56 @@ export async function getRevenueForPartners(
   const hit = cache.get("all");
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.v as { available: boolean; byPartner: Map<string, PartnerRevenueRow> };
 
-  try {
-    await dbConnect();
-    const idBySlug = new Map(partners.map((p) => [p.slug, String(p._id)]));
-    // Oldest first: the first partner lead for a phone owns it (first-partner rule, see ownersOf).
-    const leads = await Lead.find({ partnerSlug: { $ne: "direct" } }).select("partnerId partnerSlug phone createdAt").sort({ createdAt: 1, _id: 1 }).lean();
+  const cached = await cacheWrap<{ available: boolean; reason?: PartnerRevenue["reason"]; entries: [string, PartnerRevenueRow][] }>(
+    "revenue:partners:all",
+    60,
+    async () => {
+      const localMap = new Map<string, PartnerRevenueRow>();
+      try {
+        await dbConnect();
+        const idBySlug = new Map(partners.map((p) => [p.slug, String(p._id)]));
+        // Oldest first: the first partner lead for a phone owns it (first-partner rule, see ownersOf).
+        const leads = await Lead.find({ partnerSlug: { $ne: "direct" } }).select("partnerId partnerSlug phone createdAt").sort({ createdAt: 1, _id: 1 }).lean();
 
-    const perPartner = new Map<string, { id: string; key: string }[]>();
-    const allKeys = new Set<string>();
-    const allPhones: string[] = [];
-    const ownerOfKey = new Map<string, string>();
-    const leadAt = new Map<string, Date>();
-    for (const l of leads) {
-      const key = phoneKey(l.phone);
-      const pid = l.partnerId ? String(l.partnerId) : idBySlug.get(l.partnerSlug);
-      if (!key || !pid) continue;
-      if (!ownerOfKey.has(key)) {
-        ownerOfKey.set(key, pid);
-        leadAt.set(key, l.createdAt);
-      }
-      if (ownerOfKey.get(key) !== pid) continue; // someone else brought this person first
-      (perPartner.get(pid) ?? perPartner.set(pid, []).get(pid)!).push({ id: String(l._id), key });
-      if (!allKeys.has(key)) {
-        allKeys.add(key);
-        allPhones.push(String(l.phone));
-      }
-    }
+        const perPartner = new Map<string, { id: string; key: string }[]>();
+        const allKeys = new Set<string>();
+        const allPhones: string[] = [];
+        const ownerOfKey = new Map<string, string>();
+        const leadAt = new Map<string, Date>();
+        for (const l of leads) {
+          const key = phoneKey(l.phone);
+          const pid = l.partnerId ? String(l.partnerId) : idBySlug.get(l.partnerSlug);
+          if (!key || !pid) continue;
+          if (!ownerOfKey.has(key)) {
+            ownerOfKey.set(key, pid);
+            leadAt.set(key, l.createdAt);
+          }
+          if (ownerOfKey.get(key) !== pid) continue; // someone else brought this person first
+          (perPartner.get(pid) ?? perPartner.set(pid, []).get(pid)!).push({ id: String(l._id), key });
+          if (!allKeys.has(key)) {
+            allKeys.add(key);
+            allPhones.push(String(l.phone));
+          }
+        }
 
-    const paid = allKeys.size ? await paidByPhone(allKeys, phoneForms(allPhones), leadAt) : {};
-    for (const [pid, ls] of perPartner) {
-      const s = summarize(ls, paid);
-      byPartner.set(pid, { totalRevenue: s.totalRevenue, transactions: s.transactions, payingCustomers: s.payingCustomers });
-    }
-    const value = { available: true, byPartner };
-    cache.set("all", { at: Date.now(), v: value });
-    return value;
-  } catch (e) {
-    console.error("[partner-revenue] Sales DB read failed (all partners):", e);
-    return { available: false, reason: "unreachable", byPartner };
-  }
+        const paid = allKeys.size ? await paidByPhone(allKeys, phoneForms(allPhones), leadAt) : {};
+        for (const [pid, ls] of perPartner) {
+          const s = summarize(ls, paid);
+          localMap.set(pid, { totalRevenue: s.totalRevenue, transactions: s.transactions, payingCustomers: s.payingCustomers });
+        }
+        return { available: true, entries: [...localMap.entries()] };
+      } catch (e) {
+        console.error("[partner-revenue] Sales DB read failed (all partners):", e);
+        return { available: false, reason: "unreachable", entries: [] };
+      }
+    },
+    { l1TtlMs: 15_000, shouldCache: (v) => v.available }
+  );
+
+  for (const [k, v] of cached.entries) byPartner.set(k, v);
+  const value = { available: cached.available, ...(cached.reason ? { reason: cached.reason } : {}), byPartner };
+  if (cached.available) cache.set("all", { at: Date.now(), v: value });
+  return value;
 }
 
 export const shareOf = (total: number, percent?: number | null): number =>

@@ -61,7 +61,8 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * Server /api/leads continues running authoritative LeadFormSchema validation.
  */
 export function validateLeadClient(
-  input: LeadClientPayload
+  input: LeadClientPayload,
+  options?: { availableStates?: readonly string[] }
 ): { ok: true; data: LeadClientPayload } | { ok: false; fieldErrors: Record<string, string> } {
   const errors: Record<string, string> = {};
   const name = input.name.trim();
@@ -85,8 +86,25 @@ export function validateLeadClient(
     errors.profession = "Please select your profession";
   }
   if (country.length < 2) errors.country = "Please select a country";
-  const state = country === "India" ? (input.state || "").trim() : OUTSIDE_INDIA;
-  if (country === "India" && !(INDIAN_STATES as readonly string[]).includes(state)) errors.state = "Please select your state";
+
+  const rawState = (input.state || "").trim();
+  let state = "";
+  if (options?.availableStates !== undefined) {
+    if (options.availableStates.length > 0) {
+      const matched = options.availableStates.find((s) => s.toLowerCase() === rawState.toLowerCase());
+      if (!matched) errors.state = "Please select your state";
+      else state = matched;
+    } else {
+      state = country === "India" ? "" : OUTSIDE_INDIA;
+    }
+  } else if (country === "India") {
+    const matched = (INDIAN_STATES as readonly string[]).find((s) => s.toLowerCase() === rawState.toLowerCase());
+    if (!matched) errors.state = "Please select your state";
+    else state = matched;
+  } else {
+    state = rawState || OUTSIDE_INDIA;
+  }
+
   if (!(EXPERIENCE_OPTIONS as readonly string[]).includes(input.experience)) errors.experience = "Please select your trading experience";
 
   if (Object.keys(errors).length > 0) {

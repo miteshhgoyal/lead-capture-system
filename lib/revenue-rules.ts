@@ -1,5 +1,6 @@
 import { dbConnect } from "./db";
 import { RevenueRule } from "./models/RevenueRule";
+import { cacheDel, cacheDelPrefix, cacheWrap } from "./redis";
 
 export interface RevenueRules {
   useDateWindow: boolean;
@@ -18,11 +19,18 @@ const validDate = (v: unknown): string | null => (typeof v === "string" && /^\d{
 export async function getRevenueRules(): Promise<RevenueRules> {
   const hit = g._revRules;
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.v;
-  await dbConnect();
-  const doc = await RevenueRule.findOne({ key: "main" }).lean();
-  const v: RevenueRules = doc
-    ? { useDateWindow: !!doc.useDateWindow, startDate: validDate(doc.startDate), endDate: validDate(doc.endDate), afterLeadOnly: !!doc.afterLeadOnly }
-    : DEFAULT_RULES;
+  const v = await cacheWrap(
+    "revenue:rules",
+    60,
+    async () => {
+      await dbConnect();
+      const doc = await RevenueRule.findOne({ key: "main" }).lean();
+      return doc
+        ? { useDateWindow: !!doc.useDateWindow, startDate: validDate(doc.startDate), endDate: validDate(doc.endDate), afterLeadOnly: !!doc.afterLeadOnly }
+        : DEFAULT_RULES;
+    },
+    { l1TtlMs: CACHE_MS }
+  );
   g._revRules = { at: Date.now(), v };
   return v;
 }
@@ -41,6 +49,10 @@ export async function saveRevenueRules(input: Partial<RevenueRules>): Promise<Re
   g._revRules = { at: Date.now(), v };
   g._revCache?.clear();
   g._payRowsCache = undefined;
+  await Promise.all([
+    cacheDel("revenue:rules", "revenue:payments:all", "revenue:partners:all"),
+    cacheDelPrefix("revenue:partner"),
+  ]);
   return v;
 }
 

@@ -2,6 +2,7 @@ import { revalidatePath } from "next/cache";
 import { dbConnect } from "../db";
 import { Partner, type IPartner } from "../models/Partner";
 import { ensurePartnerPage } from "./persist";
+import { invalidatePartnerCache } from "../partner-auth";
 import {
   applySectionVariant,
   applyStyleToLayout,
@@ -28,7 +29,10 @@ async function loadState(partner: IPartner): Promise<PartnerLayoutState> {
   };
 }
 
-function tryRevalidate(slug: string) {
+function tryRevalidate(slug: string, partnerId?: unknown) {
+  if (partnerId !== undefined) {
+    void invalidatePartnerCache(partnerId, slug);
+  }
   try {
     revalidatePath(`/${slug}`);
   } catch {
@@ -53,7 +57,7 @@ export async function handleSectionShuffleAction(partner: IPartner, rawBody: unk
     else prevLocked.delete(section);
     const lockedSections = Array.from(prevLocked);
     await Partner.updateOne({ _id: partner._id }, { $set: { lockedSections } });
-    tryRevalidate(partner.slug);
+    tryRevalidate(partner.slug, partner._id);
     return { status: 200, body: { ok: true, section, lockedSections } };
   }
 
@@ -69,7 +73,7 @@ export async function handleSectionShuffleAction(partner: IPartner, rawBody: unk
         },
       }
     );
-    tryRevalidate(partner.slug);
+    tryRevalidate(partner.slug, partner._id);
     return {
       status: 200,
       body: {
@@ -96,7 +100,7 @@ export async function handleSectionShuffleAction(partner: IPartner, rawBody: unk
         },
       }
     );
-    tryRevalidate(partner.slug);
+    tryRevalidate(partner.slug, partner._id);
     return {
       status: 200,
       body: {
@@ -125,7 +129,7 @@ export async function handleSectionShuffleAction(partner: IPartner, rawBody: unk
         },
       }
     );
-    tryRevalidate(partner.slug);
+    tryRevalidate(partner.slug, partner._id);
     return {
       status: 200,
       body: {
@@ -193,7 +197,7 @@ export async function handleSectionChooseAction(partner: IPartner, rawBody: unkn
           },
         }
       );
-      tryRevalidate(partner.slug);
+      tryRevalidate(partner.slug, partner._id);
     }
     return {
       status: 200,
@@ -225,7 +229,7 @@ export async function handleSectionChooseAction(partner: IPartner, rawBody: unkn
         },
       }
     );
-    tryRevalidate(partner.slug);
+    tryRevalidate(partner.slug, partner._id);
   }
 
   return {

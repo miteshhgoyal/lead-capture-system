@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AlertTriangle, ArrowLeft, CreditCard, IndianRupee, Percent, Receipt, Users } from "lucide-react";
 import { dbConnect } from "@/lib/db";
 import { Partner } from "@/lib/models/Partner";
-import { getPartnerPayments, summarizePartnerEarningsTrend, todayISTDateKey } from "@/lib/partner-payments";
+import { getSinglePartnerPayments, summarizePartnerEarningsTrend, todayISTDateKey } from "@/lib/partner-payments";
 import { describeRules, getRevenueRules } from "@/lib/revenue-rules";
 import { phoneKey } from "@/lib/partner-revenue";
 import { maskEmail, maskPhone } from "@/lib/mask";
@@ -27,11 +27,14 @@ const fmt = (iso: string | null) =>
  */
 export async function PartnerRevenueView({ partnerId: id, mask, admin }: { partnerId: string; mask: boolean; admin: boolean }) {
   await dbConnect();
-  const partner = await Partner.findById(id).select("name slug sharePercent").lean();
+  const partner = await Partner.findById(id).select("name slug isActive sharePercent").lean();
   if (!partner) return null;
 
-  const [data, rules] = await Promise.all([getPartnerPayments(), getRevenueRules()]);
-  const rows = data.rows.filter((r) => r.partnerId === id && r.owner);
+  const [data, rules] = await Promise.all([
+    getSinglePartnerPayments({ _id: partner._id, slug: partner.slug, name: partner.name, isActive: partner.isActive, sharePercent: partner.sharePercent }),
+    getRevenueRules(),
+  ]);
+  const rows = data.rows;
   const sharePercent = partner.sharePercent ?? 0;
   const showPhone = (p: string) => (mask ? maskPhone(p) : p);
   const showEmail = (e: string) => (mask ? maskEmail(e) : e || "–");

@@ -2,9 +2,11 @@ import { json } from "@/lib/http";
 import { dbConnect } from "@/lib/db";
 import { Lead } from "@/lib/models/Lead";
 import { partnerOr401 } from "@/lib/partner-auth";
-import { getPartnerRevenue } from "@/lib/partner-revenue";
+import { getPartnerRevenue, partnerLeadMatch } from "@/lib/partner-revenue";
 import { buildPortalLeadFilter, revenueForPhone } from "@/lib/partner-leads";
+import { INDIAN_STATES, OUTSIDE_INDIA } from "@/lib/validation/lead";
 import { maskEmail, maskPhone } from "@/lib/mask";
+import { cacheWrap } from "@/lib/redis";
 
 /** Paged, filterable list of this partner's leads (email/phone masked) with revenue per lead. */
 export async function GET(req: Request): Promise<Response> {
@@ -19,7 +21,7 @@ export async function GET(req: Request): Promise<Response> {
   const { filter, sort } = buildPortalLeadFilter(partner, sp, revenue);
 
   await dbConnect();
-  const [rows, total] = await Promise.all([
+  const [rows, total, availableStates] = await Promise.all([
     Lead.find(filter as never)
       .select("name phone email country state experience status createdAt")
       .sort(sort)
@@ -27,6 +29,15 @@ export async function GET(req: Request): Promise<Response> {
       .limit(limit)
       .lean(),
     Lead.countDocuments(filter as never),
+    cacheWrap(
+      `leads:states:${String(partner._id)}`,
+      30,
+      async () => {
+        const rawStates = await Lead.distinct("state", { $and: [partnerLeadMatch(partner), { state: { $nin: [null, ""] } }] } as never);
+        return [...new Set<string>([...INDIAN_STATES, ...rawStates.map(String), OUTSIDE_INDIA])].filter(Boolean);
+      },
+      { l1TtlMs: 10_000 }
+    ),
   ]);
 
   return json({
@@ -43,6 +54,7 @@ export async function GET(req: Request): Promise<Response> {
       revenue: revenueForPhone(revenue, l.phone),
       createdAt: l.createdAt.toISOString(),
     })),
+    availableStates,
     revenueAvailable: revenue.available,
     pagination: { total, page, limit, totalPages: Math.ceil(total / limit) || 1 },
   });

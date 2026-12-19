@@ -10,6 +10,7 @@ import { resolvePage, type PartnerView } from "@/components/landing/page-context
 import { LandingPage } from "@/components/landing/LandingPage";
 import { FontPairingShell } from "@/components/landing/pro/fonts/FontPairingShell";
 import { resolveMeta } from "@/lib/page-builder/resolve";
+import { cacheWrap } from "@/lib/redis";
 
 export const dynamic = "force-dynamic";
 
@@ -17,22 +18,29 @@ interface PartnerPageProps {
   params: Promise<{ slug: string }>;
 }
 
-/** Partner + its saved page, loaded once per request (shared by metadata and the page body). */
+/** Partner + its saved page, loaded once per request and cached in L1 + Redis. */
 const getPartnerPage = cache(async (slugParam: string) => {
   const slug = (slugParam || "").toLowerCase().trim();
   if (isReservedSlug(slug)) return null;
 
-  try {
-    await dbConnect();
-    const partner = await Partner.findOne({ slug, isActive: true }).lean<IPartner | null>();
-    if (!partner) return null;
-    // Reads the saved config; generates and saves one only if this partner has none yet.
-    const page = await ensurePartnerPage(partner);
-    return { partner, page };
-  } catch (error) {
-    console.error("[getPartnerPage] Error loading partner page:", error);
-    return null;
-  }
+  return cacheWrap(
+    `partner:page:${slug}`,
+    120,
+    async () => {
+      try {
+        await dbConnect();
+        const partner = await Partner.findOne({ slug, isActive: true }).lean<IPartner | null>();
+        if (!partner) return null;
+        // Reads the saved config; generates and saves one only if this partner has none yet.
+        const page = await ensurePartnerPage(partner);
+        return { partner, page };
+      } catch (error) {
+        console.error("[getPartnerPage] Error loading partner page:", error);
+        return null;
+      }
+    },
+    { l1TtlMs: 10_000, shouldCache: (v) => Boolean(v) }
+  );
 });
 
 function toPartnerView(partner: IPartner): PartnerView {

@@ -27,7 +27,7 @@ export const loginIdSchema = z
   .trim()
   .toLowerCase()
   .min(3, "Login ID must be at least 3 characters")
-  .max(60, "Login ID is too long")
+  .max(200, "Login ID is too long")
   .regex(/^[a-z0-9._@+-]+$/, "Login ID can use letters, numbers and . _ @ + - only");
 
 /** A Bynix referral code (letters, digits, - _) or an https link that carries it. */
@@ -55,7 +55,7 @@ const profileFields = {
 export const PartnerSignupSchema = z.object({
   name: PartnerSchema.shape.name,
   slug: PartnerSchema.shape.slug,
-  loginId: loginIdSchema,
+  loginId: loginIdSchema.optional(),
   password: passwordSchema,
   email: emailSchema,
   phoneCountryCode: dialCodeSchema,

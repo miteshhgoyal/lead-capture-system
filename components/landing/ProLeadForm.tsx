@@ -5,9 +5,9 @@ import { ArrowRight, Check, Lock, Mail, MessageCircle, Phone, Send } from "lucid
 import { getArchetypeWidgetBundle } from "@/lib/page-builder/archetype-data";
 import type { Archetype, CtaMode } from "@/lib/page-builder/types";
 import { CAPITAL_OPTIONS, PROFESSION_OPTIONS, validateLeadClient } from "@/lib/validation/lead-client";
-import { COUNTRIES, type CountryOption } from "./country-data";
+import { COUNTRIES, DIAL_CODE_OPTIONS } from "./country-data";
 import { Confetti } from "./Confetti";
-import { LeadExtraFields } from "./LeadExtraFields";
+import { LeadExtraFields, useCountryStates } from "./LeadExtraFields";
 
 interface ProLeadFormProps {
   partnerSlug?: string;
@@ -48,8 +48,10 @@ export function ProLeadForm({
   const eid = (f: string) => `${uid}-${f}-err`;
 
   const [name, setName] = useState("");
-  const [country, setCountry] = useState<CountryOption>(COUNTRIES[0]);
+  const [phoneCountryCode, setPhoneCountryCode] = useState<string>(COUNTRIES[0].dialCode);
+  const [country, setCountry] = useState<string>(COUNTRIES[0].name);
   const [phone, setPhone] = useState("");
+  const { states: stateOptions, loading: statesLoading } = useCountryStates(country);
   const [email, setEmail] = useState("");
   const [capital, setCapital] = useState("");
   const [age, setAge] = useState("");
@@ -189,20 +191,28 @@ export function ProLeadForm({
     setFormError(null);
     setFieldErrors({});
 
-    const parsed = validateLeadClient({
-      name: name.trim(),
-      countryCode: country.dialCode,
-      phone: phone.trim(),
-      capital,
-      email: email.trim().toLowerCase(),
-      age: parseInt(age, 10),
-      profession,
-      country: country.name,
-      state: stateName,
-      experience,
-      hp_company: honeypot,
-      ...tracking,
-    });
+    if (statesLoading) {
+      setFormError("Loading states for the selected country. Please wait a moment.");
+      return;
+    }
+
+    const parsed = validateLeadClient(
+      {
+        name: name.trim(),
+        countryCode: phoneCountryCode,
+        phone: phone.trim(),
+        capital,
+        email: email.trim().toLowerCase(),
+        age: parseInt(age, 10),
+        profession,
+        country,
+        state: stateName,
+        experience,
+        hp_company: honeypot,
+        ...tracking,
+      },
+      { availableStates: stateOptions }
+    );
 
     if (!parsed.ok) {
       setFieldErrors(parsed.fieldErrors);
@@ -252,7 +262,7 @@ export function ProLeadForm({
           <p className="mt-2 text-sm text-mute">
             Your joining pass has been sent to{" "}
             <strong className="text-ink">
-              {country.dialCode} {phone}
+              {phoneCountryCode} {phone}
             </strong>{" "}
             and <strong className="break-all text-ink">{email}</strong>.
           </p>
@@ -389,16 +399,13 @@ export function ProLeadForm({
           <div className="flex gap-2">
             <select
               id={fid("countryCode")}
-              aria-label="Country code"
-              value={country.dialCode}
-              onChange={(e) => {
-                const match = COUNTRIES.find((c) => c.dialCode === e.target.value);
-                if (match) setCountry(match);
-              }}
+              aria-label="WhatsApp country code"
+              value={phoneCountryCode}
+              onChange={(e) => setPhoneCountryCode(e.target.value)}
               className="min-h-[44px] w-28 shrink-0 rounded-[var(--radius-xl,0.5rem)] border border-hairline-strong bg-bg px-2.5 text-base font-medium text-ink focus:border-accent focus:outline-none sm:w-auto sm:text-sm"
             >
-              {COUNTRIES.map((c, i) => (
-                <option key={`${c.code}-${i}`} value={c.dialCode}>
+              {DIAL_CODE_OPTIONS.map((c) => (
+                <option key={c.dialCode} value={c.dialCode}>
                   {c.code} {c.dialCode}
                 </option>
               ))}
@@ -466,16 +473,17 @@ export function ProLeadForm({
             </label>
             <select
               id={fid("country")}
-              value={country.name}
+              value={country}
               onChange={(e) => {
-                const match = COUNTRIES.find((c) => c.name === e.target.value);
-                if (match) setCountry(match);
+                setCountry(e.target.value);
+                setStateName("");
+                clearFieldError("state");
               }}
               className={inputCls}
             >
               {COUNTRIES.map((c) => (
                 <option key={c.name} value={c.name}>
-                  {c.name} ({c.dialCode})
+                  {c.name}
                 </option>
               ))}
             </select>
@@ -545,9 +553,12 @@ export function ProLeadForm({
         </div>
 
         <LeadExtraFields
-          country={country.name}
+          states={stateOptions}
+          loadingStates={statesLoading}
           state={stateName}
           experience={experience}
+          stateId={fid("state")}
+          stateErrorId={eid("state")}
           onState={(v) => {
             setStateName(v);
             clearFieldError("state");

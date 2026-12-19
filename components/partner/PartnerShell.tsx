@@ -55,8 +55,7 @@ export function PartnerShell({ partner, autodm = false, children }: Props) {
     } catch {
       /* ignore */
     }
-    router.push("/partner/login");
-    router.refresh();
+    router.replace("/partner/login");
   };
 
   return (

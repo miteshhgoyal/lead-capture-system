@@ -1,4 +1,5 @@
 import { dbConnect } from "@/lib/db";
+import { cacheDel, cacheWrap } from "@/lib/redis";
 import { config } from "./config";
 import { AutodmAudit, AutodmSetting } from "./models";
 import { computeReadiness } from "./readiness";
@@ -24,21 +25,32 @@ const g = globalThis as unknown as { _autodmSettings?: { at: number; map: Settin
  */
 export const FeatureGate = {
   async all(force = false): Promise<SettingsMap> {
+    if (force) {
+      this.invalidate();
+      await cacheDel("autodm:settings");
+    }
     const hit = g._autodmSettings;
     if (!force && hit && Date.now() - hit.at < TTL_MS) return hit.map;
-    let map: SettingsMap;
-    try {
-      await dbConnect();
-      map = resolveSettings(await AutodmSetting.find({}).lean());
-    } catch (e) {
-      console.error("[autodm] settings unavailable, using defaults (feature dark):", (e as Error).message);
-      map = defaultSettings();
-    }
+    const map = await cacheWrap(
+      "autodm:settings",
+      60,
+      async () => {
+        try {
+          await dbConnect();
+          return resolveSettings(await AutodmSetting.find({}).lean());
+        } catch (e) {
+          console.error("[autodm] settings unavailable, using defaults (feature dark):", (e as Error).message);
+          return defaultSettings();
+        }
+      },
+      { l1TtlMs: TTL_MS }
+    );
     g._autodmSettings = { at: Date.now(), map };
     return map;
   },
   invalidate() {
     g._autodmSettings = undefined;
+    void cacheDel("autodm:settings");
   },
   async isEnabled(key: string): Promise<boolean> {
     const s = await this.all();

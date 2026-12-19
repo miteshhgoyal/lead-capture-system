@@ -2,7 +2,8 @@ import { isValidObjectId } from "mongoose";
 import { fail, json, readJson, sameOrigin } from "@/lib/http";
 import { dbConnect } from "@/lib/db";
 import { Partner } from "@/lib/models/Partner";
-import { adminOr401, hashPassword } from "@/lib/admin-auth";
+import { adminOr401, hashPasswordAsync } from "@/lib/admin-auth";
+import { invalidatePartnerCache } from "@/lib/partner-auth";
 import { AdminCredentialsSchema } from "@/lib/validation/partner-portal";
 
 /** Admin sets or resets a partner's portal login ID / password. Resetting the password signs the partner out everywhere. */
@@ -28,10 +29,11 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
   if (!password && !partner.passwordHash) return fail(400, "Set a password for the first login.");
 
   partner.loginId = loginId;
-  if (password) partner.passwordHash = hashPassword(password);
+  if (password) partner.passwordHash = await hashPasswordAsync(password);
 
   try {
     await partner.save();
+    await invalidatePartnerCache(id, partner.slug);
   } catch (e) {
     if ((e as { code?: number }).code === 11000) return fail(409, "That login ID is already in use.");
     throw e;

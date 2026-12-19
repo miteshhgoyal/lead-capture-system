@@ -1,6 +1,6 @@
 import { fail, json, sameOrigin } from "@/lib/http";
 import { dbConnect } from "@/lib/db";
-import { partnerOr401 } from "@/lib/partner-auth";
+import { invalidatePartnerCache, partnerOr401 } from "@/lib/partner-auth";
 import { hit } from "@/lib/rate-limit";
 import { Partner, type IPartner } from "@/lib/models/Partner";
 import { missingClubDetails, openClubAccount } from "@/lib/club";
@@ -45,11 +45,13 @@ export async function POST(req: Request): Promise<Response> {
       { _id: session._id },
       { $set: { "club.status": "opened", "club.openedAt": new Date(), "club.externalId": r.externalId, "club.message": r.message, "club.error": null, "club.lastHttpStatus": r.httpStatus } }
     );
+    await invalidatePartnerCache(session._id);
     return json({ ok: true, status: "opened", accountId: r.externalId, message: r.message });
   }
   await Partner.updateOne(
     { _id: session._id },
     { $set: { "club.status": r.configError ? "not_started" : "failed", "club.error": r.error, "club.lastHttpStatus": r.httpStatus } }
   );
+  await invalidatePartnerCache(session._id);
   return fail(r.status, r.error);
 }

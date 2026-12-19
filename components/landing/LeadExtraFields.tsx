@@ -1,35 +1,116 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Check, ChevronDown, Search } from "lucide-react";
+import { useEffect, useId, useState } from "react";
 import { EXPERIENCE_OPTIONS, INDIAN_STATES } from "@/lib/validation/lead-client";
 
+const statesCache = new Map<string, string[]>([
+  ["india", [...INDIAN_STATES]],
+  ["other country", []],
+]);
+
 /**
- * State (searchable, India only) + Trading experience, shared by LeadForm and ProLeadForm.
- * No dependencies: a small accessible combobox (type to filter, ↑/↓, Enter, Esc).
+ * Fetches states/provinces dynamically from `/api/locations/states` whenever `country` changes.
+ * Keyed strictly by selected country (never by phone dial code).
+ */
+export function useCountryStates(country: string): { states: string[]; loading: boolean } {
+  const key = country.trim().toLowerCase();
+  const cached = key ? statesCache.get(key) : [];
+  const [fetched, setFetched] = useState<{ key: string; states: string[] } | null>(null);
+
+  useEffect(() => {
+    if (!key || statesCache.has(key)) return;
+    const controller = new AbortController();
+
+    fetch(`/api/locations/states?country=${encodeURIComponent(country.trim())}`, {
+      signal: controller.signal,
+    })
+      .then((res) => (res.ok ? res.json() : { states: [] }))
+      .then((data: { states?: unknown }) => {
+        const list = Array.isArray(data?.states)
+          ? data.states.filter((s): s is string => typeof s === "string" && s.trim().length > 0)
+          : [];
+        statesCache.set(key, list);
+        setFetched({ key, states: list });
+      })
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        statesCache.set(key, []);
+        setFetched({ key, states: [] });
+      });
+
+    return () => controller.abort();
+  }, [country, key]);
+
+  if (!key) return { states: [], loading: false };
+  if (cached !== undefined) return { states: cached, loading: false };
+  if (fetched?.key === key) return { states: fetched.states, loading: false };
+  return { states: [], loading: true };
+}
+
+/**
+ * State (native `<select>` dropdown populated per selected country) + Trading experience,
+ * shared by LeadForm and ProLeadForm.
  */
 export function LeadExtraFields({
-  country,
+  states,
+  loadingStates = false,
   state,
   experience,
   onState,
   onExperience,
   errors,
   controlClass,
+  stateId,
+  stateErrorId,
 }: {
-  country: string;
+  states: string[];
+  loadingStates?: boolean;
   state: string;
   experience: string;
   onState: (v: string) => void;
   onExperience: (v: string) => void;
   errors: Record<string, string>;
   controlClass: string;
+  stateId?: string;
+  stateErrorId?: string;
 }) {
   const uid = useId();
+  const resolvedStateId = stateId ?? `${uid}-state`;
+  const resolvedStateErrorId = stateErrorId ?? `${uid}-state-error`;
+  const showState = loadingStates || states.length > 0;
+
   return (
     <>
-      {country === "India" && (
-        <StateCombobox id={`${uid}-state`} value={state} onChange={onState} error={errors.state} controlClass={controlClass} />
+      {showState && (
+        <div>
+          <label htmlFor={resolvedStateId} className="mb-1 block text-xs font-semibold text-ink">
+            State <span className="text-down" aria-hidden="true">*</span>
+          </label>
+          <select
+            id={resolvedStateId}
+            required={!loadingStates && states.length > 0}
+            disabled={loadingStates}
+            value={loadingStates ? "" : state}
+            aria-invalid={Boolean(errors.state) || undefined}
+            aria-describedby={errors.state ? resolvedStateErrorId : undefined}
+            onChange={(e) => onState(e.target.value)}
+            className={controlClass}
+          >
+            <option value="" disabled>
+              {loadingStates ? "Loading states..." : "Select your state"}
+            </option>
+            {states.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+          {errors.state && (
+            <p id={resolvedStateErrorId} className="mt-1 text-[11px] text-down">
+              {errors.state}
+            </p>
+          )}
+        </div>
       )}
       <div>
         <span id={`${uid}-exp-label`} className="mb-1 block text-xs font-semibold text-ink">
@@ -57,117 +138,5 @@ export function LeadExtraFields({
         {errors.experience && <p className="mt-1 text-[11px] text-down">{errors.experience}</p>}
       </div>
     </>
-  );
-}
-
-function StateCombobox({
-  id,
-  value,
-  onChange,
-  error,
-  controlClass,
-}: {
-  id: string;
-  value: string;
-  onChange: (v: string) => void;
-  error?: string;
-  controlClass: string;
-}) {
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const [active, setActive] = useState(0);
-  const wrap = useRef<HTMLDivElement>(null);
-  const input = useRef<HTMLInputElement>(null);
-  const list = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return q ? INDIAN_STATES.filter((s) => s.toLowerCase().includes(q)) : [...INDIAN_STATES];
-  }, [query]);
-
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => {
-      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, [open]);
-
-  const pick = (s: string) => {
-    onChange(s);
-    setOpen(false);
-    setQuery("");
-  };
-
-  return (
-    <div ref={wrap} className="relative">
-      <label htmlFor={id} className="mb-1 block text-xs font-semibold text-ink">
-        State <span className="text-down" aria-hidden="true">*</span>
-      </label>
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-mute" aria-hidden="true" />
-        <input
-          ref={input}
-          id={id}
-          role="combobox"
-          aria-expanded={open}
-          aria-controls={`${id}-list`}
-          aria-autocomplete="list"
-          aria-invalid={Boolean(error) || undefined}
-          autoComplete="off"
-          placeholder={value || "Search your state"}
-          value={open ? query : value}
-          onFocus={() => {
-            setOpen(true);
-            setActive(0);
-          }}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setOpen(true);
-            setActive(0);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowDown") {
-              e.preventDefault();
-              setOpen(true);
-              setActive((a) => Math.min(a + 1, list.length - 1));
-            } else if (e.key === "ArrowUp") {
-              e.preventDefault();
-              setActive((a) => Math.max(a - 1, 0));
-            } else if (e.key === "Enter" && open) {
-              e.preventDefault();
-              if (list[active]) pick(list[active]);
-            } else if (e.key === "Escape") setOpen(false);
-          }}
-          className={`${controlClass} pl-9 pr-8 ${value && !open ? "placeholder:text-ink" : ""}`}
-        />
-        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-mute" aria-hidden="true" />
-      </div>
-      {open && (
-        <ul
-          id={`${id}-list`}
-          role="listbox"
-          className="absolute z-50 mt-1 max-h-56 w-full overflow-auto rounded-xl border border-hairline bg-card p-1 text-sm shadow-xl"
-        >
-          {list.length === 0 && <li className="px-3 py-2 text-xs text-mute">No match</li>}
-          {list.map((s, i) => (
-            <li
-              key={s}
-              role="option"
-              aria-selected={s === value}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                pick(s);
-              }}
-              onMouseEnter={() => setActive(i)}
-              className={`flex cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-ink ${i === active ? "bg-accent/10" : ""}`}
-            >
-              <span>{s}</span>
-              {s === value && <Check className="size-3.5 text-accent" aria-hidden="true" />}
-            </li>
-          ))}
-        </ul>
-      )}
-      {error && <p className="mt-1 text-[11px] text-down">{error}</p>}
-    </div>
   );
 }

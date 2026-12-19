@@ -1,5 +1,5 @@
 import { partnerLeadMatch, phoneKey, type PartnerRevenue } from "./partner-revenue";
-import { EXPERIENCE_OPTIONS, INDIAN_STATES, LEAD_STATUS_OPTIONS, OUTSIDE_INDIA } from "./validation/lead";
+import { EXPERIENCE_OPTIONS, LEAD_STATUS_OPTIONS } from "./validation/lead";
 
 export const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -23,8 +23,8 @@ export function buildPortalLeadFilter(
   const status = sp.get("status");
   if (status && (LEAD_STATUS_OPTIONS as readonly string[]).includes(status)) and.push({ status });
 
-  const state = sp.get("state");
-  if (state && (state === OUTSIDE_INDIA || (INDIAN_STATES as readonly string[]).includes(state))) and.push({ state });
+  const state = (sp.get("state") || "").trim().slice(0, 120);
+  if (state && state !== "all") and.push({ state });
   const experience = sp.get("experience");
   if (experience && (EXPERIENCE_OPTIONS as readonly string[]).includes(experience)) and.push({ experience });
 

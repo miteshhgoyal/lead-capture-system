@@ -27,14 +27,13 @@ export function PartnerLoginForm() {
       });
       const data = (await res.json()) as { ok?: boolean; error?: string };
       if (res.ok && data.ok) {
-        router.push("/partner/portal");
-        router.refresh();
+        router.replace("/partner/portal");
+        return;
       } else setError(data.error ?? "Invalid login ID or password.");
     } catch {
       setError("Network error. Please try again.");
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   };
 
   return (
@@ -60,7 +59,7 @@ export function PartnerLoginForm() {
 
         <form onSubmit={submit} className="space-y-4">
           <Field label="Login ID" required>
-            <Input value={loginId} onChange={(e) => setLoginId(e.target.value)} required autoComplete="username" />
+            <Input value={loginId} onChange={(e) => setLoginId(e.target.value)} required autoComplete="username" placeholder="you@email.com" />
           </Field>
           <Field label="Password" required>
             <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />

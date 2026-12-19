@@ -42,6 +42,7 @@ export function LeadsClient() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [revenueAvailable, setRevenueAvailable] = useState(true);
+  const [stateOptions, setStateOptions] = useState<string[]>(() => [...INDIAN_STATES, OUTSIDE_INDIA]);
 
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
@@ -91,12 +92,16 @@ export function LeadsClient() {
       const data = (await res.json()) as {
         ok?: boolean;
         leads?: Row[];
+        availableStates?: string[];
         pagination?: { total: number };
         revenueAvailable?: boolean;
         error?: string;
       };
       if (!res.ok || !data.ok) throw new Error(data.error || "Failed to load leads");
       setRows(data.leads ?? []);
+      if (Array.isArray(data.availableStates) && data.availableStates.length > 0) {
+        setStateOptions(data.availableStates);
+      }
       setTotal(data.pagination?.total ?? 0);
       setRevenueAvailable(data.revenueAvailable !== false);
     } catch (e) {
@@ -202,7 +207,7 @@ export function LeadsClient() {
         setStateF(v);
         setPage(1);
       },
-      options: [...INDIAN_STATES, OUTSIDE_INDIA].map((s) => ({ value: s, label: s })),
+      options: stateOptions.map((s) => ({ value: s, label: s })),
     },
     {
       kind: "select",

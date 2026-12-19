@@ -26,27 +26,35 @@ import mongoose from "mongoose";
  * savedviews, settings, smartflo_*, stagesnapshots, telegram*, users.
  */
 
-const g = globalThis as unknown as { _salesConn?: mongoose.Connection };
+const g = globalThis as unknown as { _salesConn?: mongoose.Connection; _salesDownUntil?: number };
 
 export const isSalesDbConfigured = (): boolean => Boolean(process.env.SALES_DB_URI?.trim());
 
 const SALES_DB_NAME = "onestock_sales_crm";
+const SALES_COOLDOWN_MS = 30_000;
 
 export async function getSalesDb() {
   const uri = process.env.SALES_DB_URI?.trim();
   if (!uri) throw new Error("SALES_DB_URI is not set");
+  if (g._salesDownUntil && Date.now() < g._salesDownUntil) {
+    throw new Error("Sales DB temporarily unavailable");
+  }
 
   g._salesConn ??= mongoose.createConnection(uri, {
     dbName: SALES_DB_NAME,
     bufferCommands: false,
     autoIndex: false,
-    maxPoolSize: 5,
-    serverSelectionTimeoutMS: 8000,
+    maxPoolSize: 8,
+    minPoolSize: 1,
+    serverSelectionTimeoutMS: 2500,
+    socketTimeoutMS: 10000,
   });
   try {
     await g._salesConn.asPromise();
+    g._salesDownUntil = 0;
   } catch (e) {
-    g._salesConn = undefined; // retry on the next request
+    g._salesConn = undefined; // retry after cooldown
+    g._salesDownUntil = Date.now() + SALES_COOLDOWN_MS;
     throw e;
   }
   const db = g._salesConn.db;

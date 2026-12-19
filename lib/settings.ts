@@ -1,46 +1,56 @@
 import { dbConnect } from "./db";
 import { SiteSettings, type ISiteSettings } from "./models/SiteSettings";
 import { DEFAULT_SETTINGS, type SiteSettingsData } from "./defaults";
+import { cacheDel, cacheWrap } from "./redis";
+
+const SETTINGS_CACHE_KEY = "settings:main";
 
 export async function getSettings(): Promise<SiteSettingsData> {
-  try {
-    await dbConnect();
-    const doc = await SiteSettings.findOne({ key: "main" }).lean<ISiteSettings | null>();
-    if (!doc) {
-      return DEFAULT_SETTINGS;
-    }
-    return {
-      headline: doc.headline || DEFAULT_SETTINGS.headline,
-      subheadline: doc.subheadline || DEFAULT_SETTINGS.subheadline,
-      trustLine: doc.trustLine || DEFAULT_SETTINGS.trustLine,
-      defaultTelegramLink: doc.defaultTelegramLink || DEFAULT_SETTINGS.defaultTelegramLink,
-      defaultWhatsappLink: doc.defaultWhatsappLink || "",
-      defaultZoomLink: doc.defaultZoomLink || "",
-      defaultMentorName: doc.defaultMentorName || DEFAULT_SETTINGS.defaultMentorName,
-      defaultMentorBio: doc.defaultMentorBio || DEFAULT_SETTINGS.defaultMentorBio,
-      brandName: doc.brandName || DEFAULT_SETTINGS.brandName,
-      brandTagline: doc.brandTagline || DEFAULT_SETTINGS.brandTagline,
-      logoUrl: doc.logoUrl || DEFAULT_SETTINGS.logoUrl,
-      primaryColor: doc.primaryColor || "",
-      faqs: doc.faqs && doc.faqs.length > 0 ? doc.faqs : DEFAULT_SETTINGS.faqs,
-      disclaimer: doc.disclaimer || DEFAULT_SETTINGS.disclaimer,
-      bynixSignupUrl: doc.bynixSignupUrl || "",
-      telegramSenderNames: Array.isArray(doc.telegramSenderNames) ? doc.telegramSenderNames : [],
-      clubAccountApiUrl: doc.clubAccountApiUrl || "",
-      clubAccountApiSecret: doc.clubAccountApiSecret || "",
-      clubAppAndroidUrl: doc.clubAppAndroidUrl || "",
-      clubAppIosUrl: doc.clubAppIosUrl || "",
-      clubAppWebUrl: doc.clubAppWebUrl || "",
-      partnerVerifyPhone: doc.partnerVerifyPhone === true,
-      partnerVerifyEmail: doc.partnerVerifyEmail === true,
-      otpcomApiKey: doc.otpcomApiKey || "",
-      otpcomBaseUrl: doc.otpcomBaseUrl || "",
-      analytics: doc.analytics || DEFAULT_SETTINGS.analytics,
-    };
-  } catch (error) {
-    console.error("[getSettings] DB read failed, falling back to defaults:", error);
-    return DEFAULT_SETTINGS;
-  }
+  return cacheWrap(
+    SETTINGS_CACHE_KEY,
+    300,
+    async () => {
+      try {
+        await dbConnect();
+        const doc = await SiteSettings.findOne({ key: "main" }).lean<ISiteSettings | null>();
+        if (!doc) {
+          return DEFAULT_SETTINGS;
+        }
+        return {
+          headline: doc.headline || DEFAULT_SETTINGS.headline,
+          subheadline: doc.subheadline || DEFAULT_SETTINGS.subheadline,
+          trustLine: doc.trustLine || DEFAULT_SETTINGS.trustLine,
+          defaultTelegramLink: doc.defaultTelegramLink || DEFAULT_SETTINGS.defaultTelegramLink,
+          defaultWhatsappLink: doc.defaultWhatsappLink || "",
+          defaultZoomLink: doc.defaultZoomLink || "",
+          defaultMentorName: doc.defaultMentorName || DEFAULT_SETTINGS.defaultMentorName,
+          defaultMentorBio: doc.defaultMentorBio || DEFAULT_SETTINGS.defaultMentorBio,
+          brandName: doc.brandName || DEFAULT_SETTINGS.brandName,
+          brandTagline: doc.brandTagline || DEFAULT_SETTINGS.brandTagline,
+          logoUrl: doc.logoUrl || DEFAULT_SETTINGS.logoUrl,
+          primaryColor: doc.primaryColor || "",
+          faqs: doc.faqs && doc.faqs.length > 0 ? doc.faqs : DEFAULT_SETTINGS.faqs,
+          disclaimer: doc.disclaimer || DEFAULT_SETTINGS.disclaimer,
+          bynixSignupUrl: doc.bynixSignupUrl || "",
+          telegramSenderNames: Array.isArray(doc.telegramSenderNames) ? doc.telegramSenderNames : [],
+          clubAccountApiUrl: doc.clubAccountApiUrl || "",
+          clubAccountApiSecret: doc.clubAccountApiSecret || "",
+          clubAppAndroidUrl: doc.clubAppAndroidUrl || "",
+          clubAppIosUrl: doc.clubAppIosUrl || "",
+          clubAppWebUrl: doc.clubAppWebUrl || "",
+          partnerVerifyPhone: doc.partnerVerifyPhone === true,
+          partnerVerifyEmail: doc.partnerVerifyEmail === true,
+          otpcomApiKey: doc.otpcomApiKey || "",
+          otpcomBaseUrl: doc.otpcomBaseUrl || "",
+          analytics: doc.analytics || DEFAULT_SETTINGS.analytics,
+        };
+      } catch (error) {
+        console.error("[getSettings] DB read failed, falling back to defaults:", error);
+        return DEFAULT_SETTINGS;
+      }
+    },
+    { l1TtlMs: 10_000 }
+  );
 }
 
 export async function updateSettings(data: Partial<SiteSettingsData>): Promise<SiteSettingsData> {
@@ -50,6 +60,8 @@ export async function updateSettings(data: Partial<SiteSettingsData>): Promise<S
     { $set: data },
     { returnDocument: "after", upsert: true }
   ).lean<ISiteSettings>();
+
+  await cacheDel(SETTINGS_CACHE_KEY, "root_page:main");
 
   return {
     headline: updated.headline,

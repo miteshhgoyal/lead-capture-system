@@ -31,3 +31,8 @@ export const COUNTRIES: CountryOption[] = [
   { name: "Mauritius", code: "MU", dialCode: "+230" },
   { name: "Other Country", code: "XX", dialCode: "+1" },
 ];
+
+/** Unique dial codes for phone number prefixes (independent of country of residence). */
+export const DIAL_CODE_OPTIONS: CountryOption[] = [
+  ...new Map(COUNTRIES.filter((c) => c.code !== "XX").map((c) => [c.dialCode, c])).values(),
+];

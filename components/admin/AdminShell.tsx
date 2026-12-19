@@ -52,8 +52,7 @@ export function AdminShell({ children, title }: { children: ReactNode; title?: s
     } catch {
       // Ignore
     }
-    router.push("/admin/login");
-    router.refresh();
+    router.replace("/admin/login");
   };
 
   return (

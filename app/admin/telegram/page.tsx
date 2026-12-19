@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, RefreshCw, Send } from "lucide-react";
+import { AlertTriangle, RefreshCw, Send, Unlink } from "lucide-react";
 import {
   Badge,
   Button,
@@ -492,6 +492,10 @@ function DeliveryCard({ d }: { d: DeliveryRow & { createdAt?: string; original?:
 /* ───────────────────────── Connected channels ───────────────────────── */
 
 function ChannelsTab({ onOpenLog }: { onOpenLog: (f: { groupId: string }) => void }) {
+  const { showToast } = useToast();
+  const [toDisconnect, setToDisconnect] = useState<ChannelRow | null>(null);
+  const [forceTarget, setForceTarget] = useState<ChannelRow | null>(null);
+  const [disconnecting, setDisconnecting] = useState(false);
   const [rows, setRows] = useState<ChannelRow[]>([]);
   const [summary, setSummary] = useState<{ active: number; channels: number; legacyGroups: number; partnersWithPrimary: number; mismatched: number; lastSentAt: string | null } | null>(null);
   const [loading, setLoading] = useState(true);
@@ -566,7 +570,7 @@ function ChannelsTab({ onOpenLog }: { onOpenLog: (f: { groupId: string }) => voi
             {c.active ? "Connected" : "Disconnected"}
           </Badge>
           <p className="mt-1 text-xs text-warm-gray">
-            {c.active ? `since ${fmt(c.connectedAt)}` : c.disconnectedAt ? `${fmt(c.disconnectedAt)} · ${c.disconnectReason ?? ""}` : ""}
+            {c.active ? `since ${fmt(c.connectedAt)}` : c.disconnectedAt ? `${fmt(c.disconnectedAt)} · ${({ disconnected_by_admin: "by admin", disconnected_by_partner: "by partner" } as Record<string, string>)[c.disconnectReason ?? ""] ?? c.disconnectReason ?? ""}` : ""}
           </p>
         </div>
       ),
@@ -601,12 +605,61 @@ function ChannelsTab({ onOpenLog }: { onOpenLog: (f: { groupId: string }) => voi
       align: "right",
       sortable: false,
       render: (c) => (
-        <Button variant="ghost" size="sm" onClick={() => onOpenLog({ groupId: c._id })}>
-          Messages
-        </Button>
+        <div className="flex justify-end gap-1">
+          <Button variant="ghost" size="sm" onClick={() => onOpenLog({ groupId: c._id })}>
+            Messages
+          </Button>
+          {c.active && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setToDisconnect(c)}
+              className="text-down hover:bg-down-bg"
+              icon={<Unlink className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}
+            >
+              Disconnect
+            </Button>
+          )}
+        </div>
       ),
     },
   ];
+
+  const runDisconnect = async (c: ChannelRow, force: boolean) => {
+    setDisconnecting(true);
+    try {
+      const res = await fetch(`/api/admin/telegram/channels/${c._id}/disconnect`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ force }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; message?: string; botLeft?: boolean };
+      if (res.ok && data.ok) {
+        showToast(
+          data.botLeft === false
+            ? `"${c.title}" disconnected. The bot may still be in the channel: remove it there by hand.`
+            : `"${c.title}" disconnected. The bot left the channel.`,
+          "success"
+        );
+        setToDisconnect(null);
+        setForceTarget(null);
+        await load();
+      } else if (data.error === "leave_failed" && !force) {
+        // Telegram didn't answer: offer a second, explicit "disconnect anyway".
+        setToDisconnect(null);
+        setForceTarget(c);
+      } else {
+        showToast(data.message || data.error || "Could not disconnect the channel.", "error");
+        setToDisconnect(null);
+        setForceTarget(null);
+        if (res.status === 404) await load();
+      }
+    } catch {
+      showToast("Network error. Please try again.", "error");
+    } finally {
+      setDisconnecting(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -669,6 +722,27 @@ function ChannelsTab({ onOpenLog }: { onOpenLog: (f: { groupId: string }) => voi
           />
         }
         emptyMessage="Partners connect their channels from the partner portal."
+      />
+      <ConfirmDialog
+        isOpen={toDisconnect !== null}
+        title={`Disconnect "${toDisconnect?.title ?? ""}"?`}
+        message={`${toDisconnect?.isPrimary ? "This is the landing page channel of " : "Partner: "}${toDisconnect?.partner ?? ""}. The bot leaves the channel and it stops receiving all broadcasts. The partner has to connect it again to resume. Type DISCONNECT to confirm.`}
+        typeToConfirm="DISCONNECT"
+        confirmLabel="Disconnect channel"
+        variant="danger"
+        loading={disconnecting}
+        onConfirm={() => toDisconnect && void runDisconnect(toDisconnect, false)}
+        onCancel={() => setToDisconnect(null)}
+      />
+      <ConfirmDialog
+        isOpen={forceTarget !== null}
+        title="Telegram didn't respond"
+        message={`We couldn't confirm the bot left "${forceTarget?.title ?? ""}". Disconnect it here anyway? Broadcasts stop right away, but the bot may stay in the channel until you remove it there by hand.`}
+        confirmLabel="Disconnect anyway"
+        variant="danger"
+        loading={disconnecting}
+        onConfirm={() => forceTarget && void runDisconnect(forceTarget, true)}
+        onCancel={() => setForceTarget(null)}
       />
     </div>
   );

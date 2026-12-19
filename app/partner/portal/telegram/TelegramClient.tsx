@@ -66,6 +66,7 @@ const STATUS: Record<DeliveryView["status"], { label: string; variant: BadgeVari
 const REASONS: Record<string, string> = {
   removed_from_group: "The bot was removed from this channel.",
   disconnected_by_partner: "You disconnected this channel.",
+  disconnected_by_admin: "The admin disconnected this channel.",
   bot_removed_or_blocked: "The bot can no longer post in this channel.",
   unknown_group: "The bot no longer has access to this channel.",
 };
@@ -154,19 +155,29 @@ function GroupsCard({ groups, landingLink, expectedUsername }: { groups: GroupVi
   const { showToast } = useToast();
   const [toDisconnect, setToDisconnect] = useState<GroupView | null>(null);
   const [disconnecting, setDisconnecting] = useState(false);
+  const [forceTarget, setForceTarget] = useState<GroupView | null>(null);
   const active = groups.filter((g) => g.active);
   const inactive = groups.filter((g) => !g.active);
   const primary = active.find((g) => g.isPrimary) ?? null;
   const others = active.filter((g) => !g.isPrimary);
   const watchKey = active.map((g) => `${g._id}:${g.isPrimary ? 1 : 0}`).join(",");
 
-  const disconnect = async () => {
-    if (!toDisconnect) return;
+  const disconnect = async (g: GroupView | null, force = false) => {
+    if (!g) return;
     setDisconnecting(true);
     try {
-      const { ok, data } = await post(`/api/partner/telegram/groups/${toDisconnect._id}/disconnect`);
-      showToast(ok ? "Channel disconnected." : errorText(data, "Could not disconnect."), ok ? "success" : "error");
-      if (ok) router.refresh();
+      const { ok, data } = await post(`/api/partner/telegram/groups/${g._id}/disconnect`, { force });
+      if (ok) {
+        showToast(data.botLeft === false ? "Channel disconnected. Remove the bot from the channel in Telegram too." : "Channel disconnected.", "success");
+        setForceTarget(null);
+        router.refresh();
+      } else if (data.error === "leave_failed" && !force) {
+        setForceTarget(g); // Telegram didn't answer: ask before disconnecting anyway
+      } else {
+        showToast(errorText(data, "Could not disconnect."), "error");
+        setForceTarget(null);
+        if (data.error === "not_found") router.refresh();
+      }
     } catch {
       showToast("Network error. Please try again.", "error");
     } finally {
@@ -260,11 +271,20 @@ function GroupsCard({ groups, landingLink, expectedUsername }: { groups: GroupVi
       <ConfirmDialog
         isOpen={!!toDisconnect}
         title="Disconnect this channel?"
-        message={`The bot will leave "${toDisconnect?.title ?? ""}" and it will stop receiving messages.`}
+        message={`The bot will leave "${toDisconnect?.title ?? ""}" and it will stop receiving messages.${toDisconnect?.isPrimary ? " This is your landing page channel: company updates stop posting there until you connect it again." : ""}`}
         confirmLabel="Disconnect"
         loading={disconnecting}
-        onConfirm={disconnect}
+        onConfirm={() => void disconnect(toDisconnect)}
         onCancel={() => setToDisconnect(null)}
+      />
+      <ConfirmDialog
+        isOpen={!!forceTarget}
+        title="Telegram didn't respond"
+        message={`We couldn't confirm the bot left "${forceTarget?.title ?? ""}". Disconnect it anyway? Messages stop right away; remove the bot from the channel in Telegram to finish.`}
+        confirmLabel="Disconnect anyway"
+        loading={disconnecting}
+        onConfirm={() => void disconnect(forceTarget, true)}
+        onCancel={() => setForceTarget(null)}
       />
     </Card>
   );

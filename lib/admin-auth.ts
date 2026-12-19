@@ -27,7 +27,7 @@ export function verifyPassword(password: string, combinedHash: string): boolean 
 }
 
 function adminKey(): Uint8Array {
-  const secret = process.env.ADMIN_SESSION_SECRET || process.env.SESSION_SECRET || "default_development_secret_32_chars_minimum_len";
+  const secret = process.env.ADMIN_SESSION_SECRET || "default_development_secret_32_chars_minimum_len";
   return new TextEncoder().encode(secret.padEnd(32, "0"));
 }
 

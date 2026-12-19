@@ -20,8 +20,6 @@ beforeEach(() => {
   process.env.BOT_TOKEN = "1:test";
   process.env.OWNER_ID = "500";
   process.env.GEMINI_API_KEY = "k";
-  process.env.SEND_DELAY = "0";
-  process.env.LINK_TIMEOUT = "60";
   mem = memoryRepo();
   crm = fakeCrm(["-100"]);
   setRepo(mem.repo);
@@ -179,7 +177,7 @@ describe("bot: groups and channels", () => {
     await processUpdate({ update_id: uid++, my_chat_member: { chat: { id: -4, type: "group", title: "Delta" }, from: { id: 7 }, new_chat_member: { status: "member" } } });
     assert.equal(mem.chats.get("-4")?.kind, "pending");
     assert.match(lastText(calls), /not connected to an account/);
-    mem.chats.get("-4")!.addedAt = new Date(Date.now() - 120_000);
+    mem.chats.get("-4")!.addedAt = new Date(Date.now() - 700_000);
     assert.equal(await sweep(), 1);
     assert.ok(calls.some((c) => c.m === "leaveChat" && c.b.chat_id === "-4"));
     assert.equal(mem.chats.has("-4"), false);
@@ -240,7 +238,7 @@ describe("bot: /bot routes", () => {
   });
   it("cron needs the bearer secret; unknown paths 404", async () => {
     fakeTelegram();
-    process.env.TELEGRAM_CRON_SECRET = "s3cret";
+    process.env.CRON_SECRET = "s3cret";
     assert.equal((await handleBotRoute(new Request("https://x.test/bot/cron"), ["cron"])).status, 401);
     const ok = await handleBotRoute(new Request("https://x.test/bot/cron", { headers: { authorization: "Bearer s3cret" } }), ["cron"]);
     assert.equal(ok.status, 200);

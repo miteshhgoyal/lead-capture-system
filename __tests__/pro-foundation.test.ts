@@ -11,15 +11,9 @@ import { SECTION_KEYS, type LayoutConfig, type ThemeConfig } from "../lib/page-b
 const baseLayout = (): LayoutConfig =>
   Object.fromEntries(SECTION_KEYS.map((k) => [k, `${k}_1`])) as LayoutConfig;
 
-describe("ENABLE_PRO_LIBRARY flag", () => {
-  it("defaults to false when unset", () => {
-    const prev = process.env.ENABLE_PRO_LIBRARY;
-    delete process.env.ENABLE_PRO_LIBRARY;
-    assert.equal(isProLibraryEnabled(), false);
-    process.env.ENABLE_PRO_LIBRARY = "true";
+describe("Pro library built-in flag", () => {
+  it("is enabled by default without env configuration", () => {
     assert.equal(isProLibraryEnabled(), true);
-    if (prev === undefined) delete process.env.ENABLE_PRO_LIBRARY;
-    else process.env.ENABLE_PRO_LIBRARY = prev;
   });
 });
 

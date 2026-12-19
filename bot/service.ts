@@ -125,9 +125,9 @@ export async function leaveChat(chatId: string): Promise<void> {
   }
 }
 
-/** The bot's @username (from Telegram for the active token; BOT_USERNAME only until the bot has started). */
+/** The bot's @username (resolved from Telegram for the active token). */
 export function botUsername(): string {
-  const u = tg.cachedUsername() || (process.env.BOT_USERNAME ?? "").trim().replace(/^@/, "");
+  const u = tg.cachedUsername();
   if (!u || !botConfigured()) throw new BotError(0, "bot_not_configured");
   return u;
 }

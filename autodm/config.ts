@@ -25,8 +25,6 @@ export interface AutoDmConfig {
   instagramRedirectUri: string;
   facebookRedirectUri: string;
   webhookUrl: string;
-  deauthorizeUrl: string;
-  dataDeletionUrl: string;
   encryptionKey: string;
   queueName: string;
   mockMeta: boolean;
@@ -35,38 +33,43 @@ export interface AutoDmConfig {
   isProduction: boolean;
 }
 
-const list = (v: string | undefined, fallback: string[]): string[] => {
-  const parts = clean(v)
-    .split(/[\s,]+/)
-    .filter(Boolean);
-  return parts.length ? parts : fallback;
-};
-
-/** Graph API version used when META_GRAPH_API_VERSION is empty. Re-verify the current version. */
+/** Graph API version used across Meta calls. Re-verify the current version before App Review. */
 export const DEFAULT_GRAPH_VERSION = "v23.0";
+export const INSTAGRAM_SCOPES = [
+  "instagram_business_basic",
+  "instagram_business_manage_messages",
+  "instagram_business_manage_comments",
+];
+export const FACEBOOK_SCOPES = [
+  "pages_show_list",
+  "pages_messaging",
+  "pages_manage_metadata",
+  "pages_read_engagement",
+];
+export const AUTODM_QUEUE_NAME = "autodm";
 
 export function readConfig(env: Env = process.env): AutoDmConfig {
   const isProduction = env.NODE_ENV === "production";
+  const siteUrl = clean(env.NEXT_PUBLIC_SITE_URL).replace(/\/+$/, "");
+  const oauthCallback = siteUrl ? `${siteUrl}/api/autodm/oauth/callback` : "";
   return {
     appId: clean(env.META_APP_ID),
     appSecret: clean(env.META_APP_SECRET),
     instagramAppId: clean(env.INSTAGRAM_APP_ID),
     instagramAppSecret: clean(env.INSTAGRAM_APP_SECRET),
     webhookVerifyToken: clean(env.META_WEBHOOK_VERIFY_TOKEN),
-    graphVersion: clean(env.META_GRAPH_API_VERSION) || DEFAULT_GRAPH_VERSION,
-    instagramScopes: list(env.META_INSTAGRAM_SCOPES, ["instagram_business_basic", "instagram_business_manage_messages", "instagram_business_manage_comments"]),
-    facebookScopes: list(env.META_FACEBOOK_SCOPES, ["pages_show_list", "pages_messaging", "pages_manage_metadata", "pages_read_engagement"]),
-    instagramRedirectUri: clean(env.INSTAGRAM_REDIRECT_URI),
-    facebookRedirectUri: clean(env.FACEBOOK_REDIRECT_URI),
-    webhookUrl: clean(env.META_WEBHOOK_URL),
-    deauthorizeUrl: clean(env.META_DEAUTHORIZE_URL),
-    dataDeletionUrl: clean(env.META_DATA_DELETION_URL),
+    graphVersion: DEFAULT_GRAPH_VERSION,
+    instagramScopes: INSTAGRAM_SCOPES,
+    facebookScopes: FACEBOOK_SCOPES,
+    instagramRedirectUri: oauthCallback,
+    facebookRedirectUri: oauthCallback,
+    webhookUrl: siteUrl ? `${siteUrl}/api/webhooks/meta` : "",
     encryptionKey: clean(env.APP_ENCRYPTION_KEY),
-    queueName: clean(env.AUTODM_QUEUE_NAME) || "autodm",
+    queueName: AUTODM_QUEUE_NAME,
     // The fake Meta client is never honoured in production builds.
     mockMeta: clean(env.AUTODM_MOCK_META).toLowerCase() === "true" && !isProduction,
-    cronSecret: clean(env.AUTODM_CRON_SECRET),
-    siteUrl: clean(env.NEXT_PUBLIC_SITE_URL).replace(/\/+$/, ""),
+    cronSecret: clean(env.CRON_SECRET),
+    siteUrl,
     isProduction,
   };
 }

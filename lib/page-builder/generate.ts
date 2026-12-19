@@ -55,7 +55,7 @@ export interface GenerateOptions {
   seed?: number;
   /** Variant 1 + pool entry 1 everywhere, original section order, no animation: the pre-randomizer page. */
   legacy?: boolean;
-  /** Force the Pro generator regardless of ENABLE_PRO_LIBRARY env var. */
+  /** Set false to run the legacy generator instead of the built-in Pro generator. */
   pro?: boolean;
   /** Lock Art Direction to a curated Pro style / family ID. */
   styleId?: string;
@@ -394,7 +394,7 @@ export function generatePartnerPage(partner: GenerateSubject = {}, options: Gene
     };
   }
 
-  if (options.pro || options.archetype || options.brief || isProLibraryEnabled()) {
+  if (options.pro !== false && (options.pro || options.archetype || options.brief || isProLibraryEnabled())) {
     return generateProPartnerPage(partner, { ...options, seed });
   }
 

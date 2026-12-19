@@ -58,7 +58,7 @@ export async function openBynixAccount(p: IPartner): Promise<BynixOpenResult> {
   if (missing.length) {
     return { ok: false, status: 400, error: `Add your ${missing.join(", ")} first (Dashboard → Your contact details).` };
   }
-  if (bynixApiConfigured() && process.env.BYNIX_MODE === "api") return openViaApi(p);
+  if (bynixApiConfigured()) return openViaApi(p);
 
   const { bynixSignupUrl } = await getSettings();
   const url = bynixSignupUrl?.trim();

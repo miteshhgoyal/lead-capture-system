@@ -34,7 +34,7 @@ export async function ensurePartnerPage(partner: IPartner): Promise<PartnerPageC
   if (hasPageConfig(partner)) return partner;
 
   const generated = generatePartnerPage(partner, {
-    pro: process.env.ENABLE_PRO_LIBRARY !== "false",
+    pro: true,
     archetype: partner.archetype ?? partner.themeConfig?.archetype ?? undefined,
     brief: partner.brief ?? partner.themeConfig?.brief ?? undefined,
   });

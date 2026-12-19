@@ -44,7 +44,7 @@ export async function POST(req: Request): Promise<Response> {
       ...generatePartnerPage(
         { theme: { primaryColor }, name: rest.name, tagline: rest.tagline },
         {
-          pro: process.env.ENABLE_PRO_LIBRARY !== "false",
+          pro: true,
           archetype: archetype ?? brief?.archetype ?? "webinar",
           brief,
         }

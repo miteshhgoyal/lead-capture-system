@@ -8,10 +8,8 @@
  */
 import { botConfigured, botMode, webhookSecret, webhookUrl } from "./config";
 import { sweep } from "./chats";
-import { processUpdate } from "./dispatch";
 import { repo } from "./repo";
 import * as tg from "./telegram";
-import { RetryAfter, TelegramError } from "./telegram";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -24,7 +22,6 @@ const state = ((globalThis as unknown as { __fclBotLife?: { started: boolean; la
 export async function ensureWebhook(force = false): Promise<{ ok: boolean; url: string; changed: boolean; error?: string }> {
   const url = webhookUrl();
   if (!botConfigured()) return { ok: false, url, changed: false, error: "BOT_TOKEN is not set" };
-  if (botMode() !== "webhook") return { ok: false, url, changed: false, error: `BOT_MODE is ${botMode()}` };
   if (!/^https:\/\/[^/]+\/bot\/webhook$/.test(url)) return { ok: false, url, changed: false, error: "NEXT_PUBLIC_SITE_URL must be the public https address of the site" };
   try {
     const info = await tg.getWebhookInfo();
@@ -92,57 +89,17 @@ export async function botStatus(): Promise<BotStatus> {
   return s;
 }
 
-async function pollLoop(): Promise<void> {
-  let offset = 0;
-  let backoff = 1000;
-  for (;;) {
-    try {
-      await tg.deleteWebhook();
-      console.info(`[bot] @${(await tg.getMe()).username} is running (polling, dev)`);
-      break;
-    } catch (e) {
-      console.warn("[bot] start failed, retrying:", errText(e));
-      await sleep(backoff);
-      backoff = Math.min(backoff * 2, 60_000);
-    }
-  }
-  for (;;) {
-    try {
-      const updates = await tg.getUpdates(offset, 50);
-      backoff = 1000;
-      for (const u of updates) {
-        offset = Math.max(offset, u.update_id + 1);
-        await processUpdate(u);
-      }
-    } catch (e) {
-      if (e instanceof RetryAfter) await sleep((e.retryAfter + 1) * 1000);
-      else {
-        if (e instanceof TelegramError && e.code === 409) console.warn("[bot] Telegram says another poller or a webhook is active (409).");
-        else console.warn("[bot] getUpdates failed:", errText(e));
-        await sleep(backoff);
-        backoff = Math.min(backoff * 2, 30_000);
-      }
-    }
-  }
-}
-
 /** Called once per server process from instrumentation.ts. */
 export function startBot(): void {
   if (state.started) return;
   state.started = true;
   if (!botConfigured()) return void console.info("[bot] BOT_TOKEN is not set: Telegram bot is off");
-  const mode = botMode();
-  if (mode === "off") return void console.info("[bot] BOT_MODE=off");
 
   const timer = setInterval(() => void maybeSweep(), 60_000);
   timer.unref?.();
 
-  if (mode === "polling") {
-    void pollLoop();
-    return;
-  }
   if (process.env.NODE_ENV !== "production") {
-    console.info("[bot] webhook mode: Telegram can only reach the live site. For local testing use a test bot with BOT_MODE=polling.");
+    console.info("[bot] webhook mode: Telegram can only reach the live site.");
     return;
   }
   void (async () => {

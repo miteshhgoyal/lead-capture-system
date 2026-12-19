@@ -18,7 +18,7 @@ export async function POST(_req: Request, props: { params: Promise<{ id: string 
 
     const body = (await _req.json().catch(() => ({}))) as { archetype?: "webinar" | "dev-tool" | "consumer-app" | "portfolio" | "local-service" | "editorial-luxury" };
     const config = await regeneratePartnerPage(id, {
-      pro: process.env.ENABLE_PRO_LIBRARY !== "false",
+      pro: true,
       ...(body?.archetype ? { archetype: body.archetype } : {}),
     });
     if (!config) {

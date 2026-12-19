@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export default async function MyPage() {
   const p = await getPartnerSession();
   if (!p) redirect("/partner/login");
-  const proEnabled = isProLibraryEnabled() || process.env.ENABLE_PRO_LIBRARY !== "false";
+  const proEnabled = isProLibraryEnabled();
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">

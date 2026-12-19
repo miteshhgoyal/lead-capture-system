@@ -1,7 +1,6 @@
 /**
- * Feature flag gating all Pro Component Library behavior.
- * When false (default), the product runs the exact legacy pipeline.
+ * Pro Component Library is built-in and always enabled by default.
  */
 export function isProLibraryEnabled(): boolean {
-  return process.env.ENABLE_PRO_LIBRARY === "true";
+  return true;
 }

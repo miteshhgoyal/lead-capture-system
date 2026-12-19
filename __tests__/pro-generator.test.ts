@@ -12,18 +12,12 @@ const NICHES: readonly NicheTag[] = ["trading", "coding", "exams", "design", "cr
 const TEST_COLORS = ["#004fec", "#fef08a", "#0a0a0a"] as const;
 
 describe("Pro Generator & Property Check", () => {
-  it("keeps legacy generatePartnerPage invariant when ENABLE_PRO_LIBRARY is unset", () => {
-    const prev = process.env.ENABLE_PRO_LIBRARY;
-    delete process.env.ENABLE_PRO_LIBRARY;
-    try {
-      const a = generatePartnerPage({}, { seed: 424242 });
-      const b = generatePartnerPage({}, { seed: 424242 });
-      assert.deepStrictEqual(a, b);
-      assert.equal(a.themeConfig.styleId, undefined);
-      assert.match(a.layoutConfig.hero, /^hero_\d+$/);
-    } finally {
-      if (prev !== undefined) process.env.ENABLE_PRO_LIBRARY = prev;
-    }
+  it("keeps legacy generatePartnerPage invariant when pro: false is passed", () => {
+    const a = generatePartnerPage({}, { seed: 424242, pro: false });
+    const b = generatePartnerPage({}, { seed: 424242, pro: false });
+    assert.deepStrictEqual(a, b);
+    assert.equal(a.themeConfig.styleId, undefined);
+    assert.match(a.layoutConfig.hero, /^hero_\d+$/);
   });
 
   it("10,000 random seeds across niches and test colors produce zero compatibility violations", () => {

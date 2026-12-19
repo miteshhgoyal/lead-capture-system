@@ -10,8 +10,7 @@ const AUDIENCE = "partner-portal";
 
 /** Separate key from the admin one, so a partner token can never be replayed as an admin token. */
 function partnerKey(): Uint8Array {
-  const secret =
-    process.env.ADMIN_SESSION_SECRET || process.env.SESSION_SECRET || "default_development_secret_32_chars_minimum_len";
+  const secret = process.env.ADMIN_SESSION_SECRET || "default_development_secret_32_chars_minimum_len";
   return new TextEncoder().encode(`${secret}:partner`.padEnd(32, "0"));
 }
 

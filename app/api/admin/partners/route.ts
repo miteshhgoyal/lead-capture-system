@@ -99,7 +99,7 @@ export async function GET() {
       partners: enriched,
       revenueAvailable: revenue.available,
       revenueReason: revenue.reason ?? null,
-      proEnabled: isProLibraryEnabled() || process.env.ENABLE_PRO_LIBRARY !== "false",
+      proEnabled: isProLibraryEnabled(),
     });
   } catch (error: any) {
     if (error?.status === 401) {
@@ -154,7 +154,7 @@ export async function POST(req: Request) {
       slug,
       createdBy: admin.email,
       ...generatePartnerPage(data, {
-        pro: process.env.ENABLE_PRO_LIBRARY !== "false",
+        pro: true,
         archetype: data.archetype ?? data.brief?.archetype ?? "webinar",
         brief: data.brief,
       }),

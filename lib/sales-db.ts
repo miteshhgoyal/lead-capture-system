@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 
 /**
- * Second database: the Sales CRM (`SALES_DB_URI`, db `SALES_DB_NAME`, default `onestock_sales_crm`).
+ * Second database: the Sales CRM (`SALES_DB_URI`, db `onestock_sales_crm`).
  * READ ONLY from this app: only `find` queries are ever issued, no models, no indexes, no writes.
  *
  * Collections used (structure taken from sample documents):
@@ -30,12 +30,14 @@ const g = globalThis as unknown as { _salesConn?: mongoose.Connection };
 
 export const isSalesDbConfigured = (): boolean => Boolean(process.env.SALES_DB_URI?.trim());
 
+const SALES_DB_NAME = "onestock_sales_crm";
+
 export async function getSalesDb() {
   const uri = process.env.SALES_DB_URI?.trim();
   if (!uri) throw new Error("SALES_DB_URI is not set");
 
   g._salesConn ??= mongoose.createConnection(uri, {
-    dbName: process.env.SALES_DB_NAME?.trim() || "onestock_sales_crm",
+    dbName: SALES_DB_NAME,
     bufferCommands: false,
     autoIndex: false,
     maxPoolSize: 5,

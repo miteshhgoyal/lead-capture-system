@@ -24,9 +24,9 @@ const SEND_LOCK_MS = 60 * 1000;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Pause between rewrite calls, for the Gemini free-tier per-minute limit. */
+const REWRITE_DELAY_MS = 4500;
 export function rewriteDelayMs(): number {
-  const n = Number(process.env.TELEGRAM_REWRITE_DELAY_MS);
-  return Number.isFinite(n) && n >= 0 ? n : 4500;
+  return REWRITE_DELAY_MS;
 }
 
 const approvalCutoff = () => new Date(Date.now() - APPROVAL_WINDOW_MS);

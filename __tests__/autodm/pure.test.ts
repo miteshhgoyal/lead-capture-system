@@ -71,7 +71,7 @@ test("readiness: lists missing envs, blocks until complete, never returns values
   assert.equal(empty.ready, false);
   assert.ok(empty.missing.some((m) => m.key === "APP_ENCRYPTION_KEY"));
   assert.ok(!JSON.stringify(empty).includes("secret-value"));
-  const env = { MONGODB_URI: "mongodb://x", APP_ENCRYPTION_KEY: KEY, META_APP_SECRET: "secret-value", META_APP_ID: "1", META_WEBHOOK_VERIFY_TOKEN: "t", INSTAGRAM_REDIRECT_URI: "https://x/cb", NEXT_PUBLIC_SITE_URL: "https://x" };
+  const env = { MONGODB_URI: "mongodb://x", APP_ENCRYPTION_KEY: KEY, META_APP_SECRET: "secret-value", META_APP_ID: "1", META_WEBHOOK_VERIFY_TOKEN: "t", NEXT_PUBLIC_SITE_URL: "https://x" };
   const full = computeReadiness(readConfig(env), env);
   assert.equal(full.ready, true);
   assert.ok(!JSON.stringify(full).includes("secret-value"));

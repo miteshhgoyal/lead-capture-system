@@ -4,7 +4,7 @@
  *   POST /bot/webhook   Telegram → updates (checked with the secret token header; answered at once, handled after)
  *   GET  /bot/status    admin: bot, webhook and group counts
  *   POST /bot/setup     admin: (re)connect Telegram's webhook to this site
- *   GET|POST /bot/cron  Bearer BOT_CRON_SECRET / TELEGRAM_CRON_SECRET: sweeper + webhook check
+ *   GET|POST /bot/cron  Bearer CRON_SECRET: sweeper + webhook check
  *   GET  /bot/health    liveness
  */
 import { timingSafeEqual } from "node:crypto";

@@ -16,7 +16,7 @@ async function loadPlan() {
   const saved = await getRootPage();
   if (saved && isProgramPage(saved)) return saved;
   return generateProgramPage({
-    pro: process.env.ENABLE_PRO_LIBRARY !== "false",
+    pro: true,
     seed: 101,
   });
 }

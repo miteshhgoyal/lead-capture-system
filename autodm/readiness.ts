@@ -22,11 +22,8 @@ export function computeReadiness(c: AutoDmConfig = readConfig(), env: Record<str
     { key: "META_APP_SECRET / INSTAGRAM_APP_SECRET", label: "Meta app secret (webhook signature)", present: secret, required: true },
     { key: "META_WEBHOOK_VERIFY_TOKEN", label: "Webhook verify token", present: Boolean(c.webhookVerifyToken), required: !mock },
     { key: "META_APP_ID / INSTAGRAM_APP_ID", label: "Meta app id", present: appId, required: !mock },
-    { key: "INSTAGRAM_REDIRECT_URI", label: "Instagram OAuth redirect URI", present: Boolean(c.instagramRedirectUri), required: !mock },
-    { key: "NEXT_PUBLIC_SITE_URL", label: "Public site URL (tracked links)", present: Boolean(c.siteUrl), required: !mock },
-    { key: "AUTODM_CRON_SECRET", label: "Cron secret (retries, token refresh, retention)", present: Boolean(c.cronSecret), required: false, hint: "Needed to call /api/autodm/cron from a scheduler" },
-    { key: "META_WEBHOOK_URL", label: "Webhook URL (reference)", present: Boolean(c.webhookUrl), required: false },
-    { key: "FACEBOOK_REDIRECT_URI", label: "Facebook OAuth redirect URI", present: Boolean(c.facebookRedirectUri), required: false, hint: "Only for Facebook Messenger" },
+    { key: "NEXT_PUBLIC_SITE_URL", label: "Public site URL (OAuth callback & tracked links)", present: Boolean(c.siteUrl), required: !mock },
+    { key: "CRON_SECRET", label: "Cron secret (retries, token refresh, retention)", present: Boolean(c.cronSecret), required: false, hint: "Needed to call /api/autodm/cron from a scheduler" },
   ];
   const missing = items.filter((i) => i.required && !i.present);
   return { items, missing, ready: missing.length === 0, mock };

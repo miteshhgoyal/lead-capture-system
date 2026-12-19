@@ -11,7 +11,7 @@ import { SECTION_VARIANTS } from "../components/landing/registry";
 import { ICON_MAP } from "../components/ui/icons";
 
 const PARTNERS = 50;
-const pages = Array.from({ length: PARTNERS }, (_, i) => generatePartnerPage({}, { seed: i + 1 }));
+const pages = Array.from({ length: PARTNERS }, (_, i) => generatePartnerPage({}, { seed: i + 1, pro: false }));
 
 describe("generatePartnerPage", () => {
   it("is deterministic for a given seed and differs between seeds", () => {
@@ -77,7 +77,7 @@ describe("generatePartnerPage", () => {
 
   it("uses every one of the 12 hero layouts across a larger sample", () => {
     const used = new Set<string>();
-    for (let seed = 1; seed <= 400; seed++) used.add(generatePartnerPage({}, { seed }).layoutConfig.hero);
+    for (let seed = 1; seed <= 400; seed++) used.add(generatePartnerPage({}, { seed, pro: false }).layoutConfig.hero);
     assert.equal(used.size, VARIANT_COUNTS.hero);
   });
 
@@ -243,7 +243,7 @@ describe("placeholders and overrides", () => {
 
 describe("theme", () => {
   it("derives every tone from the single brand colour", () => {
-    const vars = buildThemeVars("#059669", generatePartnerPage({}, { seed: 3 }).themeConfig);
+    const vars = buildThemeVars("#059669", generatePartnerPage({}, { seed: 3, pro: false }).themeConfig);
     assert.equal(vars["--accent"], "#059669");
     assert.match(vars["--accent-2"], /^#[0-9a-f]{6}$/);
     assert.ok(["#ffffff", "#0b0b1a"].includes(vars["--accent-ink"]));

@@ -80,7 +80,7 @@ export interface IPartner {
   /** Telegram user who added the bot to the partner's landing-page channel. Used to match their next channels. */
   telegramUserId?: string;
   telegramUsername?: string;
-  /** Landing page channel: the Telegram channel the partner must connect first. */
+  /** Landing page channel: the Telegram channel the partner must connect first. "" = not set yet (bulk import). */
   telegramLink: string;
   whatsappGroupLink?: string;
   zoomLink?: string;
@@ -190,7 +190,7 @@ const partnerSchema = new Schema<IPartner>(
     club: { type: clubSchema, default: () => ({}) },
     telegramUserId: { type: String, trim: true },
     telegramUsername: { type: String, trim: true },
-    telegramLink: { type: String, required: true, trim: true },
+    telegramLink: { type: String, default: "", trim: true },
     whatsappGroupLink: { type: String, trim: true },
     zoomLink: { type: String, trim: true },
     isActive: { type: Boolean, default: true, index: true },

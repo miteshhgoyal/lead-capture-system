@@ -233,9 +233,15 @@ function GroupsCard({ groups, landingLink, expectedUsername }: { groups: GroupVi
             <h3 className="text-sm font-semibold text-ink">Landing page channel</h3>
             <p className="break-all text-xs text-warm-gray">
               Must be the channel your page links to:{" "}
-              <a href={landingLink} target="_blank" rel="noreferrer" className="font-medium text-blue-edge hover:underline">
-                {expectedUsername ? `@${expectedUsername}` : landingLink}
-              </a>
+              {landingLink ? (
+                <a href={landingLink} target="_blank" rel="noreferrer" className="font-medium text-blue-edge hover:underline">
+                  {expectedUsername ? `@${expectedUsername}` : landingLink}
+                </a>
+              ) : (
+                <a href="/partner/portal/my-page" className="font-medium text-blue-edge hover:underline">
+                  add your channel link on My Page
+                </a>
+              )}
             </p>
           </div>
           {!primary && <ChannelConnect kind="primary" watchKey={watchKey} />}

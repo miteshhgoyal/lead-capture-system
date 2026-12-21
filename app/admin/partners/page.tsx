@@ -16,6 +16,7 @@ import {
   Users,
   X,
   KeyRound,
+  Upload,
 } from "lucide-react";
 import {
   Badge,
@@ -33,6 +34,7 @@ import {
   Textarea,
 } from "@/components/admin/AdminPrimitives";
 import { Drawer } from "@/components/admin/Drawer";
+import { BulkPartnersDrawer } from "@/components/admin/BulkPartnersDrawer";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { ResetPasswordModal } from "@/components/admin/ResetPasswordModal";
@@ -124,6 +126,7 @@ export default function PartnersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [bulkOpen, setBulkOpen] = useState(false);
   const [editingPartner, setEditingPartner] = useState<PartnerItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<PartnerItem | null>(null);
   const [regenTarget, setRegenTarget] = useState<PartnerItem | null>(null);
@@ -252,7 +255,7 @@ export default function PartnersPage() {
     setEmail(partner.email || "");
     setPhoneCountryCode(partner.phoneCountryCode || "+91");
     setPhoneNumber(partner.phoneNumber || "");
-    setTelegramLink(partner.telegramLink);
+    setTelegramLink(partner.telegramLink || "");
     setWhatsappLink(partner.whatsappGroupLink || "");
     setZoomLink(partner.zoomLink || "");
     setTagline(partner.tagline || "");
@@ -268,6 +271,9 @@ export default function PartnersPage() {
     setNewPassword("");
     setDrawerOpen(true);
   };
+
+  // Bulk-imported partners can be edited before their Telegram link is known.
+  const telegramRequired = !editingPartner || Boolean(editingPartner.telegramLink);
 
   const handleNameChange = (val: string) => {
     setName(val);
@@ -538,6 +544,11 @@ export default function PartnersPage() {
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span className="truncate font-medium text-ink-black">{partner.name}</span>
+                {!partner.telegramLink && (
+                  <Badge variant="warn" className="shrink-0 whitespace-nowrap">
+                    No Telegram
+                  </Badge>
+                )}
                 {partner.createdBy === "self-signup" && (
                   <Badge variant="accent" className="shrink-0 whitespace-nowrap">
                     Self sign-up
@@ -808,6 +819,13 @@ export default function PartnersPage() {
         description="Every partner in one place: pages, leads, revenue from their leads, and the business share you pay them."
       >
         <Button
+          variant="secondary"
+          onClick={() => setBulkOpen(true)}
+          icon={<Upload className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+        >
+          Bulk Add
+        </Button>
+        <Button
           onClick={openCreateModal}
           icon={<Plus className="size-4" strokeWidth={1.5} aria-hidden="true" />}
         >
@@ -944,14 +962,18 @@ export default function PartnersPage() {
 
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-mute">
                   <Badge variant="accent">{partner.leadsCount.toLocaleString()} leads</Badge>
-                  <a
-                    href={partner.telegramLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-medium text-blue-edge hover:underline"
-                  >
-                    Telegram ↗
-                  </a>
+                  {partner.telegramLink ? (
+                    <a
+                      href={partner.telegramLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium text-blue-edge hover:underline"
+                    >
+                      Telegram ↗
+                    </a>
+                  ) : (
+                    <Badge variant="warn">No Telegram</Badge>
+                  )}
                   <span>{new Date(partner.createdAt).toLocaleDateString()}</span>
                 </div>
 
@@ -1122,9 +1144,9 @@ export default function PartnersPage() {
           )}
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="Telegram Channel Link" required hint="Channel, not group">
+            <Field label="Telegram Channel Link" required={telegramRequired} hint="Channel, not group">
               <Input
-                required
+                required={telegramRequired}
                 type="url"
                 placeholder="https://t.me/amansidhu"
                 value={telegramLink}
@@ -1420,6 +1442,8 @@ export default function PartnersPage() {
           </div>
         )}
       </Drawer>
+
+      <BulkPartnersDrawer isOpen={bulkOpen} onClose={() => setBulkOpen(false)} onCreated={() => void fetchPartners()} />
 
       <ResetPasswordModal
         isOpen={resetTarget !== null}

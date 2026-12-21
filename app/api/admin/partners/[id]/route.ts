@@ -50,6 +50,11 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
     }
 
     const body = await req.json();
+    // A bulk-imported partner may still have no Telegram link: a blank one means "leave it as it is".
+    if (body?.telegramLink === "") {
+      await dbConnect();
+      if (await Partner.exists({ _id: id, telegramLink: { $in: ["", null] } })) delete body.telegramLink;
+    }
     const parsed = PartnerSchema.partial().safeParse(body);
     if (!parsed.success) {
       const issue = parsed.error.issues[0];

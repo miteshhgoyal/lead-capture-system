@@ -302,9 +302,15 @@ function TelegramStep({ t }: { t: OnboardingData["telegram"] }) {
 
       <p className="text-ink-black">
         Add our bot as an admin of the channel your page links to:{" "}
-        <a href={t.landingLink} target="_blank" rel="noreferrer" className="break-all font-medium text-blue-edge underline underline-offset-2">
-          {t.expectedUsername ? `@${t.expectedUsername}` : t.landingLink}
-        </a>
+        {t.landingLink ? (
+          <a href={t.landingLink} target="_blank" rel="noreferrer" className="break-all font-medium text-blue-edge underline underline-offset-2">
+            {t.expectedUsername ? `@${t.expectedUsername}` : t.landingLink}
+          </a>
+        ) : (
+          <a href="/partner/portal/my-page" className="font-medium text-blue-edge underline underline-offset-2">
+            add your channel link on My Page
+          </a>
+        )}
         . That&apos;s all. Nothing to post, nothing to manage.
       </p>
 

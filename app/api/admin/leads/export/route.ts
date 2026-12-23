@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { dbConnect } from "@/lib/db";
 import { Lead } from "@/lib/models/Lead";
 import { requireAdmin } from "@/lib/admin-auth";
+import { buildAdminLeadFilter } from "@/lib/admin-leads";
 
 function escapeCsvCell(val: any): string {
   if (val === null || val === undefined) return '""';
@@ -14,49 +15,10 @@ export async function GET(req: Request) {
     await requireAdmin();
     const { searchParams } = new URL(req.url);
 
-    const query: any = {};
-
-    const q = (searchParams.get("q") || "").trim();
-    if (q) {
-      query.$or = [
-        { name: { $regex: q, $options: "i" } },
-        { phone: { $regex: q, $options: "i" } },
-        { email: { $regex: q, $options: "i" } },
-      ];
-    }
-
-    const partnerSlug = searchParams.get("partnerSlug");
-    if (partnerSlug && partnerSlug !== "all") query.partnerSlug = partnerSlug;
-
-    const status = searchParams.get("status");
-    if (status && status !== "all") query.status = status;
-
-    const country = searchParams.get("country");
-    if (country && country !== "all") query.country = country;
-
-    const capital = searchParams.get("capital");
-    if (capital && capital !== "all") query.capital = capital;
-
-    // Filter by State / Experience
-    const stateF = searchParams.get("state");
-    if (stateF && stateF !== "all") query.state = stateF;
-    const experience = searchParams.get("experience");
-    if (experience && experience !== "all") query.experience = experience;
-
-    const startDate = searchParams.get("startDate");
-    const endDate = searchParams.get("endDate");
-    if (startDate || endDate) {
-      query.createdAt = {};
-      if (startDate) query.createdAt.$gte = new Date(startDate);
-      if (endDate) {
-        const end = new Date(endDate);
-        end.setHours(23, 59, 59, 999);
-        query.createdAt.$lte = end;
-      }
-    }
+    const query = buildAdminLeadFilter(searchParams);
 
     await dbConnect();
-    const leads = await Lead.find(query).sort({ createdAt: -1 }).lean();
+    const leads = await Lead.find(query as never).sort({ createdAt: -1 }).lean();
 
     const headers = [
       "Date (UTC)",

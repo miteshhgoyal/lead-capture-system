@@ -16,6 +16,10 @@ export const PROFESSION_OPTIONS = [
   "Other",
 ] as const;
 
+/** Accepted lead age range (inclusive). */
+export const LEAD_AGE_MIN = 18;
+export const LEAD_AGE_MAX = 80;
+
 export const EXPERIENCE_OPTIONS = ["Beginner", "Intermediate", "Above intermediate"] as const;
 
 /** Indian states and union territories, for the searchable State field. */

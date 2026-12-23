@@ -45,6 +45,11 @@ export type NumberRangeFilterDef = {
   max: string;
   onChange: (min: string, max: string) => void;
   presets?: Array<{ label: string; min: string; max: string }>;
+  minLabel?: string;
+  maxLabel?: string;
+  /** Lowest / highest value that can be entered. Out-of-range input shows an error and is not applied. */
+  limitMin?: number;
+  limitMax?: number;
   section?: "main" | "more";
 };
 
@@ -111,6 +116,10 @@ function pillClass(active: boolean, open: boolean, disabled?: boolean): string {
   }
   return "inline-flex h-8 min-w-0 items-center justify-between gap-1.5 rounded-lg border border-stone-border bg-pure-white px-2.5 text-xs font-medium text-ink-black/80 transition-colors hover:bg-stone-canvas hover:text-ink-black";
 }
+
+/** Two columns on phones; popovers in the right column open leftwards so they stay on screen. */
+const PILL_GRID =
+  "grid grid-cols-2 gap-1.5 max-sm:[&>div:nth-child(even)>div]:left-auto max-sm:[&>div:nth-child(even)>div]:right-0 sm:flex sm:flex-wrap sm:items-center";
 
 function usePopoverDismiss(open: boolean, onClose: () => void) {
   const ref = useRef<HTMLDivElement>(null);
@@ -380,6 +389,75 @@ function DateRangeFilterPill({
   );
 }
 
+/** Returns why a typed range can't be applied, or "" when it can. Only checked when the filter sets limits. */
+function rangeError(def: NumberRangeFilterDef, min: string, max: string): string {
+  const { limitMin, limitMax } = def;
+  if (limitMin === undefined && limitMax === undefined) return "";
+  const lo = limitMin ?? 0;
+  const hi = limitMax ?? Infinity;
+  const bad = [min, max].some((v) => v !== "" && (!/^\d+$/.test(v) || Number(v) < lo || Number(v) > hi));
+  if (bad) return limitMax === undefined ? `Enter ${lo} or more` : `Enter a whole number from ${lo} to ${hi}`;
+  if (min && max && Number(min) > Number(max)) return "The lower value can't be above the higher one";
+  return "";
+}
+
+/** Keeps half-typed values local, so a limited filter never applies an out-of-range number. */
+function NumberRangeInputs({ def }: { def: NumberRangeFilterDef }) {
+  const [draft, setDraft] = useState<{ min: string; max: string } | null>(null);
+  const min = draft?.min ?? def.min;
+  const max = draft?.max ?? def.max;
+  const error = rangeError(def, min, max);
+
+  const update = (nextMin: string, nextMax: string) => {
+    if (rangeError(def, nextMin, nextMax)) {
+      setDraft({ min: nextMin, max: nextMax });
+      return;
+    }
+    setDraft(null);
+    def.onChange(nextMin, nextMax);
+  };
+
+  return (
+    <div className="space-y-1.5">
+      <div className="grid grid-cols-2 gap-2">
+        <label className="block space-y-1 text-[11px] font-medium text-warm-gray">
+          <span>{def.minLabel ?? "Min"} {def.prefix ? `(${def.prefix})` : ""}</span>
+          <input
+            type="number"
+            min={def.limitMin ?? 0}
+            max={def.limitMax}
+            aria-invalid={Boolean(error)}
+            inputMode="numeric"
+            placeholder={def.limitMin !== undefined ? String(def.limitMin) : "0"}
+            value={min}
+            onChange={(e) => update(e.target.value, max)}
+            className="h-8 w-full rounded-[6px] border border-stone-border bg-pure-white px-2 text-xs text-ink-black tabular-nums outline-none focus:border-blue-edge"
+          />
+        </label>
+        <label className="block space-y-1 text-[11px] font-medium text-warm-gray">
+          <span>{def.maxLabel ?? "Max"} {def.prefix ? `(${def.prefix})` : ""}</span>
+          <input
+            type="number"
+            min={def.limitMin ?? 0}
+            max={def.limitMax}
+            aria-invalid={Boolean(error)}
+            inputMode="numeric"
+            placeholder={def.limitMax !== undefined ? String(def.limitMax) : "Any"}
+            value={max}
+            onChange={(e) => update(min, e.target.value)}
+            className="h-8 w-full rounded-[6px] border border-stone-border bg-pure-white px-2 text-xs text-ink-black tabular-nums outline-none focus:border-blue-edge"
+          />
+        </label>
+      </div>
+      {error && (
+        <p role="alert" className="text-[11px] text-down">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function NumberRangeFilterPill({
   def,
   open,
@@ -435,32 +513,7 @@ function NumberRangeFilterPill({
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-2">
-            <label className="block space-y-1 text-[11px] font-medium text-warm-gray">
-              <span>Min {def.prefix ? `(${def.prefix})` : ""}</span>
-              <input
-                type="number"
-                min={0}
-                inputMode="numeric"
-                placeholder="0"
-                value={def.min}
-                onChange={(e) => def.onChange(e.target.value, def.max)}
-                className="h-8 w-full rounded-[6px] border border-stone-border bg-pure-white px-2 text-xs text-ink-black tabular-nums outline-none focus:border-blue-edge"
-              />
-            </label>
-            <label className="block space-y-1 text-[11px] font-medium text-warm-gray">
-              <span>Max {def.prefix ? `(${def.prefix})` : ""}</span>
-              <input
-                type="number"
-                min={0}
-                inputMode="numeric"
-                placeholder="Any"
-                value={def.max}
-                onChange={(e) => def.onChange(def.min, e.target.value)}
-                className="h-8 w-full rounded-[6px] border border-stone-border bg-pure-white px-2 text-xs text-ink-black tabular-nums outline-none focus:border-blue-edge"
-              />
-            </label>
-          </div>
+          <NumberRangeInputs def={def} />
 
           <div className="flex items-center justify-between border-t border-stone-border pt-2">
             {active ? (
@@ -537,7 +590,7 @@ export function UnifiedFilterBar({ filters, onClearAll, className = "" }: Unifie
 
   return (
     <div className={`space-y-2.5 border-t border-stone-border pt-3 ${className}`}>
-      <div className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap sm:items-center">
+      <div className={PILL_GRID}>
         {mainDefs.map(renderControl)}
 
         {moreDefs.length > 0 && (
@@ -571,7 +624,7 @@ export function UnifiedFilterBar({ filters, onClearAll, className = "" }: Unifie
 
       {moreOpen && moreDefs.length > 0 && (
         <div className="rounded-[10px] border border-stone-border bg-stone-canvas p-2.5">
-          <div className="flex flex-wrap items-center gap-1.5">{moreDefs.map(renderControl)}</div>
+          <div className={PILL_GRID}>{moreDefs.map(renderControl)}</div>
         </div>
       )}
 

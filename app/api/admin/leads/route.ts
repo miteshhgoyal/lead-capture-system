@@ -4,6 +4,7 @@ import { dbConnect } from "@/lib/db";
 import { Lead } from "@/lib/models/Lead";
 import { requireAdmin } from "@/lib/admin-auth";
 import { LEAD_STATUS_OPTIONS, INDIAN_STATES, OUTSIDE_INDIA, type LeadStatus } from "@/lib/validation/lead";
+import { buildAdminLeadFilter } from "@/lib/admin-leads";
 import { cacheDel, cacheDelPrefix, cacheWrap } from "@/lib/redis";
 
 export async function GET(req: Request) {
@@ -15,60 +16,7 @@ export async function GET(req: Request) {
     const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit") || "20", 10)));
     const skip = (page - 1) * limit;
 
-    const query: any = {};
-
-    // Search query across name, phone, email
-    const q = (searchParams.get("q") || "").trim();
-    if (q) {
-      query.$or = [
-        { name: { $regex: q, $options: "i" } },
-        { phone: { $regex: q, $options: "i" } },
-        { email: { $regex: q, $options: "i" } },
-      ];
-    }
-
-    // Filter by Partner
-    const partnerSlug = searchParams.get("partnerSlug");
-    if (partnerSlug && partnerSlug !== "all") {
-      query.partnerSlug = partnerSlug;
-    }
-
-    // Filter by Status
-    const status = searchParams.get("status");
-    if (status && status !== "all") {
-      query.status = status;
-    }
-
-    // Filter by Country
-    const country = searchParams.get("country");
-    if (country && country !== "all") {
-      query.country = country;
-    }
-
-    // Filter by Capital
-    const capital = searchParams.get("capital");
-    if (capital && capital !== "all") {
-      query.capital = capital;
-    }
-
-    // Filter by State / Experience
-    const stateF = searchParams.get("state");
-    if (stateF && stateF !== "all") query.state = stateF;
-    const experience = searchParams.get("experience");
-    if (experience && experience !== "all") query.experience = experience;
-
-    // Filter by Date Range
-    const startDate = searchParams.get("startDate");
-    const endDate = searchParams.get("endDate");
-    if (startDate || endDate) {
-      query.createdAt = {};
-      if (startDate) query.createdAt.$gte = new Date(startDate);
-      if (endDate) {
-        const end = new Date(endDate);
-        end.setHours(23, 59, 59, 999);
-        query.createdAt.$lte = end;
-      }
-    }
+    const query = buildAdminLeadFilter(searchParams);
 
     // Sorting
     const sortField = searchParams.get("sortField") || "createdAt";
@@ -76,15 +24,42 @@ export async function GET(req: Request) {
     const sort: any = { [sortField]: sortOrder };
 
     await dbConnect();
-    const [leads, total, availableStates] = await Promise.all([
-      Lead.find(query).sort(sort).skip(skip).limit(limit).lean(),
-      Lead.countDocuments(query),
+    const countryParam = searchParams.get("country");
+    const country = countryParam && countryParam !== "all" ? countryParam : "";
+
+    const [leads, total, availableStates, facets] = await Promise.all([
+      Lead.find(query as never).sort(sort).skip(skip).limit(limit).lean(),
+      Lead.countDocuments(query as never),
       cacheWrap(
-        "leads:states:all",
+        country ? `leads:states:country:${country}` : "leads:states:all",
         30,
         async () => {
-          const rawStates = await Lead.distinct("state", { state: { $nin: [null, ""] } });
+          const rawStates = await Lead.distinct("state", {
+            state: { $nin: [null, ""] },
+            ...(country ? { country } : {}),
+          });
+          // For a chosen country, offer only the states its leads actually have.
+          if (country && country !== "India") return rawStates.map(String).sort();
           return [...new Set<string>([...INDIAN_STATES, ...rawStates.map(String), OUTSIDE_INDIA])].filter(Boolean);
+        },
+        { l1TtlMs: 10_000 }
+      ),
+      cacheWrap(
+        "leads:states:facets",
+        60,
+        async () => {
+          const present = { $nin: [null, ""] };
+          const [countries, professions, utmSources] = await Promise.all([
+            Lead.distinct("country", { country: present }),
+            Lead.distinct("profession", { profession: present }),
+            Lead.distinct("utm_source", { utm_source: present }),
+          ]);
+          const sorted = (values: unknown[]) => values.map(String).sort((a, b) => a.localeCompare(b));
+          return {
+            countries: sorted(countries),
+            professions: sorted(professions),
+            utmSources: sorted(utmSources),
+          };
         },
         { l1TtlMs: 10_000 }
       ),
@@ -102,6 +77,7 @@ export async function GET(req: Request) {
       ok: true,
       leads: formatted,
       availableStates,
+      facets,
       pagination: {
         total,
         page,

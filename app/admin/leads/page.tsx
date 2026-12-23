@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import {
   ArrowRight,
   Download,
@@ -28,7 +28,8 @@ import { DataTable, type Column } from "@/components/admin/DataTable";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { useToast } from "@/components/admin/Toast";
 import { UnifiedFilterBar, type UnifiedFilterDef } from "@/components/ui/UnifiedFilterBar";
-import { CAPITAL_OPTIONS, EXPERIENCE_OPTIONS, INDIAN_STATES, OUTSIDE_INDIA, type LeadStatus } from "@/lib/validation/lead";
+import { CAPITAL_OPTIONS, EXPERIENCE_OPTIONS, INDIAN_STATES, OUTSIDE_INDIA, PROFESSION_OPTIONS, type LeadStatus } from "@/lib/validation/lead";
+import { LEAD_AGE_MAX, LEAD_AGE_MIN } from "@/lib/validation/lead-client";
 
 interface LeadItem {
   _id: string;
@@ -97,11 +98,27 @@ export default function LeadsPage() {
   const [capitalFilter, setCapitalFilter] = useState("all");
   const [stateFilter, setStateFilter] = useState("all");
   const [experienceFilter, setExperienceFilter] = useState("all");
+  const [minAge, setMinAge] = useState("");
+  const [maxAge, setMaxAge] = useState("");
+  const [countryFilter, setCountryFilter] = useState("all");
+  const [professionFilter, setProfessionFilter] = useState("all");
+  const [sourceFilter, setSourceFilter] = useState("all");
+  const [deviceFilter, setDeviceFilter] = useState("all");
+  const [duplicateFilter, setDuplicateFilter] = useState("all");
+  const [utmFilter, setUtmFilter] = useState("all");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
 
   const [partnersList, setPartnersList] = useState<{ slug: string; name: string }[]>([]);
   const [stateOptions, setStateOptions] = useState<string[]>(() => [...INDIAN_STATES, OUTSIDE_INDIA]);
+
+  const [facets, setFacets] = useState<{ countries: string[]; professions: string[]; utmSources: string[] }>(() => ({
+    countries: ["India"],
+    professions: [...PROFESSION_OPTIONS],
+    utmSources: [],
+  }));
+  // Only the newest request may update the table; a slow older one must not overwrite it.
+  const requestSeq = useRef(0);
 
   // Selection & Bulk
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -133,7 +150,28 @@ export default function LeadsPage() {
       .catch(() => {});
   }, []);
 
+  /** Shared by the table request and the export link, so the CSV always matches what is on screen. */
+  const applyFilterParams = useCallback((q: URLSearchParams) => {
+    if (search.trim()) q.set("q", search.trim());
+    if (partnerFilter !== "all") q.set("partnerSlug", partnerFilter);
+    if (statusFilter !== "all") q.set("status", statusFilter);
+    if (capitalFilter !== "all") q.set("capital", capitalFilter);
+    if (stateFilter !== "all") q.set("state", stateFilter);
+    if (experienceFilter !== "all") q.set("experience", experienceFilter);
+    if (countryFilter !== "all") q.set("country", countryFilter);
+    if (professionFilter !== "all") q.set("profession", professionFilter);
+    if (sourceFilter !== "all") q.set("source", sourceFilter);
+    if (deviceFilter !== "all") q.set("device", deviceFilter);
+    if (duplicateFilter !== "all") q.set("duplicate", duplicateFilter);
+    if (utmFilter !== "all") q.set("utm_source", utmFilter);
+    if (minAge) q.set("minAge", minAge);
+    if (maxAge) q.set("maxAge", maxAge);
+    if (startDate) q.set("startDate", startDate);
+    if (endDate) q.set("endDate", endDate);
+  }, [search, partnerFilter, statusFilter, capitalFilter, stateFilter, experienceFilter, countryFilter, professionFilter, sourceFilter, deviceFilter, duplicateFilter, utmFilter, minAge, maxAge, startDate, endDate]);
+
   const fetchLeads = useCallback(async () => {
+    const seq = ++requestSeq.current;
     setLoading(true);
     setError(null);
     try {
@@ -142,17 +180,11 @@ export default function LeadsPage() {
         limit: String(limit),
       });
 
-      if (search.trim()) q.set("q", search.trim());
-      if (partnerFilter !== "all") q.set("partnerSlug", partnerFilter);
-      if (statusFilter !== "all") q.set("status", statusFilter);
-      if (capitalFilter !== "all") q.set("capital", capitalFilter);
-      if (stateFilter !== "all") q.set("state", stateFilter);
-      if (experienceFilter !== "all") q.set("experience", experienceFilter);
-      if (startDate) q.set("startDate", startDate);
-      if (endDate) q.set("endDate", endDate);
+      applyFilterParams(q);
 
       const res = await fetch(`/api/admin/leads?${q.toString()}`);
       const json = await res.json();
+      if (seq !== requestSeq.current) return;
       if (!res.ok || !json.ok) {
         throw new Error(json.error || "Failed to fetch leads");
       }
@@ -160,16 +192,18 @@ export default function LeadsPage() {
       if (Array.isArray(json.availableStates) && json.availableStates.length > 0) {
         setStateOptions(json.availableStates);
       }
+      if (json.facets) setFacets(json.facets);
       setTotalLeads(json.pagination.total);
       setTotalPages(json.pagination.totalPages);
     } catch (e) {
+      if (seq !== requestSeq.current) return;
       const msg = e instanceof Error ? e.message : "Failed to fetch leads";
       setError(msg);
       showToast(msg, "error");
     } finally {
-      setLoading(false);
+      if (seq === requestSeq.current) setLoading(false);
     }
-  }, [page, limit, search, partnerFilter, statusFilter, capitalFilter, stateFilter, experienceFilter, startDate, endDate, showToast]);
+  }, [page, limit, applyFilterParams, showToast]);
 
   useEffect(() => {
     void fetchLeads();
@@ -293,14 +327,7 @@ export default function LeadsPage() {
 
   const getExportUrl = () => {
     const q = new URLSearchParams();
-    if (search.trim()) q.set("q", search.trim());
-    if (partnerFilter !== "all") q.set("partnerSlug", partnerFilter);
-    if (statusFilter !== "all") q.set("status", statusFilter);
-    if (capitalFilter !== "all") q.set("capital", capitalFilter);
-    if (stateFilter !== "all") q.set("state", stateFilter);
-    if (experienceFilter !== "all") q.set("experience", experienceFilter);
-    if (startDate) q.set("startDate", startDate);
-    if (endDate) q.set("endDate", endDate);
+    applyFilterParams(q);
     return `/api/admin/leads/export?${q.toString()}`;
   };
 
@@ -310,7 +337,10 @@ export default function LeadsPage() {
   };
 
   const allSelected = leads.length > 0 && selectedIds.size === leads.length;
-  const hasFilters = Boolean(search || partnerFilter !== "all" || statusFilter !== "all" || capitalFilter !== "all" || stateFilter !== "all" || experienceFilter !== "all" || startDate || endDate);
+  const hasFilters = Boolean(
+    search || minAge || maxAge || startDate || endDate ||
+    [partnerFilter, statusFilter, capitalFilter, stateFilter, experienceFilter, countryFilter, professionFilter, sourceFilter, deviceFilter, duplicateFilter, utmFilter].some((v) => v !== "all")
+  );
 
   const resetFilters = () => {
     setSearch("");
@@ -319,6 +349,14 @@ export default function LeadsPage() {
     setCapitalFilter("all");
     setStateFilter("all");
     setExperienceFilter("all");
+    setMinAge("");
+    setMaxAge("");
+    setCountryFilter("all");
+    setProfessionFilter("all");
+    setSourceFilter("all");
+    setDeviceFilter("all");
+    setDuplicateFilter("all");
+    setUtmFilter("all");
     setStartDate("");
     setEndDate("");
     setPage(1);
@@ -374,12 +412,51 @@ export default function LeadsPage() {
       options: CAPITAL_OPTIONS.map((c) => ({ value: c, label: c })),
     },
     {
+      kind: "numberrange",
+      key: "age",
+      label: "Age",
+      min: minAge,
+      max: maxAge,
+      minLabel: "Age from (≥)",
+      maxLabel: "Age up to (≤)",
+      limitMin: LEAD_AGE_MIN,
+      limitMax: LEAD_AGE_MAX,
+      onChange: (nextMin, nextMax) => {
+        setMinAge(nextMin);
+        setMaxAge(nextMax);
+        setPage(1);
+      },
+      presets: [
+        { label: "18 – 24", min: "18", max: "24" },
+        { label: "25 – 34", min: "25", max: "34" },
+        { label: "35 – 44", min: "35", max: "44" },
+        { label: "45 – 54", min: "45", max: "54" },
+        { label: "≥ 55", min: "55", max: "" },
+      ],
+    },
+    {
+      kind: "select",
+      key: "country",
+      label: "Country",
+      emptyValue: "all",
+      emptyLabel: "All Countries",
+      searchable: true,
+      value: countryFilter,
+      onChange: (v) => {
+        setCountryFilter(v);
+        // States belong to a country, so a leftover state would match nothing.
+        setStateFilter("all");
+        setPage(1);
+      },
+      options: facets.countries.map((v) => ({ value: v, label: v })),
+    },
+    {
       kind: "select",
       key: "state",
       label: "State",
       emptyValue: "all",
       emptyLabel: "All States",
-      searchable: false,
+      searchable: true,
       value: stateFilter,
       onChange: (v) => {
         setStateFilter(v);
@@ -411,6 +488,87 @@ export default function LeadsPage() {
         setEndDate(t);
         setPage(1);
       },
+    },
+    {
+      kind: "select",
+      key: "profession",
+      label: "Profession",
+      emptyValue: "all",
+      emptyLabel: "All Professions",
+      value: professionFilter,
+      onChange: (v) => {
+        setProfessionFilter(v);
+        setPage(1);
+      },
+      options: facets.professions.map((v) => ({ value: v, label: v })),
+      section: "more",
+    },
+    {
+      kind: "select",
+      key: "duplicate",
+      label: "Duplicates",
+      emptyValue: "all",
+      emptyLabel: "All Leads",
+      value: duplicateFilter,
+      onChange: (v) => {
+        setDuplicateFilter(v);
+        setPage(1);
+      },
+      options: [
+        { value: "no", label: "Hide duplicates" },
+        { value: "yes", label: "Only duplicates" },
+      ],
+      section: "more",
+    },
+    {
+      kind: "select",
+      key: "source",
+      label: "Source",
+      emptyValue: "all",
+      emptyLabel: "All Sources",
+      value: sourceFilter,
+      onChange: (v) => {
+        setSourceFilter(v);
+        setPage(1);
+      },
+      options: [
+        { value: "partner-page", label: "Partner page" },
+        { value: "direct", label: "Direct" },
+        { value: "webhook", label: "Webhook" },
+      ],
+      section: "more",
+    },
+    {
+      kind: "select",
+      key: "device",
+      label: "Device",
+      emptyValue: "all",
+      emptyLabel: "All Devices",
+      value: deviceFilter,
+      onChange: (v) => {
+        setDeviceFilter(v);
+        setPage(1);
+      },
+      options: [
+        { value: "mobile", label: "Mobile" },
+        { value: "desktop", label: "Desktop" },
+        { value: "tablet", label: "Tablet" },
+      ],
+      section: "more",
+    },
+    {
+      kind: "select",
+      key: "utm",
+      label: "UTM Source",
+      emptyValue: "all",
+      emptyLabel: "All UTM Sources",
+      value: utmFilter,
+      onChange: (v) => {
+        setUtmFilter(v);
+        setPage(1);
+      },
+      options: facets.utmSources.map((v) => ({ value: v, label: v })),
+      section: "more",
     },
   ];
 

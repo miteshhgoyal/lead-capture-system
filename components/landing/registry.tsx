@@ -6,6 +6,7 @@ import type { SectionContentMap, CoreSectionKey,
   SectionKey } from "@/lib/page-builder/types";
 import { Hero1, Hero2, Hero3, Hero4 } from "./sections/hero";
 import { Navbar1, Navbar2, Navbar3 } from "./sections/navbar";
+import { findImageHero } from "@/lib/page-builder/image-heroes";
 import type { PageContext, SectionComponent } from "./sections/types";
 
 /** Reserves space while a below-the-fold chunk loads so nothing jumps. */
@@ -314,7 +315,11 @@ export const PRO_SECTION_VARIANTS: { [K in SectionKey]: Record<string, SectionCo
   },
 };
 
+/** All image heroes share one component; the layout comes from `ctx.imageHero`. */
+const ImageHero: SectionComponent<"hero"> = dynamic(() => import("./sections/hero-image").then((m) => m.ImageHero), { loading });
+
 export function getVariant<K extends SectionKey>(section: K, id: string | undefined): SectionComponent<K> {
+  if (section === "hero" && findImageHero(id)) return ImageHero as unknown as SectionComponent<K>;
   const proVariants = PRO_SECTION_VARIANTS[section] as Record<string, SectionComponent<K>>;
   if (id && proVariants[id]) return proVariants[id];
   const variants = ((SECTION_VARIANTS as Partial<Record<SectionKey, unknown>>)[section] ?? {}) as Record<string, SectionComponent<K>>;

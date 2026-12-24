@@ -141,6 +141,6 @@ export async function resolveBotUsername(): Promise<string> {
 }
 
 /** Opens Telegram's "add bot as channel admin" screen with posting rights. */
-export const channelAddLink = async () => `https://t.me/${await resolveBotUsername()}?startchannel&admin=post_messages+edit_messages+delete_messages`;
+export const channelAddLink = async () => `https://t.me/${await resolveBotUsername()}?startchannel&admin=post_messages+edit_messages+delete_messages+invite_users`;
 /** Group link: Telegram sends "/start TOKEN" in the picked group. */
 export const groupAddLink = async (token: string) => `https://t.me/${await resolveBotUsername()}?startgroup=${token}&admin=post_messages`;

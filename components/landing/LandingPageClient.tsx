@@ -68,7 +68,9 @@ function PageBody({
     const isInverted = isPro && invertedSet.has(k) && k !== "navbar" && k !== "footer";
     const rhythm = isPro ? sectionRhythm?.[k] : undefined;
 
-    if (!isInverted && !rhythm && !tone) {
+    // An image hero owns its spacing: rhythm padding would lift the image off the hero edge.
+    const bare = k === "hero" && Boolean(ctx.imageHero);
+    if (bare || (!isInverted && !rhythm && !tone)) {
       return <RenderSection key={k} name={k} variantId={vid} content={content[k]} ctx={ctx} />;
     }
 

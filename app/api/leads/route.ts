@@ -9,6 +9,7 @@ import { hit, clientIp } from "@/lib/rate-limit";
 import { triggerLeadAutomations } from "@/lib/automations";
 import { phoneForms } from "@/lib/partner-revenue";
 import { partnerDashKey } from "@/lib/partner-auth";
+import { sourceOfLead } from "@/lib/tracking";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -134,6 +135,8 @@ export async function POST(req: Request) {
     const otherOwner = !!existing && existing.partnerSlug !== partnerSlug;
 
     let leadDoc;
+    // Which tracking link (and channel) brought them. Never a reason to lose a registration.
+    const tracked = await sourceOfLead(data.landingUrl, partnerId).catch(() => null);
 
     if (existing) {
       // Update existing record, mark as duplicate, bump duplicateCount
@@ -183,6 +186,8 @@ export async function POST(req: Request) {
         utm_content: data.utm_content,
         referrer: data.referrer,
         landingUrl: data.landingUrl,
+        trackingLinkId: tracked?.linkId ?? null,
+        trackingChannelId: tracked?.channelId ?? null,
         ip,
         userAgent,
         device,

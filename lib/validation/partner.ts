@@ -18,6 +18,7 @@ export const BriefSchema = z.object({
 
 export const RESERVED_SLUGS = new Set([
   "admin",
+  "go",
   "api",
   "login",
   "logout",

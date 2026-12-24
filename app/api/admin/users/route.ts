@@ -11,6 +11,8 @@ const CreateBody = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email").max(200),
   password: z.string().min(8, "Password must be at least 8 characters").max(200),
   phone: z.string().trim().max(30).optional().default(""),
+  /** Sub-admin this account reports to; empty = directly under the admin. */
+  parentId: z.string().regex(/^[a-f0-9]{24}$/i).nullable().optional(),
 });
 
 function authError(e: unknown): Response | null {
@@ -38,13 +40,14 @@ export async function POST(req: Request): Promise<Response> {
     const admin = await requireFullAdmin();
     const parsed = CreateBody.safeParse(await readJson(req));
     if (!parsed.success) return fail(400, parsed.error.issues[0]?.message ?? "Invalid details");
-    const { name, email, password, phone } = parsed.data;
+    const { name, email, password, phone, parentId } = parsed.data;
     // One admin only: every account created here is a sub-admin.
     const role = "subadmin" as const;
 
     if (email === (process.env.ADMIN_EMAIL || "").trim().toLowerCase()) return fail(409, "That email belongs to the admin.");
     await dbConnect();
     if (await AdminUser.exists({ email })) return fail(409, "An account with this email already exists.");
+    if (parentId && !(await AdminUser.exists({ _id: parentId, role: "subadmin" }))) return fail(400, "That parent sub-admin does not exist.");
     const user = await AdminUser.create({
       name,
       email,
@@ -52,7 +55,7 @@ export async function POST(req: Request): Promise<Response> {
       role,
       isActive: true,
       passwordHash: await hashPasswordAsync(password),
-      createdById: creatorAdminId(admin),
+      createdById: parentId ?? creatorAdminId(admin),
     });
     await invalidateAdminTree();
     return json({ ok: true, user: { _id: String(user._id), name, email, role } });

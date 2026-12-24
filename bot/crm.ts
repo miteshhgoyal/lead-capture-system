@@ -14,6 +14,8 @@ import { ConnectToken } from "@/lib/models/ConnectToken";
 import { Partner } from "@/lib/models/Partner";
 import { TelegramGroup, type TelegramChatType } from "@/lib/models/TelegramGroup";
 import { attachChannel } from "@/lib/telegram/attach";
+import { recordUpdate } from "@/lib/telegram/events";
+import type { TgUpdate } from "./telegram";
 import { channelUsername, normUsername } from "@/lib/telegram/links";
 
 export interface ConnectInput {
@@ -34,6 +36,8 @@ export interface Crm {
   removed(chatId: string, reason: string): Promise<void>;
   migrated(oldId: string, newId: string): Promise<void>;
   updated(chatId: string, info: { title?: string; username?: string | null }): Promise<void>;
+  /** Joins, leaves, posts, reaction counts and people starting / blocking the bot. Returns true when /start was stored. */
+  record?(update: TgUpdate): Promise<boolean>;
 }
 
 type Session = { _id: Types.ObjectId; partnerId: Types.ObjectId; kind?: "primary" | "extra" };
@@ -56,7 +60,7 @@ async function connect(input: ConnectInput): Promise<ConnectResult> {
   const addedBy = input.addedBy ? String(input.addedBy) : "";
   const token = input.token ?? "";
 
-  const existing = await TelegramGroup.findOne({ chatId: input.chatId, active: true }).select("partnerId").lean();
+  const existing = await TelegramGroup.findOne({ chatId: input.chatId, active: true, partnerId: { $ne: null }, platformBot: { $ne: false } }).select("partnerId").lean();
   if (existing && !token) {
     const owner = await Partner.findById(existing.partnerId).select("name isActive").lean();
     if (owner?.isActive) return { ok: true, partnerName: owner.name, message: `Already connected to ${owner.name}.` };
@@ -119,12 +123,16 @@ async function connect(input: ConnectInput): Promise<ConnectResult> {
 export const mongoCrm: Crm = {
   async isLinked(chatId) {
     await dbConnect();
-    return !!(await TelegramGroup.exists({ chatId, active: true }));
+    return !!(await TelegramGroup.exists({ chatId, active: true, platformBot: { $ne: false } }));
   },
   connect,
+  record: (update) => recordUpdate("platform", null, update),
   async removed(chatId, reason) {
     await dbConnect();
-    await TelegramGroup.updateOne({ chatId, active: true }, { $set: { active: false, disconnectedAt: new Date(), disconnectReason: reason } });
+    // A sub-admin's own bot may still be in the channel: then only the company bot is gone.
+    const kept = await TelegramGroup.updateOne({ chatId, active: true, managedBotId: { $ne: null } }, { $set: { platformBot: false } });
+    if (kept.matchedCount) return;
+    await TelegramGroup.updateOne({ chatId, active: true }, { $set: { active: false, disconnectedAt: new Date(), disconnectReason: reason, joinsTrackedSince: null } });
   },
   async migrated(oldId, newId) {
     if (!oldId || !newId || oldId === newId) return;

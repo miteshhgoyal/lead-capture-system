@@ -35,5 +35,5 @@ export async function POST(req: Request): Promise<Response> {
   }
 
   await createAdminSession(user);
-  return json({ ok: true, email, role: user.role, redirect: user.role === "subadmin" ? "/admin/partners" : "/admin" });
+  return json({ ok: true, email, role: user.role, redirect: user.role === "subadmin" ? "/admin/overview" : "/admin" });
 }

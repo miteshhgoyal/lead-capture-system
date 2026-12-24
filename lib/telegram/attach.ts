@@ -101,6 +101,7 @@ export async function attachChannel(partner: AttachPartner, session: AttachSessi
         isPrimary,
         linkMatched: isPrimary ? linkMatched : null,
         partnerId: partner._id,
+        platformBot: true,
         active: true,
         connectedVia: chat.via ?? "bot",
         ...(chat.addedBy ? { connectedByTelegramUserId: chat.addedBy } : {}),
@@ -108,6 +109,7 @@ export async function attachChannel(partner: AttachPartner, session: AttachSessi
         connectedAt: now,
         disconnectedAt: null,
         disconnectReason: null,
+        joinsTrackedSince: now,
       },
     },
     { upsert: true, returnDocument: "after" }

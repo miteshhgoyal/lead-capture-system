@@ -18,14 +18,19 @@ import {
   type SectionKey,
   type ThemeConfig,
 } from "@/lib/page-builder/types";
+import { findImageHero, type HeroMedia } from "@/lib/page-builder/image-heroes";
 import { resolvePage, type PagePlan } from "../page-context";
 import { RenderSection } from "../registry";
+import { ImageHeroControls } from "./ImageHeroControls";
 
 interface Props {
   mode: "partner" | "admin";
   partnerId?: string;
   partnerName: string;
   partnerSlug: string;
+  partnerTagline?: string;
+  partnerBio?: string;
+  heroMedia?: HeroMedia | null;
   primaryColor: string;
   testimonials?: PartnerTestimonial[];
   contentConfig?: ContentConfig | null;
@@ -135,6 +140,30 @@ export function SectionControlsPanel(props: Props) {
       preview: true,
     });
   }, [preview, layoutConfig, props.contentConfig, themeConfig, orderedSections, props.partnerName, props.partnerSlug, props.primaryColor, props.testimonials]);
+
+  /** Hero copy and context for the image hero preview, resolved exactly like the public page. */
+  const heroResolved = useMemo(
+    () =>
+      resolvePage({
+        partner: {
+          name: props.partnerName,
+          slug: props.partnerSlug,
+          tagline: props.partnerTagline,
+          mentorBio: props.partnerBio,
+          theme: { primaryColor: props.primaryColor },
+        },
+        settings: DEFAULT_SETTINGS,
+        isCustomPartner: true,
+        plan: {
+          layoutConfig: { ...layoutConfig, hero: "hero_img1" },
+          contentConfig: props.contentConfig ?? buildContent(() => 0),
+          themeConfig,
+          sectionOrder: orderedSections,
+        },
+        preview: true,
+      }),
+    [layoutConfig, props.contentConfig, themeConfig, orderedSections, props.partnerName, props.partnerSlug, props.partnerTagline, props.partnerBio, props.primaryColor]
+  );
 
   const themeVars = useMemo(() => buildThemeVars(props.primaryColor, themeConfig), [props.primaryColor, themeConfig]);
 
@@ -390,6 +419,25 @@ export function SectionControlsPanel(props: Props) {
         </div>
       )}
 
+      {props.mode === "admin" && props.partnerId && (
+        <ImageHeroControls
+          partnerId={props.partnerId}
+          currentHeroId={layoutConfig.hero}
+          heroMedia={props.heroMedia ?? null}
+          content={heroResolved.content.hero}
+          ctx={heroResolved.ctx}
+          themeProps={{
+            "data-pro-theme": themeConfig.styleId ? "true" : undefined,
+            "data-pro-style": themeConfig.styleId || undefined,
+            "data-surface-mode": themeConfig.styleId ? themeConfig.mode : undefined,
+            "data-btn": themeConfig.buttonStyle,
+            "data-type": themeConfig.typeStyle,
+            style: themeVars as CSSProperties,
+          }}
+          onSaved={(data) => applyServerUpdate(data)}
+        />
+      )}
+
       {/* Curated Style Picker */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between">
@@ -530,6 +578,9 @@ export function SectionControlsPanel(props: Props) {
                     onChange={(e) => handleSelectVariant(section, e.target.value)}
                     className="min-h-[44px] rounded-lg border border-hairline bg-card px-2.5 py-1.5 text-xs text-ink"
                   >
+                    {section === "hero" && findImageHero(currentId) && (
+                      <option value={currentId}>{currentMeta.label} (image hero)</option>
+                    )}
                     {available.map((opt) => (
                       <option key={opt.id} value={opt.id}>
                         {opt.label} ({opt.id})

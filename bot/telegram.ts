@@ -47,15 +47,17 @@ export class BadRequest extends TelegramError {
 
 const strip = (d: string) => d.replace(/^(Bad Request|Forbidden|Error|\[Error\]):\s*/i, "");
 
-export async function call<T>(method: string, params: Record<string, unknown> = {}, timeoutMs = 30_000): Promise<T> {
-  const token = botToken();
+/** Calls the Bot API as the company bot (BOT_TOKEN). */
+export const call = <T>(method: string, params: Record<string, unknown> = {}, timeoutMs = 30_000): Promise<T> => callAs<T>(botToken(), method, params, timeoutMs);
+
+/** Calls the Bot API with a given token (sub-admins' own bots). The token never appears in errors. */
+export async function callAs<T>(token: string, method: string, params: Record<string, unknown> | FormData = {}, timeoutMs = 30_000): Promise<T> {
   if (!token) throw new TelegramError("bot_not_configured");
   let res: Response;
   try {
     res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(params),
+      ...(params instanceof FormData ? { body: params } : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(params) }),
       cache: "no-store",
       signal: AbortSignal.timeout(timeoutMs),
     });
@@ -103,7 +105,9 @@ export interface TgMessage {
   chat: TgChat;
   from?: TgUser;
   sender_chat?: TgChat;
+  date?: number;
   text?: string;
+  caption?: string;
   entities?: TgEntity[];
   migrate_to_chat_id?: number;
 }
@@ -112,6 +116,8 @@ export interface TgChatMember {
   user?: TgUser;
   can_send_messages?: boolean;
   can_post_messages?: boolean;
+  can_invite_users?: boolean;
+  is_member?: boolean;
 }
 export interface TgCallbackQuery {
   id: string;
@@ -122,14 +128,25 @@ export interface TgCallbackQuery {
 export interface TgChatMemberUpdated {
   chat: TgChat;
   from?: TgUser;
+  date?: number;
   new_chat_member: TgChatMember;
   old_chat_member?: TgChatMember;
+  invite_link?: { invite_link: string };
+}
+export interface TgReactionCount {
+  chat: TgChat;
+  message_id: number;
+  date: number;
+  reactions: { type: { type: string; emoji?: string; custom_emoji_id?: string }; total_count: number }[];
 }
 export interface TgUpdate {
   update_id: number;
   message?: TgMessage;
   callback_query?: TgCallbackQuery;
   my_chat_member?: TgChatMemberUpdated;
+  chat_member?: TgChatMemberUpdated;
+  channel_post?: TgMessage;
+  message_reaction_count?: TgReactionCount;
 }
 export interface Button {
   text: string;
@@ -145,7 +162,7 @@ export interface WebhookInfo {
 
 export const B = (text: string, callback_data: string): Button => ({ text, callback_data });
 export const markup = (rows: Button[][]): Keyboard => ({ inline_keyboard: rows });
-export const ALLOWED_UPDATES = ["message", "callback_query", "my_chat_member"];
+export const ALLOWED_UPDATES = ["message", "callback_query", "my_chat_member", "chat_member", "channel_post", "message_reaction_count"];
 
 // ---------------------------------------------------------------- methods
 const g = globalThis as unknown as { __fclBotMe?: { token: string; me: { id: number; username: string } } };

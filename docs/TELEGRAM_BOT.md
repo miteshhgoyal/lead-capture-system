@@ -38,3 +38,23 @@ It replaces the old bot.fcl.com Python service; same features, same env names.
 2. `pnpm bot:import ../bot.fcl.com/data.json` (owner groups, styles, pending groups, send history).
 3. Deploy / restart the site → it sets the webhook. Check Admin → Telegram → Bot.
 4. Optional cron every 5–15 min: `GET /bot/cron` with `Authorization: Bearer $TELEGRAM_CRON_SECRET`.
+
+## Messages, own bots and channel analytics
+
+Admin pages: Messages, Analytics, Bynix links, Overview. Sub-admins see only themselves and the people below them.
+
+### Setup
+
+1. Server: set `APP_ENCRYPTION_KEY` (64 hex characters), `NEXT_PUBLIC_SITE_URL` (public HTTPS address), and for views `TELEGRAM_API_ID` and `TELEGRAM_API_HASH` from https://my.telegram.org.
+2. Bot: create one with @BotFather and paste the token in Messages > Bots and channels. This replaces any webhook the bot had.
+3. Channel: add the bot as an admin with "Post messages" and "Invite users". The channel appears by itself.
+4. Views: sign in there with a Telegram account that is an admin of the channels.
+5. People: share `t.me/<bot>?start=<code>` (Bynix links > Tracking links). A bot can only message people who pressed Start.
+
+### How it runs
+
+- In production the server sends due messages every 20 seconds and takes channel snapshots every 3 hours. On hosting that sleeps, call `/api/telegram/cron` every minute with `CRON_SECRET`.
+- A message can carry up to 10 photos or videos (48 MB in total, text up to 1024 characters), or one GIF. Files are uploaded to Telegram once per bot and removed from the database 60 days after the message.
+- "Not confirmed" means Telegram's answer was lost. It is not repeated automatically, because that could deliver it twice.
+- Growth, joins and retention start on the day a channel is connected. Missing numbers are shown as "Not available".
+- Telegram gives official join and leave statistics only for larger channels; for others the bot counts them.

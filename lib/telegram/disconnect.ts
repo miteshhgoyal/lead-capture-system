@@ -1,5 +1,6 @@
 import { BotError, leaveChat } from "@/bot";
 import { dbConnect } from "@/lib/db";
+import { leaveAs } from "@/lib/telegram/bots";
 import { TelegramGroup } from "@/lib/models/TelegramGroup";
 
 export type DisconnectResult =
@@ -20,9 +21,11 @@ export async function disconnectTelegramGroup(
   const group = await TelegramGroup.findOne({ _id: groupId, active: true, ...(opts.partnerId ? { partnerId: opts.partnerId } : {}) }).lean();
   if (!group) return { ok: false, status: 404, code: "not_found", message: "This channel is not connected (it may already be disconnected)." };
 
+  // A channel that only a sub-admin's own bot is in: that bot leaves, not the company bot.
+  const leave = group.platformBot === false && group.managedBotId ? () => leaveAs(String(group.managedBotId), group.chatId) : () => leaveChat(group.chatId);
   let botLeft = true;
   try {
-    await leaveChat(group.chatId); // already removed from the channel counts as done
+    await leave(); // already removed from the channel counts as done
   } catch (e) {
     botLeft = false;
     const notConfigured = e instanceof BotError && e.code === "bot_not_configured";
@@ -36,6 +39,6 @@ export async function disconnectTelegramGroup(
     }
   }
 
-  await TelegramGroup.updateOne({ _id: group._id }, { $set: { active: false, disconnectedAt: new Date(), disconnectReason: reason } });
+  await TelegramGroup.updateOne({ _id: group._id }, { $set: { active: false, disconnectedAt: new Date(), disconnectReason: reason, joinsTrackedSince: null } });
   return { ok: true, botLeft };
 }

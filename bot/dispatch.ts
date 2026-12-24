@@ -2,6 +2,7 @@
 import { linkGroup, migrateChat, trackChat } from "./chats";
 import { isOwner, ownerCallback, ownerCommands, ownerHelp, ownerMessage } from "./owner";
 import { ownerId } from "./config";
+import { crm } from "./crm";
 import { repo } from "./repo";
 import * as tg from "./telegram";
 import type { TgMessage, TgUpdate } from "./telegram";
@@ -16,7 +17,7 @@ export function parseCommand(msg: TgMessage, botUsername: string): { cmd: string
   return { cmd: cmd.toLowerCase(), args: text.slice(ent.length).trim().split(/\s+/).filter(Boolean) };
 }
 
-async function onMessage(msg: TgMessage): Promise<void> {
+async function onMessage(msg: TgMessage, subscribed: boolean): Promise<void> {
   if (msg.migrate_to_chat_id) return migrateChat(msg.chat.id, msg.migrate_to_chat_id);
   const isPrivate = msg.chat.type === "private";
   const isGroup = msg.chat.type === "group" || msg.chat.type === "supergroup";
@@ -29,8 +30,13 @@ async function onMessage(msg: TgMessage): Promise<void> {
   if (!cmd) return;
   if (cmd.cmd === "start" && isGroup) return linkGroup(msg, cmd.args);
   if (!isPrivate) return;
+  if (cmd.cmd === "stop") {
+    await tg.sendMessage(msg.chat.id, "You won't get any more messages from this bot. Send /start to turn them on again.");
+    return;
+  }
   if (cmd.cmd === "start" || cmd.cmd === "help") {
     if (isOwner(msg.from, msg.chat)) return ownerHelp(msg);
+    if (subscribed) return void (await tg.sendMessage(msg.chat.id, "You're in! Updates will arrive in this chat. Send /stop at any time to turn them off."));
     await tg.sendMessage(msg.chat.id, "To connect your channel, use the Telegram page in your partner portal.");
     return;
   }
@@ -45,12 +51,14 @@ async function onMessage(msg: TgMessage): Promise<void> {
 export async function processUpdate(u: TgUpdate, opts: { dedupe?: boolean } = {}): Promise<void> {
   try {
     if (opts.dedupe && !(await repo().updates.firstSeen(u.update_id))) return;
+    // Statistics must never get in the way of the bot itself.
+    const subscribed = await Promise.resolve(crm().record?.(u)).catch((e) => void console.error("[bot] could not record update:", e instanceof Error ? e.message : e));
     if (u.my_chat_member) await trackChat(u.my_chat_member);
     else if (u.callback_query) {
       const q = u.callback_query;
       await tg.answerCallbackQuery(q.id).catch(() => undefined);
       if (ownerId() && q.from.id === ownerId()) await ownerCallback(q);
-    } else if (u.message) await onMessage(u.message);
+    } else if (u.message) await onMessage(u.message, subscribed === true);
   } catch (e) {
     console.error(`[bot] update ${u.update_id} failed:`, e);
   }

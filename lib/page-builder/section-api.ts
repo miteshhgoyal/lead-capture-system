@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { dbConnect } from "../db";
 import { Partner, type IPartner } from "../models/Partner";
+import { HeroImageSaveSchema } from "./image-heroes";
 import { ensurePartnerPage } from "./persist";
 import { invalidatePartnerCache } from "../partner-auth";
 import {
@@ -171,6 +172,38 @@ export async function handleSectionShuffleAction(partner: IPartner, rawBody: unk
       available: next.available,
       relaxedHistory: next.relaxedHistory,
     },
+  };
+}
+
+/** Saves the chosen image hero (layout + images + placement) in one write, so visitors never see a half-applied mix. */
+export async function handleHeroImageSave(partner: IPartner, rawBody: unknown) {
+  const parsed = HeroImageSaveSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    return { status: 400, body: { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid hero settings" } };
+  }
+
+  await dbConnect();
+  const { variantId, media } = parsed.data;
+  const state = await loadState(partner);
+  const res = applySectionVariant(state, "hero", variantId);
+  if (!res.ok) return { status: 400, body: { ok: false, error: res.error } };
+
+  await Partner.updateOne(
+    { _id: partner._id },
+    {
+      $set: {
+        heroMedia: media,
+        "layoutConfig.hero": variantId,
+        // Whole objects: both are null on older pages, where a dotted path cannot be set.
+        sectionHistory: res.sectionHistory,
+        originalLayoutConfig: res.originalLayoutConfig,
+      },
+    }
+  );
+  tryRevalidate(partner.slug, partner._id);
+  return {
+    status: 200,
+    body: { ok: true, heroMedia: media, layoutConfig: res.layoutConfig, sectionHistory: res.sectionHistory },
   };
 }
 

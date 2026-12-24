@@ -2,7 +2,10 @@ import { z } from "zod";
 import { fail, json, readJson, sameOrigin } from "@/lib/http";
 import { dbConnect } from "@/lib/db";
 import { invalidatePartnerCache, partnerOr401 } from "@/lib/partner-auth";
-import { hit } from "@/lib/rate-limit";
+import { clientIp, hit } from "@/lib/rate-limit";
+import { dayOf } from "@/lib/app-time";
+import { BynixSignup, LinkClick } from "@/lib/models/Tracking";
+import { recordBynixSignup, visitorHash } from "@/lib/tracking";
 import { Partner } from "@/lib/models/Partner";
 import { openBynixAccount } from "@/lib/bynix";
 
@@ -12,7 +15,7 @@ const BodySchema = z.object({ action: z.enum(["open", "confirm", "reset"]), refe
 
 /**
  * Onboarding step "Open Bynix Club account".
- *   open     start opening the account. Today: returns the admin's sign-up link to redirect to.
+ *   open     start opening the account. Today: returns the nearest sign-up link above them to redirect to.
  *            Later: opens it through the Bynix API with the saved name / email / phone.
  *   confirm  partner says the account is open, optionally with their Bynix referral code / link (saved for later).
  *   reset    partner made a mistake: back to "not started".
@@ -38,11 +41,14 @@ export async function POST(req: Request): Promise<Response> {
       { _id: session._id },
       { $set: { "bynix.status": "opened", "bynix.openedAt": session.bynix?.openedAt ?? now, "bynix.error": null, ...(referral ? { bynixReferralLink: referral } : {}) } }
     );
+    // Counts for the link they were sent to. Accounts opened without one of our links are not attributed.
+    if (session.bynix?.linkOwner) await recordBynixSignup({ key: `partner:${String(session._id)}`, linkOwner: session.bynix.linkOwner, partnerId: session._id });
     await invalidatePartnerCache(session._id);
     return json({ ok: true, status: "opened", referralSaved: !!referral });
   }
   if (action === "reset") {
     await Partner.updateOne({ _id: session._id }, { $set: { "bynix.status": "not_started", "bynix.openedAt": null } });
+    await BynixSignup.deleteOne({ key: `partner:${String(session._id)}` });
     await invalidatePartnerCache(session._id);
     return json({ ok: true, status: "not_started" });
   }
@@ -73,6 +79,7 @@ export async function POST(req: Request): Promise<Response> {
       $set: {
         ...(already ? {} : { "bynix.status": "redirected" }),
         "bynix.mode": "redirect",
+        "bynix.linkOwner": r.owner,
         "bynix.lastRequestedAt": now,
         "bynix.error": null,
         ...(first ? { "bynix.requestedAt": now } : {}),
@@ -81,5 +88,9 @@ export async function POST(req: Request): Promise<Response> {
     }
   );
   await invalidatePartnerCache(session._id);
+  await LinkClick.create({
+    kind: "bynix", via: "portal", partnerId: session._id, ownerAdminId: session.createdByAdminId ?? null, linkOwner: r.owner,
+    visitor: visitorHash(clientIp(req), req.headers.get("user-agent") ?? "", dayOf(now)),
+  }).catch(() => null);
   return json({ ok: true, mode: "redirect", url: r.url, status: already ? "opened" : "redirected" });
 }

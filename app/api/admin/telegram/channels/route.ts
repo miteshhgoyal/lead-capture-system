@@ -32,7 +32,7 @@ export async function GET(req: Request): Promise<Response> {
   }
 
   const groups = await TelegramGroup.find(filter).sort({ active: -1, lastSentAt: -1, connectedAt: -1 }).limit(1000).lean();
-  const partners = await Partner.find({ _id: { $in: groups.map((g) => g.partnerId) } }).select("name slug telegramLink isActive").lean();
+  const partners = await Partner.find({ _id: { $in: groups.map((g) => g.partnerId ?? null) } }).select("name slug telegramLink isActive").lean();
   const pById = new Map(partners.map((p) => [String(p._id), p]));
 
   const dayAgo = new Date(Date.now() - 24 * 3600 * 1000);
@@ -63,8 +63,8 @@ export async function GET(req: Request): Promise<Response> {
       isPrimary: g.isPrimary ?? false,
       linkMatched: g.isPrimary ? (expected && g.username ? g.username === expected : (g.linkMatched ?? null)) : null,
       active: g.active,
-      partnerId: String(g.partnerId),
-      partner: p?.name ?? "(deleted partner)",
+      partnerId: g.partnerId ? String(g.partnerId) : "",
+      partner: p?.name ?? (g.partnerId ? "(deleted partner)" : "(no partner: connected by a sub-admin)"),
       partnerSlug: p?.slug ?? "",
       partnerActive: p?.isActive ?? false,
       landingLink: p?.telegramLink ?? "",

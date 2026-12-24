@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import type { HeroMedia } from "@/lib/page-builder/image-heroes";
 import type {
   Archetype,
   ComponentVariantMap,
@@ -7,6 +8,7 @@ import type {
   PartnerTestimonial,
   SectionContentMap,
   SectionKey,
+  StatItem,
   SurfaceMode,
 } from "@/lib/page-builder/types";
 
@@ -48,6 +50,8 @@ export interface PageContext {
   invertedSections?: readonly SectionKey[];
   disableFooterMarquee?: boolean;
   disableCtaMarquee?: boolean;
+  /** Set when the page uses one of the image hero layouts. */
+  imageHero?: { variantId: string; media: HeroMedia; stats: StatItem[] };
 }
 
 /** Every variant of a section takes exactly these props so they are interchangeable. */

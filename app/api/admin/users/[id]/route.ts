@@ -1,6 +1,7 @@
-import { isValidObjectId } from "mongoose";
+import { isValidObjectId, Types } from "mongoose";
 import { z } from "zod";
 import { requireFullAdmin, hashPasswordAsync, invalidateAdminUser } from "@/lib/admin-auth";
+import { creatorAdminId, descendantsOf, loadTeam } from "@/lib/admin-scope";
 import { invalidateAdminTree } from "@/lib/admin-tree";
 import { dbConnect } from "@/lib/db";
 import { fail, json, readJson, sameOrigin } from "@/lib/http";
@@ -12,6 +13,7 @@ const PatchBody = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email").max(200).optional(),
   phone: z.string().trim().max(30).optional(),
   isActive: z.boolean().optional(),
+  parentId: z.string().regex(/^[a-f0-9]{24}$/i).nullable().optional(),
   password: z.string().min(8, "Password must be at least 8 characters").max(200).optional().or(z.literal("")),
 });
 
@@ -23,7 +25,7 @@ function authError(e: unknown): Response | null {
 export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }): Promise<Response> {
   if (!sameOrigin(req)) return fail(403, "forbidden");
   try {
-    await requireFullAdmin();
+    const admin = await requireFullAdmin();
     const { id } = await props.params;
     if (!isValidObjectId(id)) return fail(400, "Invalid ID");
     const parsed = PatchBody.safeParse(await readJson(req));
@@ -44,6 +46,12 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
     if (body.name !== undefined) user.name = body.name;
     if (body.phone !== undefined) user.phone = body.phone;
     if (body.isActive !== undefined) user.isActive = body.isActive;
+    if (body.parentId !== undefined) {
+      const team = await loadTeam();
+      if (body.parentId && !team.some((m) => m.id === body.parentId)) return fail(400, "That parent sub-admin does not exist.");
+      if (body.parentId && descendantsOf(id, team).has(body.parentId)) return fail(400, "A sub-admin can't report to themselves or to someone below them.");
+      user.createdById = body.parentId ? new Types.ObjectId(body.parentId) : creatorAdminId(admin);
+    }
     if (body.password) user.passwordHash = await hashPasswordAsync(body.password);
     await user.save();
 
@@ -76,6 +84,9 @@ export async function DELETE(req: Request, props: { params: Promise<{ id: string
     if (owned > 0) {
       return fail(409, `This sub-admin has ${owned} partner${owned === 1 ? "" : "s"}. A sub-admin with partners can't be deleted. Deactivate them instead.`);
     }
+
+    const below = await AdminUser.countDocuments({ createdById: user._id, role: "subadmin" });
+    if (below > 0) return fail(409, `${below} sub-admin${below === 1 ? " reports" : "s report"} to this account. Move them first, or deactivate this one instead.`);
 
     await AdminUser.deleteOne({ _id: id });
     await Promise.all([invalidateAdminUser(id), invalidateAdminTree()]);

@@ -412,7 +412,7 @@ export default function SettingsPage() {
                   />
                 </Field>
                 <p className="text-xs text-mute">
-                  Partners are sent here by the &quot;Open Bynix Club account&quot; button.
+                  Used by the &quot;Open Bynix account&quot; button unless a sub-admin above the partner has their own link (Bynix links page).
                 </p>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

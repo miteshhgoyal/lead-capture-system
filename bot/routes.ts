@@ -2,6 +2,7 @@
  * HTTP routes of the bot, served at freecourselink.com/bot/* (app/bot/[...path]/route.ts):
  *
  *   POST /bot/webhook   Telegram → updates (checked with the secret token header; answered at once, handled after)
+ *   POST /bot/hook/<id> Telegram → updates of a sub-admin's own bot (its own secret token)
  *   GET  /bot/status    admin: bot, webhook and group counts
  *   POST /bot/setup     admin: (re)connect Telegram's webhook to this site
  *   GET|POST /bot/cron  Bearer CRON_SECRET: sweeper + webhook check
@@ -15,6 +16,7 @@ import { botConfigured, cronSecret, webhookSecret } from "./config";
 import { processUpdate } from "./dispatch";
 import { botStatus, ensureWebhook, maybeSweep } from "./lifecycle";
 import { sweep } from "./chats";
+import { managedWebhook } from "@/lib/telegram/bots";
 import type { TgUpdate } from "./telegram";
 
 function safeEqual(a: string, b: string): boolean {
@@ -56,6 +58,7 @@ async function cron(req: Request): Promise<Response> {
 }
 
 export async function handleBotRoute(req: Request, path: string[]): Promise<Response> {
+  if (req.method === "POST" && path.length === 2 && path[0] === "hook") return managedWebhook(req, path[1], later);
   const route = `${req.method} ${path.join("/")}`;
   switch (route) {
     case "POST webhook":

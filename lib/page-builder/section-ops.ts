@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { checkPageCompatibility, compatibleVariantsForSection } from "./compatibility";
+import { findImageHero, IMAGE_HEROES } from "./image-heroes";
 import { PRO_MOTION_PRESETS } from "./motion-presets";
 import { entriesForSection, findRegistryEntry } from "./pro-registry";
 import { mulberry32, pick, randomSeed } from "./prng";
@@ -112,6 +113,8 @@ export function describeVariant(id: string, section: SectionKey): VariantOptionM
       isPro: true,
     };
   }
+  const imageHero = findImageHero(id);
+  if (imageHero) return { id, label: imageHero.label, description: imageHero.description, isPro: false };
   const num = id.split("_")[1] ?? id;
   return {
     id,
@@ -223,7 +226,11 @@ export function applySectionVariant(
   section: SectionKey,
   nextVariantId: string
 ): SectionApplyResult {
-  const validIds = new Set([...variantIds(section), ...entriesForSection(section).map((e) => e.id)]);
+  const validIds = new Set([
+    ...variantIds(section),
+    ...entriesForSection(section).map((e) => e.id),
+    ...(section === "hero" ? IMAGE_HEROES.map((h) => h.id) : []),
+  ]);
   if (!validIds.has(nextVariantId)) {
     return { ok: false, error: `Unknown variant "${nextVariantId}" for section "${section}".` };
   }
@@ -324,6 +331,8 @@ export function applyStyleToLayout(
 
   for (const section of ALL_SECTION_KEYS) {
     if (!nextLayout[section]) continue;
+    // Image heroes are drawn from theme tokens only, so they fit every style.
+    if (section === "hero" && findImageHero(nextLayout.hero)) continue;
     const proIds = entriesForSection(section).map((e) => e.id);
     const compatPro = compatibleVariantsForSection(section, style, nextLayout, nextTheme, proIds);
     const currentIsCompatible = compatPro.includes(nextLayout[section]);

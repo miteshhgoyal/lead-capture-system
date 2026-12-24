@@ -51,7 +51,7 @@ export function TeamClient({ name }: { name: string }) {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="My" highlight="Tree" description={`${name}: the partners you created, their leads and the revenue they bring in.`} />
+      <PageHeader title="My" highlight="Tree" description={`${name}: you, the sub-admins below you, and the leads and revenue your partners bring in.`} />
       {error ? (
         <ErrorState title="Could not load your tree" message={error} onRetry={() => void load()} />
       ) : !tree ? (

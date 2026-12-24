@@ -21,7 +21,18 @@ export interface ITelegramGroup {
   isPrimary: boolean;
   /** true: username matches the landing page link · false: it does not · null: could not check (private invite link). */
   linkMatched?: boolean | null;
-  partnerId: Types.ObjectId;
+  /** null: a sub-admin's own channel that is not assigned to a partner. */
+  partnerId?: Types.ObjectId | null;
+  /** Sub-admin whose own bot connected it. A partner, when set, decides who may see the channel. */
+  ownerAdminId?: Types.ObjectId | null;
+  /** The company bot (BOT_TOKEN) can post here. False when only a sub-admin's own bot is in the channel. */
+  platformBot?: boolean;
+  /** ManagedBot that can post here. */
+  managedBotId?: Types.ObjectId | null;
+  /** Since when a bot reports joins and leaves. null = no join data at all. */
+  joinsTrackedSince?: Date | null;
+  statsSyncedAt?: Date | null;
+  statsError?: string | null;
   /** bot = the bot service reported it (webhook) · site = the site saw the bot is admin there (Telegram API check). */
   connectedVia?: "bot" | "site";
   /** False after the bot was removed from the group or the partner disconnected it. */
@@ -49,7 +60,13 @@ const telegramGroupSchema = new Schema<ITelegramGroup>(
     isPrimary: { type: Boolean, default: false },
     linkMatched: { type: Boolean, default: null },
     connectedVia: { type: String, enum: ["bot", "site"], default: "bot" },
-    partnerId: { type: Schema.Types.ObjectId, ref: "Partner", required: true },
+    partnerId: { type: Schema.Types.ObjectId, ref: "Partner", default: null },
+    ownerAdminId: { type: Schema.Types.ObjectId, ref: "AdminUser", default: null },
+    platformBot: { type: Boolean, default: true },
+    managedBotId: { type: Schema.Types.ObjectId, ref: "ManagedBot", default: null },
+    joinsTrackedSince: { type: Date, default: null },
+    statsSyncedAt: { type: Date, default: null },
+    statsError: { type: String, default: null },
     active: { type: Boolean, default: true },
     connectedByTelegramUserId: { type: String },
     connectedByTelegramUsername: { type: String },
@@ -67,6 +84,7 @@ const telegramGroupSchema = new Schema<ITelegramGroup>(
 telegramGroupSchema.index({ chatId: 1 }, { unique: true });
 telegramGroupSchema.index({ partnerId: 1, active: 1 });
 telegramGroupSchema.index({ active: 1 });
+telegramGroupSchema.index({ ownerAdminId: 1, active: 1 });
 telegramGroupSchema.index({ partnerId: 1, isPrimary: 1, active: 1 });
 
 export const TelegramGroup: Model<ITelegramGroup> =

@@ -1,5 +1,6 @@
 import { Schema, type Model, type Types } from "mongoose";
 import { defineModel } from "./define";
+import type { HeroMedia } from "../page-builder/image-heroes";
 import type {
   Archetype,
   ArtDirectionSpec,
@@ -33,6 +34,8 @@ export interface IPartnerBynix {
   attempts?: number;
   /** Partner confirmed (or the API reported) the account exists. */
   openedAt?: Date | null;
+  /** Whose Bynix link they were sent to ("admin" or a sub-admin id). */
+  linkOwner?: string | null;
   /** Account / client id returned by the Bynix API (future). */
   externalId?: string | null;
   error?: string | null;
@@ -97,6 +100,8 @@ export interface IPartner {
   sectionHistory?: SectionHistoryMap | null;
   lockedSections?: SectionKey[];
   introVideoUrl?: string;
+  /** Images and placement for the image hero layouts (`hero_img*`). Kept when another hero is chosen. */
+  heroMedia?: HeroMedia | null;
   socialLinks?: PartnerSocialLinks;
   contentConfig?: ContentConfig | null;
   themeConfig?: ThemeConfig | null;
@@ -139,6 +144,7 @@ const bynixSchema = new Schema<IPartnerBynix>(
     lastRequestedAt: { type: Date, default: null },
     attempts: { type: Number, default: 0 },
     openedAt: { type: Date, default: null },
+    linkOwner: { type: String, default: null },
     externalId: { type: String, default: null },
     error: { type: String, default: null },
   },
@@ -205,6 +211,7 @@ const partnerSchema = new Schema<IPartner>(
     sectionHistory: { type: Schema.Types.Mixed, default: null },
     lockedSections: { type: [String], default: [] },
     introVideoUrl: { type: String, trim: true },
+    heroMedia: { type: Schema.Types.Mixed, default: null },
     socialLinks: {
       type: {
         youtube: { type: String, trim: true },

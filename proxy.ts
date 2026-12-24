@@ -30,7 +30,7 @@ export async function proxy(request: NextRequest) {
       if (pathname.startsWith("/api/")) {
         return NextResponse.json({ ok: false, error: "forbidden" }, { status: 403 });
       }
-      return NextResponse.redirect(new URL("/admin/partners", request.url));
+      return NextResponse.redirect(new URL("/admin/overview", request.url));
     }
   }
 

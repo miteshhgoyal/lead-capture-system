@@ -1,4 +1,5 @@
 import { dbConnect } from "./db";
+import { descendantsOf, loadTeam } from "./admin-scope";
 import { Partner } from "./models/Partner";
 import { Lead } from "./models/Lead";
 import { AdminUser } from "./models/AdminUser";
@@ -40,6 +41,8 @@ export interface TreeNode {
   role?: string;
   isActive?: boolean;
   phone?: string;
+  /** Sub-admin this one reports to (null = the admin). */
+  parentId?: string | null;
   lastLoginAt?: string | null;
   createdAt?: string | null;
   totals: TreeTotals;
@@ -80,7 +83,7 @@ export async function buildAdminTree(): Promise<AdminTree> {
     const since30 = new Date(Date.now() - 30 * 24 * 3600 * 1000);
     const [partners, admins, leadStats] = await Promise.all([
       Partner.find({}).select("name slug isActive createdAt createdBy createdByAdminId sharePercent").sort({ createdAt: -1 }).lean(),
-      AdminUser.find({}).select("name email role isActive phone lastLoginAt createdAt").sort({ createdAt: 1 }).lean(),
+      AdminUser.find({}).select("name email role isActive phone lastLoginAt createdAt createdById").sort({ createdAt: 1 }).lean(),
       Lead.aggregate<{ _id: string; total: number; last30: number }>([
         { $match: { partnerSlug: { $ne: "direct" } } },
         { $group: { _id: "$partnerSlug", total: { $sum: 1 }, last30: { $sum: { $cond: [{ $gte: ["$createdAt", since30] }, 1, 0] } } } },
@@ -103,6 +106,7 @@ export async function buildAdminTree(): Promise<AdminTree> {
         role: a.role,
         isActive: a.isActive !== false,
         phone: a.phone ?? "",
+        parentId: a.createdById && admins.some((x) => x.role === "subadmin" && String(x._id) === String(a.createdById)) ? String(a.createdById) : null,
         lastLoginAt: a.lastLoginAt ? new Date(a.lastLoginAt).toISOString() : null,
         createdAt: a.createdAt ? new Date(a.createdAt).toISOString() : null,
         totals: emptyTotals(),
@@ -161,9 +165,12 @@ export async function buildAdminTree(): Promise<AdminTree> {
   });
 }
 
-/** One creator's subtree (for a sub-admin viewing their own team). */
+/** A sub-admin's own team: themselves first, then every sub-admin below them. */
 export async function buildAdminSubtree(adminId: string): Promise<AdminTree> {
-  const tree = await buildAdminTree();
-  const node = tree.nodes.find((n) => n.adminId === adminId);
-  return { revenueAvailable: tree.revenueAvailable, totals: node?.totals ?? emptyTotals(), nodes: node ? [node] : [] };
+  const [tree, team] = await Promise.all([buildAdminTree(), loadTeam()]);
+  const ids = descendantsOf(adminId, team);
+  const nodes = tree.nodes.filter((n) => n.adminId && ids.has(n.adminId)).sort((a, b) => Number(b.adminId === adminId) - Number(a.adminId === adminId));
+  const totals = emptyTotals();
+  for (const n of nodes) for (const p of n.partners) add(totals, p);
+  return { revenueAvailable: tree.revenueAvailable, totals, nodes };
 }

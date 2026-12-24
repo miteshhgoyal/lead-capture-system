@@ -32,6 +32,9 @@ export interface ILead {
   utm_content?: string;
   referrer?: string;
   landingUrl?: string;
+  /** Tracking link (/go/<code>) and channel the visitor came through. */
+  trackingLinkId?: Types.ObjectId | null;
+  trackingChannelId?: Types.ObjectId | null;
 
   // Technical metadata
   ip?: string;
@@ -75,6 +78,8 @@ const leadSchema = new Schema<ILead>(
     utm_content: { type: String, trim: true },
     referrer: { type: String, trim: true },
     landingUrl: { type: String, trim: true },
+    trackingLinkId: { type: Schema.Types.ObjectId, ref: "TrackingLink", default: null },
+    trackingChannelId: { type: Schema.Types.ObjectId, ref: "TelegramGroup", default: null },
 
     ip: { type: String, trim: true },
     userAgent: { type: String, trim: true },

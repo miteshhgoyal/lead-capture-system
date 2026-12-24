@@ -45,6 +45,7 @@ import { DEFAULT_LANDING_ACCENT, getReadableTextColor } from "@/lib/theme-utils"
 import { compactINR, formatINR } from "@/lib/format";
 import { PhoneInput, isValidMobile } from "@/components/partner/ContactFields";
 import { SectionControlsPanel } from "@/components/landing/pro/SectionControlsPanel";
+import type { HeroMedia } from "@/lib/page-builder/image-heroes";
 import type {
   ContentConfig,
   LayoutConfig,
@@ -95,6 +96,7 @@ interface PartnerItem {
   lockedSections?: SectionKey[] | null;
   contentConfig?: ContentConfig | null;
   sectionOrder?: SectionKey[] | null;
+  heroMedia?: HeroMedia | null;
   theme: {
     primaryColor: string;
   };
@@ -1426,6 +1428,9 @@ export default function PartnersPage() {
               partnerId={editingPartner._id}
               partnerName={name || editingPartner.name}
               partnerSlug={slug || editingPartner.slug}
+              partnerTagline={tagline}
+              partnerBio={mentorBio}
+              heroMedia={editingPartner.heroMedia}
               primaryColor={primaryColor}
               testimonials={testimonials}
               contentConfig={editingPartner.contentConfig}

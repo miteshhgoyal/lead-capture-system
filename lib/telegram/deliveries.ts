@@ -12,6 +12,7 @@ import { Partner } from "@/lib/models/Partner";
 import { TelegramGroup } from "@/lib/models/TelegramGroup";
 import type { BroadcastScope } from "@/lib/models/Broadcast";
 import { getSettings } from "@/lib/settings";
+import { notePost } from "./events";
 import { DEFAULT_STYLE } from "./styles";
 import { personalize, replaceSenderNames } from "./personalize";
 
@@ -131,10 +132,10 @@ export interface BroadcastOptions {
 /** Channels a new broadcast would reach (active chats of active partners). */
 export async function broadcastTargets(scope: BroadcastScope = "all") {
   await dbConnect();
-  const groups = await TelegramGroup.find({ active: true, ...(scope === "primary" ? { isPrimary: true } : {}) })
+  const groups = await TelegramGroup.find({ active: true, partnerId: { $ne: null }, platformBot: { $ne: false }, ...(scope === "primary" ? { isPrimary: true } : {}) })
     .select("_id partnerId")
     .lean();
-  const partners = await Partner.find({ _id: { $in: groups.map((g) => g.partnerId) }, isActive: true })
+  const partners = await Partner.find({ _id: { $in: groups.map((g) => g.partnerId ?? null) }, isActive: true })
     .select("_id name slug telegramLink style")
     .lean();
   const byId = new Map(partners.map((p) => [String(p._id), p]));
@@ -285,6 +286,7 @@ export async function approveDelivery(
         { _id: group._id },
         { $set: { lastSentAt: sentAt, lastSentText: claimed.preview.slice(0, 500), lastDeliveryId: claimed._id }, $inc: { sentCount: 1 } }
       );
+      await notePost(group._id, sent.message_id, claimed.preview, sentAt).catch(() => undefined);
     }
     return { ok: true, messageId: sent.message_id };
   } catch (e) {

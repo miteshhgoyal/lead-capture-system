@@ -2,15 +2,15 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { KeyRound, Lock, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
-import { Button, Drawer, ErrorState, Field, Input, PageHeader, Skeleton, Switch } from "@/components/admin/AdminPrimitives";
+import { Button, Drawer, ErrorState, Field, Input, NativeSelect, PageHeader, Skeleton, Switch } from "@/components/admin/AdminPrimitives";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { ResetPasswordModal } from "@/components/admin/ResetPasswordModal";
 import { useToast } from "@/components/admin/Toast";
 import { TeamTree, TreeTotalsRow } from "@/components/admin/TeamTree";
 import type { AdminTree, TreeNode } from "@/lib/admin-tree";
 
-type FormState = { id: string | null; name: string; email: string; phone: string; isActive: boolean; password: string };
-const EMPTY: FormState = { id: null, name: "", email: "", phone: "", isActive: true, password: "" };
+type FormState = { id: string | null; name: string; email: string; phone: string; isActive: boolean; password: string; parentId: string };
+const EMPTY: FormState = { id: null, name: "", email: "", phone: "", isActive: true, password: "", parentId: "" };
 
 export function UsersClient() {
   const { showToast } = useToast();
@@ -47,7 +47,7 @@ export function UsersClient() {
     if (!form.id && form.password.length < 8) return showToast("Password must be at least 8 characters.", "error");
     setSaving(true);
     try {
-      const body: Record<string, unknown> = { name: form.name, email: form.email, phone: form.phone };
+      const body: Record<string, unknown> = { name: form.name, email: form.email, phone: form.phone, parentId: form.parentId || null };
       if (form.id) body.isActive = form.isActive;
       if (form.password) body.password = form.password;
       const res = await fetch(form.id ? `/api/admin/users/${form.id}` : "/api/admin/users", {
@@ -92,7 +92,7 @@ export function UsersClient() {
       <>
         <button
           type="button"
-          onClick={() => setForm({ id: n.adminId!, name: n.name, email: n.email ?? "", phone: n.phone ?? "", isActive: n.isActive !== false, password: "" })}
+          onClick={() => setForm({ id: n.adminId!, name: n.name, email: n.email ?? "", phone: n.phone ?? "", isActive: n.isActive !== false, password: "", parentId: n.parentId ?? "" })}
           className="inline-flex size-8 items-center justify-center rounded-full text-warm-gray transition hover:bg-stone-canvas hover:text-ink-black"
           aria-label={`Edit ${n.name}`}
           title="Edit"
@@ -166,7 +166,7 @@ export function UsersClient() {
       <Drawer
         isOpen={form !== null}
         title={form?.id ? "Edit sub-admin" : "Add sub-admin"}
-        description={form?.id ? "Changes apply right away. A deactivated user is signed out within 30 seconds." : "They sign in at /admin/login and only see the partners they create."}
+        description={form?.id ? "Changes apply right away. A deactivated user is signed out within 30 seconds." : "They sign in at /admin/login and only see themselves and the partners and sub-admins below them."}
         onClose={() => setForm(null)}
         footer={
           <div className="flex justify-end gap-2">
@@ -185,6 +185,18 @@ export function UsersClient() {
             </Field>
             <Field label="Phone">
               <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} maxLength={30} />
+            </Field>
+            <Field label="Reports to" hint="They are visible to this sub-admin">
+              <NativeSelect aria-label="Reports to" value={form.parentId} onChange={(e) => setForm({ ...form, parentId: e.target.value })}>
+                <option value="">Admin (top level)</option>
+                {(tree?.nodes ?? [])
+                  .filter((n) => n.kind === "subadmin" && n.adminId && n.adminId !== form.id)
+                  .map((n) => (
+                    <option key={n.adminId} value={n.adminId}>
+                      {n.name}
+                    </option>
+                  ))}
+              </NativeSelect>
             </Field>
             <Field label={form.id ? "New password" : "Password"} required={!form.id} hint={form.id ? "Leave empty to keep the current password" : "At least 8 characters"}>
               <Input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} autoComplete="new-password" />

@@ -7,6 +7,9 @@ import {
   FileText,
   LayoutDashboard,
   Link2,
+  ChartColumn,
+  Landmark,
+  MessagesSquare,
   MessageCircle,
   Send,
   Network,
@@ -16,6 +19,17 @@ import {
 } from "lucide-react";
 import { PortalShell, type PortalNavSection, type PortalNavItem } from "@/components/portal/PortalShell";
 
+/** Limited on the server to what the viewer may see, so both roles share these pages. */
+const HUB_SECTION: PortalNavSection = {
+  title: "Growth",
+  items: [
+    { href: "/admin/overview", label: "Overview", Icon: LayoutDashboard, keywords: "signups clicks traffic calendar" },
+    { href: "/admin/messages", label: "Messages", Icon: MessagesSquare, keywords: "telegram bot channel send schedule" },
+    { href: "/admin/analytics", label: "Analytics", Icon: ChartColumn, keywords: "channels followers views quality" },
+    { href: "/admin/bynix", label: "Bynix links", Icon: Landmark, keywords: "account tracking invite" },
+  ],
+};
+
 const ADMIN_SECTIONS: PortalNavSection[] = [
   {
     title: "Overview",
@@ -23,6 +37,7 @@ const ADMIN_SECTIONS: PortalNavSection[] = [
       { href: "/admin", label: "Dashboard", Icon: LayoutDashboard, keywords: "overview stats kpi" },
     ],
   },
+  HUB_SECTION,
   {
     title: "Operations",
     items: [
@@ -42,7 +57,7 @@ const ADMIN_SECTIONS: PortalNavSection[] = [
     items: [
       { href: "/admin/webhooks", label: "Webhooks", Icon: Link2, keywords: "api integrations endpoints" },
       { href: "/admin/autodm", label: "AutoDM", Icon: MessageCircle, keywords: "instagram facebook meta dm" },
-      { href: "/admin/telegram", label: "Telegram", Icon: Send, keywords: "broadcasts channels" },
+      { href: "/admin/telegram", label: "AI broadcasts", Icon: Send, keywords: "telegram broadcasts channels" },
     ],
   },
 ];
@@ -53,6 +68,7 @@ const ADMIN_FOOTER: PortalNavItem[] = [
 
 /** Sub-admins only manage the partners they created and see their own tree. */
 const SUBADMIN_SECTIONS: PortalNavSection[] = [
+  HUB_SECTION,
   {
     title: "My Area",
     items: [
@@ -88,7 +104,7 @@ export function AdminShell({
   return (
     <PortalShell
       portalLabel="Admin"
-      homeHref={sub ? "/admin/partners" : "/admin"}
+      homeHref={sub ? "/admin/overview" : "/admin"}
       sections={sub ? SUBADMIN_SECTIONS : ADMIN_SECTIONS}
       footerItems={sub ? [] : ADMIN_FOOTER}
       externalLink={{ href: "/", label: "Live Site" }}

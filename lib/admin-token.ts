@@ -36,11 +36,13 @@ export async function readAdminToken(token: string | undefined): Promise<AdminCl
 }
 
 /** Pages and APIs a sub-admin may use. Everything else in the admin console is full-admin only. */
-const SUBADMIN_PAGES = [/^\/admin\/partners$/, /^\/admin\/partners\/[^/]+\/revenue$/, /^\/admin\/team$/, /^\/admin\/login$/];
+const SUBADMIN_PAGES = [/^\/admin\/partners$/, /^\/admin\/partners\/[^/]+\/revenue$/, /^\/admin\/team$/, /^\/admin\/(overview|bynix|messages|analytics)$/, /^\/admin\/login$/];
 const SUBADMIN_APIS = [
   /^\/api\/admin\/partners(\/.*)?$/,
   /^\/api\/admin\/upload$/,
   /^\/api\/admin\/team$/,
+  // Each of these limits its data to the sub-admin's own tree (lib/admin-scope.ts).
+  /^\/api\/admin\/(insights|bynix|messaging|tracking)(\/.*)?$/,
   /^\/api\/admin\/login$/,
   /^\/api\/admin\/logout$/,
   /^\/api\/admin\/change-password$/,

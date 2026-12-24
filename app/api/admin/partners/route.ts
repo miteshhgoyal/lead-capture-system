@@ -5,7 +5,7 @@ import { Partner } from "@/lib/models/Partner";
 import { Lead } from "@/lib/models/Lead";
 import { PartnerSchema, isReservedSlug } from "@/lib/validation/partner";
 import { isSubadmin, requireAdmin } from "@/lib/admin-auth";
-import { creatorAdminId, partnerScope } from "@/lib/admin-scope";
+import { creatorAdminId, getScope, partnerScope } from "@/lib/admin-scope";
 import { invalidateAdminTree } from "@/lib/admin-tree";
 import { AdminUser } from "@/lib/models/AdminUser";
 import { generatePartnerPage } from "@/lib/page-builder/generate";
@@ -21,7 +21,7 @@ export async function GET() {
     await dbConnect();
 
     const [partners, admins] = await Promise.all([
-      Partner.find(partnerScope(admin)).sort({ createdAt: -1 }).lean(),
+      partnerScope(admin).then((f) => Partner.find(f).sort({ createdAt: -1 }).lean()),
       AdminUser.find({}).select("name email role").lean(),
     ]);
     const adminNames = new Map(admins.map((a) => [String(a._id), { name: a.name || a.email, role: a.role }]));
@@ -111,9 +111,8 @@ export async function GET() {
       revenueReason: revenue.reason ?? null,
       proEnabled: isProLibraryEnabled(),
       viewer: { role: admin.role, name: admin.name ?? admin.email },
-      creators: admins
-        .filter((a) => a.role === "subadmin")
-        .map((a) => ({ id: String(a._id), name: a.name || a.email, role: a.role })),
+      // Only the sub-admins this viewer may see.
+      creators: (await getScope(admin)).team.map((m) => ({ id: m.id, name: m.name, role: "subadmin" })),
     });
   } catch (error: any) {
     if (error?.status === 401) {

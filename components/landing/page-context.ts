@@ -2,6 +2,7 @@ import type { SiteSettingsData } from "@/lib/defaults";
 import { getArchetypeWidgetBundle } from "@/lib/page-builder/archetype-data";
 import { fillString, resolveSectionContent, type PlaceholderVars } from "@/lib/page-builder/resolve";
 import { buildThemeVars } from "@/lib/page-builder/theme";
+import { EMPTY_HERO_MEDIA, findImageHero, type HeroMedia } from "@/lib/page-builder/image-heroes";
 import type {
   Archetype,
   ArtDirectionSpec,
@@ -29,6 +30,7 @@ export interface PartnerView {
   theme?: { primaryColor?: string };
   testimonials?: PartnerTestimonial[];
   introVideoUrl?: string;
+  heroMedia?: HeroMedia | null;
   socialLinks?: PartnerSocialLinks;
 }
 
@@ -178,6 +180,15 @@ export function resolvePage({
     invertedSections,
     disableCtaMarquee: heroHasMarquee,
     disableFooterMarquee: heroHasMarquee || ctaHasMarquee,
+    ...(findImageHero(plan.layoutConfig.hero)
+      ? {
+          imageHero: {
+            variantId: plan.layoutConfig.hero,
+            media: partner?.heroMedia ?? EMPTY_HERO_MEDIA,
+            stats: (content.stats ?? resolveSectionContent("stats", plan.contentConfig.stats, vars)).items.slice(0, 3),
+          },
+        }
+      : {}),
     ...(plan.themeConfig.styleId ? { styleId: plan.themeConfig.styleId } : {}),
     ...(plan.themeConfig.headlineTreatment ? { headlineTreatment: plan.themeConfig.headlineTreatment } : {}),
     ...(isCustomPartner && partner?.introVideoUrl ? { introVideoUrl: partner.introVideoUrl } : {}),

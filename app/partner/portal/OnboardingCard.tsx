@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -307,9 +308,9 @@ function TelegramStep({ t }: { t: OnboardingData["telegram"] }) {
             {t.expectedUsername ? `@${t.expectedUsername}` : t.landingLink}
           </a>
         ) : (
-          <a href="/partner/portal/my-page" className="font-medium text-blue-edge underline underline-offset-2">
+          <Link href="/partner/portal/my-page" className="font-medium text-blue-edge underline underline-offset-2">
             add your channel link on My Page
-          </a>
+          </Link>
         )}
         . That&apos;s all. Nothing to post, nothing to manage.
       </p>

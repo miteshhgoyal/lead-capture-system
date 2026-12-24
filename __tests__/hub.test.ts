@@ -35,6 +35,7 @@ import { ConnectToken } from "@/lib/models/ConnectToken";
 import { migrateChannelBots, processManagedUpdate } from "@/lib/telegram/bots";
 import { checkTeamChannel } from "@/lib/telegram/detect";
 import { approveDelivery, createBroadcast, generateBroadcast } from "@/lib/telegram/deliveries";
+import { deletePosts } from "@/lib/telegram/delete-posts";
 import { checkMedia, serveMedia } from "@/lib/telegram/broadcast-media";
 import { Broadcast } from "@/lib/models/Broadcast";
 import { Delivery } from "@/lib/models/Delivery";
@@ -466,7 +467,7 @@ dbTest("the company bot is shared fairly: a big message does not hold up a small
 });
 
 test("a trader only reaches the AI broadcasts", () => {
-  for (const p of ["/admin/telegram", "/admin/login", "/api/admin/telegram/broadcasts", "/api/admin/telegram/broadcasts/x/retry", "/api/admin/telegram/deliveries", "/api/admin/telegram/channels", "/api/admin/messaging/media", "/api/admin/messaging/media/x", "/api/admin/logout"]) assert.ok(traderMayAccess(p), p);
+  for (const p of ["/admin/telegram", "/admin/login", "/api/admin/telegram/broadcasts", "/api/admin/telegram/broadcasts/x/retry", "/api/admin/telegram/deliveries", "/api/admin/telegram/deliveries/delete", "/api/admin/telegram/channels", "/api/admin/messaging/media", "/api/admin/messaging/media/x", "/api/admin/logout"]) assert.ok(traderMayAccess(p), p);
   for (const p of ["/admin", "/admin/partners", "/admin/users", "/admin/settings", "/admin/messages", "/admin/overview", "/api/admin/partners", "/api/admin/users", "/api/admin/leads", "/api/admin/payments", "/api/admin/settings", "/api/admin/messaging/messages", "/api/admin/messaging/bots", "/api/admin/insights/overview", "/api/admin/telegram/channels/x/disconnect", "/api/admin/change-password"]) assert.ok(!traderMayAccess(p), p);
   assert.ok(!subadminMayAccess("/admin/telegram") && !subadminMayAccess("/api/admin/telegram/broadcasts"));
   assert.equal(homeFor("trader"), "/admin/telegram");
@@ -504,6 +505,7 @@ dbTest("AI broadcast with photos and videos: own files only, sent as they are, o
   assert.equal(groups.length, 2);
   assert.ok((groups[0].body as FormData).get("file0"), "uploaded for the first channel");
   assert.ok(!(groups[1].body as FormData).get("file0") && String((groups[1].body as FormData).get("media")).includes("big"), "reused for the second");
+  assert.deepEqual(rows[0].telegramMessageIds, [7, 8]);
   assert.equal((await approveDelivery(String(rows[0]._id), rows[0].partnerId, rows[0].version) as { alreadySent?: boolean }).alreadySent, true);
   assert.equal(calls.length, 2);
 
@@ -531,4 +533,37 @@ dbTest("AI broadcast with photos and videos: own files only, sent as they are, o
   assert.deepEqual((await Delivery.find({ broadcastId: again.id }).lean()).map((d) => d.error), ["media_expired", "media_expired"]);
   assert.equal(calls.length, 0);
   await TelegramGroup.deleteMany({ chatId: { $in: ["-9501", "-9502"] } });
+});
+
+dbTest("deleting from channels: albums whole, unsent ones stopped, refusals reported, traders only their own", async () => {
+  const g = { _id: id(), chatId: "-9601", title: "g", chatType: "channel", active: true, partnerId: w.pAdmin, platformBot: true, connectedAt: new Date() };
+  await TelegramGroup.collection.insertOne(g as never);
+  const post = async (createdBy: string, more: object, media = 0) => {
+    const b = await Broadcast.create({ text: "x", createdBy, media: Array.from({ length: media }, () => ({ fileId: "f", kind: "photo" })) });
+    const d = await Delivery.create({ broadcastId: b._id, groupId: g._id, partnerId: w.pAdmin, style: "s", status: "sent", telegramMessageId: 10, ...more });
+    return String(d._id);
+  };
+  const st = async (i: string) => (await Delivery.findById(i).lean())!.status;
+  const album = await post("t@x", { telegramMessageIds: [10, 11] }, 2);
+  const waiting = await post("t@x", { status: "pending_approval", telegramMessageId: null });
+  const gone = await post("t@x", { telegramMessageId: 20 });
+  const old = await post("t@x", { telegramMessageId: 30 });
+  const oldAlbum = await post("t@x", { telegramMessageId: 40 }, 2);
+  const foreign = await post("boss@x", { telegramMessageId: 50 });
+  answer = (c) => {
+    const m = (c.body as { message_id?: number }).message_id;
+    if (m === 20) return [400, { ok: false, error_code: 400, description: "Bad Request: message to delete not found" }];
+    if (m === 30) return [400, { ok: false, error_code: 400, description: "Bad Request: message can't be deleted" }];
+    return null;
+  };
+  const r = await deletePosts({ ids: [album, waiting, gone, old, oldAlbum, foreign] }, "t@x", "t@x");
+  assert.deepEqual([r.deleted, r.stopped, r.skipped, r.failed.map((f) => f.id).sort()], [2, 1, 0, [old, oldAlbum, foreign].sort()]);
+  assert.deepEqual(calls.map((c) => (c.body as { message_id: number }).message_id).sort(), [10, 11, 20, 30]);
+  assert.ok(calls.every((c) => c.method === "deleteMessage" && c.chat === "-9601"));
+  assert.deepEqual(await Promise.all([album, waiting, gone, old, oldAlbum, foreign].map(st)), ["deleted", "deleted", "deleted", "sent", "sent", "sent"]);
+  // The admin may delete anyone's; a second try finds nothing left to do.
+  calls = [];
+  assert.equal((await deletePosts({ ids: [foreign, album] }, "root", null)).deleted, 1);
+  assert.equal(calls.length, 1);
+  await TelegramGroup.deleteOne({ _id: g._id });
 });

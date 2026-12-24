@@ -25,14 +25,14 @@ const METHOD = { photo: "sendPhoto", video: "sendVideo", animation: "sendAnimati
 type Sent = TgMessage & { photo?: { file_id: string }[]; video?: { file_id: string }; animation?: { file_id: string }; document?: { file_id: string } };
 const idIn = (m: Sent) => m.photo?.at(-1)?.file_id ?? m.video?.file_id ?? m.animation?.file_id ?? m.document?.file_id;
 
-/** Sends the files of one message. The first recipient of each bot uploads them; the rest reuse Telegram's ids. */
+/** Sends the files of one message and returns the id of each post (an album is one post per file). The first recipient of each bot uploads them; the rest reuse Telegram's ids. */
 export function mediaSender(files: IMediaFile[]) {
   const ids = new Map<string, string[]>();
   const first = new Map<string, Promise<unknown>>();
   for (const f of files) for (const [bot, id] of Object.entries(f.fileIds ?? {})) ids.set(bot, [...(ids.get(bot) ?? []), id]);
   const known = (bot: string) => (ids.get(bot)?.length === files.length ? ids.get(bot)! : null);
 
-  const post = async (botKey: string, chatId: string, caption: string, have: string[] | null): Promise<number> => {
+  const post = async (botKey: string, chatId: string, caption: string, have: string[] | null): Promise<number[]> => {
     const form = new FormData();
     form.set("chat_id", chatId);
     const refs = await Promise.all(files.map(async (f, i) => {
@@ -54,10 +54,10 @@ export function mediaSender(files: IMediaFile[]) {
       ids.set(botKey, got as string[]);
       await Promise.all(files.map((f, i) => MediaFile.updateOne({ _id: f._id }, { $set: { [`fileIds.${botKey}`]: got[i] } }))).catch(() => undefined);
     }
-    return sent[0].message_id;
+    return sent.map((m) => m.message_id);
   };
 
-  return async (botKey: string, chatId: string, caption: string): Promise<number> => {
+  return async (botKey: string, chatId: string, caption: string): Promise<number[]> => {
     for (;;) {
       const have = known(botKey);
       if (have) return post(botKey, chatId, caption, have);

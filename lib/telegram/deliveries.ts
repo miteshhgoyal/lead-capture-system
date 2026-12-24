@@ -306,12 +306,13 @@ export async function approveDelivery(
 
   try {
     const post = files.length ? mediaSender(files) : null;
-    const sent = await sendToChat(group.chatId, claimed.preview, String(claimed._id), post ? async (chat, text) => ({ message_id: await post(PLATFORM, chat, text) }) : undefined);
+    let album: number[] = [];
+    const sent = await sendToChat(group.chatId, claimed.preview, String(claimed._id), post ? async (chat, text) => ({ message_id: (album = await post(PLATFORM, chat, text))[0] }) : undefined);
     const shown = claimed.preview || "(photo or video)";
     const sentAt = new Date();
     const marked = await Delivery.updateOne(
       { _id: id, status: "sending" },
-      { $set: { status: "sent", sentAt, telegramMessageId: sent.message_id, error: null } }
+      { $set: { status: "sent", sentAt, telegramMessageId: sent.message_id, ...(album.length > 1 ? { telegramMessageIds: album } : {}), error: null } }
     );
     if (marked.modifiedCount) {
       await TelegramGroup.updateOne(

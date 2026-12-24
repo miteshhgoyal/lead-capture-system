@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, RefreshCw, Send, Unlink } from "lucide-react";
+import { AlertTriangle, RefreshCw, Send, Trash2, Unlink } from "lucide-react";
 import {
   Badge,
   Button,
@@ -30,7 +30,7 @@ import { AttachmentPicker, MediaStrip, useAttachments } from "@/components/hub/a
 import { MAX_CAPTION } from "@/lib/telegram/media-rules";
 import { BotPanel } from "@/bot/ui/BotPanel";
 
-type Status = "generating" | "pending_approval" | "sending" | "sent" | "rejected" | "failed" | "expired";
+type Status = "generating" | "pending_approval" | "sending" | "sent" | "rejected" | "failed" | "expired" | "deleted";
 type Tab = "broadcasts" | "channels" | "log" | "bot";
 
 interface BroadcastRow {
@@ -110,8 +110,9 @@ const STATUS: Record<Status, { label: string; variant: BadgeVariant }> = {
   rejected: { label: "Rejected", variant: "mute" },
   failed: { label: "Failed", variant: "down" },
   expired: { label: "Expired", variant: "mute" },
+  deleted: { label: "Deleted", variant: "mute" },
 };
-const ORDER: Status[] = ["generating", "pending_approval", "sending", "sent", "rejected", "failed", "expired"];
+const ORDER: Status[] = ["generating", "pending_approval", "sending", "sent", "rejected", "failed", "expired", "deleted"];
 const MAX = 4000;
 const mediaUrl = (broadcastId: string) => `/api/admin/telegram/broadcasts/${broadcastId}/media`;
 const filesLabel = (media: string[]) => {
@@ -128,6 +129,21 @@ const ago = (iso: string | null) => {
   const h = Math.round(m / 60);
   return h < 48 ? `${h}h ago` : `${Math.round(h / 24)}d ago`;
 };
+
+/** Deletes messages from the channels and says what happened. */
+async function deleteFromChannels(body: { ids: string[] } | { broadcastId: string }): Promise<{ text: string; tone: "success" | "error" | "info" }> {
+  const res = await fetch("/api/admin/telegram/deliveries/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+  const data = (await res?.json().catch(() => null)) as { ok?: boolean; error?: string; deleted: number; stopped: number; skipped: number; failed: { error: string }[] } | null;
+  if (!res?.ok || !data?.ok) return { text: data?.error || "Could not delete. Please try again.", tone: "error" };
+  const reasons = [...new Set(data.failed.map((f) => f.error))];
+  const parts = [
+    data.deleted && `${data.deleted} deleted from Telegram.`,
+    data.stopped && `${data.stopped} stopped before posting.`,
+    data.skipped && `${data.skipped} had nothing to delete.`,
+    data.failed.length && `${data.failed.length} not deleted: ${reasons.slice(0, 2).join(" ")}`,
+  ].filter(Boolean);
+  return { text: parts.join(" ") || "Nothing to delete.", tone: data.failed.length ? "error" : data.deleted || data.stopped ? "success" : "info" };
+}
 
 export function BroadcastsClient({ trader }: { trader: boolean }) {
   const [tab, setTab] = useState<Tab>("broadcasts");
@@ -411,6 +427,8 @@ function BroadcastDrawer({ id, onClose, onChanged }: { id: string; onClose: () =
   const { showToast } = useToast();
   const [data, setData] = useState<{ broadcast: { text: string; media: string[]; createdAt: string; autoSend: boolean }; deliveries: DeliveryRow[] } | null>(null);
   const [retrying, setRetrying] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/admin/telegram/broadcasts/${id}`, { cache: "no-store" });
@@ -430,6 +448,16 @@ function BroadcastDrawer({ id, onClose, onChanged }: { id: string; onClose: () =
   }, [active, load]);
 
   const failedRewrites = data?.deliveries.filter((d) => d.status === "failed" && d.failedStage === "generate").length ?? 0;
+
+  const removable = data?.deliveries.filter((d) => ["sent", "generating", "pending_approval"].includes(d.status)).length ?? 0;
+  const removeAll = async () => {
+    setDeleting(true);
+    const r = await deleteFromChannels({ broadcastId: id });
+    showToast(r.text, r.tone);
+    setDeleting(false);
+    setAsking(false);
+    await Promise.all([load(), onChanged()]);
+  };
 
   const retry = async () => {
     setRetrying(true);
@@ -456,6 +484,21 @@ function BroadcastDrawer({ id, onClose, onChanged }: { id: string; onClose: () =
           {data.broadcast.text && (
             <div className="whitespace-pre-wrap break-words rounded-xl border border-hairline bg-bg p-4 text-sm text-ink">{data.broadcast.text}</div>
           )}
+          {removable > 0 && (
+            <Button variant="secondary" size="sm" className="text-down" onClick={() => setAsking(true)} icon={<Trash2 className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}>
+              Delete from all channels
+            </Button>
+          )}
+          <ConfirmDialog
+            isOpen={asking}
+            title="Delete this message from all channels?"
+            message={`It is removed from ${removable} ${removable === 1 ? "channel" : "channels"} for everyone, and not posted where it is still waiting. This cannot be undone.`}
+            confirmLabel="Delete everywhere"
+            variant="danger"
+            loading={deleting}
+            onConfirm={() => void removeAll()}
+            onCancel={() => setAsking(false)}
+          />
           {failedRewrites > 0 && (
             <Button
               variant="secondary"
@@ -502,7 +545,7 @@ function DeliveryCard({ d }: { d: DeliveryRow & { createdAt?: string; original?:
           <p className="mt-1 whitespace-pre-wrap break-words">{d.sourceText}</p>
         </details>
       )}
-      {d.error && <p className="text-xs font-medium text-down">{d.failedStage === "send" ? "Send" : "Rewrite"} error: {d.error}</p>}
+      {d.error && <p className="text-xs font-medium text-down">{d.status === "failed" ? `${d.failedStage === "send" ? "Send" : "Rewrite"} error: ` : ""}{d.error}</p>}
       <p className="text-xs text-mute">{d.sentAt ? `Sent ${fmt(d.sentAt)}` : d.createdAt ? `Created ${fmt(d.createdAt)}` : ""}</p>
     </div>
   );
@@ -783,6 +826,15 @@ function LogTab({ initial }: { initial: { groupId?: string; partnerId?: string; 
   const [scope, setScope] = useState(initial);
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState<LogRow | null>(null);
+  const { showToast } = useToast();
+  const [selected, setSelected] = useState<string[]>([]);
+  const [asking, setAsking] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  // A new search or filter starts a new selection, so nothing out of sight gets deleted. Changing pages keeps it.
+  useEffect(() => {
+    setSelected([]);
+  }, [status, query, from, to, scope]);
 
   useEffect(() => {
     setScope(initial);
@@ -814,6 +866,16 @@ function LogTab({ initial }: { initial: { groupId?: string; partnerId?: string; 
   useEffect(() => {
     void load();
   }, [load]);
+
+  const removeSelected = async () => {
+    setDeleting(true);
+    const r = await deleteFromChannels({ ids: selected });
+    showToast(r.text, r.tone);
+    setDeleting(false);
+    setAsking(false);
+    setSelected([]);
+    await load();
+  };
 
   const busy = rows.some((r) => r.status === "generating" || r.status === "sending");
   useEffect(() => {
@@ -902,6 +964,15 @@ function LogTab({ initial }: { initial: { groupId?: string; partnerId?: string; 
         onRetry={() => void load()}
         getRowId={(d) => d._id}
         onRowClick={(d) => setOpen(d)}
+        selectedIds={selected}
+        onSelectionChange={(ids) => setSelected(ids.slice(0, 500))}
+        toolbarExtra={
+          selected.length > 0 && (
+            <Button size="sm" variant="secondary" className="text-down" onClick={() => setAsking(true)} icon={<Trash2 className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}>
+              Delete from channels
+            </Button>
+          )
+        }
         onPageChange={setPage}
         search={q}
         onSearchChange={(val) => {
@@ -948,6 +1019,17 @@ function LogTab({ initial }: { initial: { groupId?: string; partnerId?: string; 
           />
         }
         emptyMessage="Messages posted (or attempted) in partners' channels show up here."
+      />
+
+      <ConfirmDialog
+        isOpen={asking}
+        title={`Delete ${selected.length} ${selected.length === 1 ? "message" : "messages"} from Telegram?`}
+        message="They are removed from the channels for everyone. Messages still waiting are not posted. Telegram may refuse messages older than 48 hours. This cannot be undone."
+        confirmLabel="Delete from channels"
+        variant="danger"
+        loading={deleting}
+        onConfirm={() => void removeSelected()}
+        onCancel={() => setAsking(false)}
       />
 
       {open && (

@@ -157,7 +157,7 @@ async function sendOne(m: ITelegramMessage, r: IMessageRecipient, cache: Map<str
     return;
   }
   try {
-    const sent = sendMedia ? { message_id: await sendMedia(r.botKey, r.chatId, text) } : await callBot<TgMessage>(r.botKey, "sendMessage", { chat_id: r.chatId, text });
+    const sent = sendMedia ? { message_id: (await sendMedia(r.botKey, r.chatId, text))[0] } : await callBot<TgMessage>(r.botKey, "sendMessage", { chat_id: r.chatId, text });
     await set("sent", { sentAt: new Date(), telegramMessageId: sent.message_id });
     if (r.kind === "channel" && r.channelId) {
       await notePost(r.channelId, sent.message_id, text || "(media)", new Date()).catch(() => undefined);

@@ -1,7 +1,7 @@
 import { Schema, type Model, type Types } from "mongoose";
 import { defineModel } from "./define";
 
-export const DELIVERY_STATUSES = ["generating", "pending_approval", "sending", "sent", "rejected", "failed", "expired"] as const;
+export const DELIVERY_STATUSES = ["generating", "pending_approval", "sending", "sent", "rejected", "failed", "expired", "deleted"] as const;
 export type DeliveryStatus = (typeof DELIVERY_STATUSES)[number];
 
 /**
@@ -11,6 +11,7 @@ export type DeliveryStatus = (typeof DELIVERY_STATUSES)[number];
  *                                     ├→ rejected   (partner said no)
  *                                     └→ expired    (not approved within 24h)
  *            generating / sending → failed           (rewrite or send failed for good)
+ * sent (or not posted yet) → deleted    (taken back from the message log)
  * Regenerate moves pending_approval → generating → pending_approval and bumps `version`.
  */
 export interface IDelivery {
@@ -41,6 +42,10 @@ export interface IDelivery {
   sendAttemptAt?: Date | null;
   sentAt?: Date | null;
   telegramMessageId?: number | null;
+  /** Every post of an album; the first one is telegramMessageId. */
+  telegramMessageIds?: number[];
+  deletedAt?: Date | null;
+  deletedBy?: string | null;
   failedStage?: "generate" | "send" | null;
   error?: string | null;
   createdAt: Date;
@@ -66,6 +71,9 @@ const deliverySchema = new Schema<IDelivery>(
     sendAttemptAt: { type: Date, default: null },
     sentAt: { type: Date, default: null },
     telegramMessageId: { type: Number, default: null },
+    telegramMessageIds: { type: [Number], default: undefined },
+    deletedAt: { type: Date, default: null },
+    deletedBy: { type: String, default: null },
     failedStage: { type: String, enum: ["generate", "send", null], default: null },
     error: { type: String, default: null },
   },

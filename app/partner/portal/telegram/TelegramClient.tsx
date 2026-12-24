@@ -49,7 +49,7 @@ export interface DeliveryView {
   unchanged: boolean;
   autoApproved: boolean;
   version: number;
-  status: "generating" | "pending_approval" | "sending" | "sent" | "rejected" | "failed" | "expired";
+  status: "generating" | "pending_approval" | "sending" | "sent" | "rejected" | "failed" | "expired" | "deleted";
   style: string;
   error: string | null;
   createdAt: string;
@@ -65,6 +65,7 @@ const STATUS: Record<DeliveryView["status"], { label: string; variant: BadgeVari
   rejected: { label: "Rejected", variant: "mute" },
   failed: { label: "Failed", variant: "down" },
   expired: { label: "Expired", variant: "mute" },
+  deleted: { label: "Deleted", variant: "mute" },
 };
 
 const REASONS: Record<string, string> = {

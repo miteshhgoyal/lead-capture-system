@@ -54,6 +54,7 @@ const TRADER_PAGES = [/^\/admin\/telegram$/, /^\/admin\/login$/];
 const TRADER_APIS = [
   /^\/api\/admin\/telegram\/(broadcasts|deliveries|channels)$/,
   /^\/api\/admin\/telegram\/broadcasts\/.+$/,
+  /^\/api\/admin\/telegram\/deliveries\/delete$/,
   /^\/api\/admin\/messaging\/media(\/[^/]+)?$/,
   /^\/api\/admin\/(login|logout)$/,
 ];

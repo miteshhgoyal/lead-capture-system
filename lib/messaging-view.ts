@@ -20,3 +20,6 @@ export const MessageBody = z.object({
 })
   .refine((m) => m.text || m.media.length, "Write a message or attach a file")
   .refine((m) => !m.media.length || m.text.length <= MAX_CAPTION, `With files attached, the text can be up to ${MAX_CAPTION} characters`);
+
+/** In production a request helps with everything due, so senders take turns. A dev server only sends the message it was asked to. */
+export const onlyInDev = (id: string): { onlyId?: string } => (process.env.NODE_ENV === "production" ? {} : { onlyId: id });

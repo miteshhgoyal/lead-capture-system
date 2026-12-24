@@ -18,6 +18,8 @@ export {
   BotError,
   botUsername,
   channelAddLink,
+  connectLink,
+  isChatAdmin,
   groupAddLink,
   inspectChat,
   leaveChat,

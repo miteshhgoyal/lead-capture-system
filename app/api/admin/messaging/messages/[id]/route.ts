@@ -6,6 +6,7 @@ import { MediaFile } from "@/lib/models/MediaFile";
 import { MessageRecipient, RECIPIENT_STATUSES, TelegramMessage } from "@/lib/models/Messaging";
 import { csvResponse, pageParams } from "@/lib/tables";
 import { cancelMessage, retryFailed, runDueMessages } from "@/lib/telegram/messages";
+import { onlyInDev } from "@/lib/messaging-view";
 
 export const maxDuration = 300;
 type Ctx = ScopedCtx<{ id: string }>;
@@ -34,7 +35,7 @@ export const POST = scoped<{ id: string }>(async (c) => {
   if (action === "retry") {
     const n = await retryFailed(c.params.id);
     if (!n) return fail(409, "There is nothing to try again.");
-    after(() => runDueMessages({ budgetMs: 280_000, onlyId: c.params.id }).catch(() => undefined));
+    after(() => runDueMessages({ budgetMs: 280_000, ...onlyInDev(c.params.id) }).catch(() => undefined));
     return json({ ok: true, retried: n });
   }
   return fail(400, "Unknown action");

@@ -16,7 +16,7 @@ import { TelegramGroup } from "@/lib/models/TelegramGroup";
 import { ManagedBot, MessageRecipient, TelegramMessage, TelegramSubscriber } from "@/lib/models/Messaging";
 import { ChannelDay, ChannelMember, ChannelPost, TelegramSession } from "@/lib/models/ChannelStats";
 import { MediaFile, MediaPart } from "@/lib/models/MediaFile";
-import { LinkClick } from "@/lib/models/Tracking";
+import { LinkClick, TrackingLink as TrackingLinkModel } from "@/lib/models/Tracking";
 import { seal } from "@/lib/secret-box";
 import * as M from "@/lib/telegram/messages";
 import * as I from "@/lib/insights";
@@ -30,6 +30,11 @@ import { csvCell } from "@/lib/tables";
 import { mediaProblem } from "@/lib/telegram/media-rules";
 import { matchesType } from "@/lib/telegram/media";
 import { MIN_PARTS, qualityScore } from "@/lib/quality";
+import { processUpdate } from "@/bot/dispatch";
+import { ConnectToken } from "@/lib/models/ConnectToken";
+import { migrateChannelBots, processManagedUpdate } from "@/lib/telegram/bots";
+import { checkTeamChannel } from "@/lib/telegram/detect";
+import { disconnectTelegramGroup } from "@/lib/telegram/disconnect";
 
 const id = () => new Types.ObjectId();
 const none = { subadmin: "", partner: "", channel: "", source: "" };
@@ -101,9 +106,13 @@ dbTest("nobody can message outside their scope", async () => {
   await assert.rejects(M.resolveAudience(a, aud([w.A], { partnerIds: [String(w.pB)] })), M.AudienceError);
   const list = await M.resolveAudience(a, aud([w.A, w.A1]));
   assert.deepEqual(list.map((r) => r.chatId).sort(), ["-100chA", "1", "2", "6"]);
-  assert.ok(list.every((r) => r.botKey === String(w.botA)), "only their own bot");
-  // A1 has no bot of their own and may not use the parent's.
+  assert.ok(list.every((r) => r.botKey === String(w.botA) || (r.botKey === "platform" && r.chatId === "1")), "the company bot or their own");
+  // The parent's own bot stays the parent's; people of the company bot are reached by whoever they belong to.
   assert.deepEqual(await M.resolveAudience(a1, aud([w.A1])), []);
+  await TelegramSubscriber.create({ telegramUserId: "8", botKey: "platform", partnerId: w.pA1, status: "active" });
+  assert.deepEqual((await M.resolveAudience(a1, aud([w.A1]))).map((r) => [r.chatId, r.botKey]), [["8", "platform"]]);
+  assert.ok(!(await M.resolveAudience(await as("B"), aud([w.B]))).some((r) => r.chatId === "8"));
+  await TelegramSubscriber.deleteOne({ telegramUserId: "8" });
 });
 
 dbTest("admin audience: per group, one message per person, blocked people left out", async () => {
@@ -136,7 +145,7 @@ dbTest("sending: confirmed number, blocked user, rate limit, lost answer, no dou
   assert.deepEqual(await statuses(r.id), { "1": "sent", "2": "blocked", "6": "sent", "-100chA": "unconfirmed" });
   assert.equal(calls.filter((c) => c.chat === "1").length, 1);
   assert.equal(calls.filter((c) => c.chat === "-100chA").length, 1, "an unconfirmed message is not sent twice");
-  assert.ok(calls.every((c) => c.token.endsWith("token-A")));
+  assert.ok(calls.every((c) => c.token.endsWith("token-A") || c.chat === "1"));
   assert.equal((await TelegramMessage.findById(r.id).lean())?.status, "partial");
   assert.equal((await TelegramSubscriber.findOne({ telegramUserId: "2" }).lean())?.status, "blocked");
   await TelegramSubscriber.updateOne({ telegramUserId: "2" }, { $set: { status: "active" } });
@@ -177,8 +186,9 @@ dbTest("photos and videos: uploaded once, reused for everyone, only the owner's 
   assert.equal(calls.length, 3);
   assert.ok(calls.every((c) => c.method === "sendPhoto"));
   const photos = calls.map((c) => (c.body as FormData).get("photo"));
-  assert.equal(photos.filter((p) => p === "attach://file0").length, 1);
-  assert.equal(photos.filter((p) => p === "big").length, 2);
+  // Uploaded once per bot (own bot and company bot), then reused.
+  assert.equal(photos.filter((p) => p === "attach://file0").length, 2);
+  assert.equal(photos.filter((p) => p === "big").length, 1);
   assert.ok((calls.find((c) => c.chat === "1")!.body as FormData).get("caption") === "Hi U1");
   assert.ok((await MediaFile.findById(photo).lean())!.expiresAt.getTime() > Date.now() + 50 * 86_400_000);
 
@@ -300,4 +310,151 @@ test("CSV cells can't run formulas; the score needs enough data", () => {
   const q = qualityScore({ ...nul, retention7: 50, viewRate: 50, reactionRate: 5 });
   assert.equal(q.used, MIN_PARTS);
   assert.equal(q.score, Math.round(((15 + 25 + 15) / 70) * 100));
+});
+
+// ---------------------------------------------------------------- one bot per channel
+let upd = 5000;
+const COMPANY = "platform-token-for-tests-aaaaaaaaaaaa";
+const request = async (owner: Types.ObjectId | null, more = {}) => ConnectToken.create({ token: String(id()), kind: "team", ownerAdminId: owner, expiresAt: new Date(Date.now() + 60_000), ...more });
+const press = (token: string, user: number) => processUpdate({ update_id: upd++, message: { message_id: 1, date: 1, chat: { id: user, type: "private" }, from: { id: user, first_name: "P" }, text: `/start connect_${token}`, entities: [{ type: "bot_command", offset: 0, length: 6 }] } } as never);
+const added = (chat: number, by: number, status = "administrator") => ({ update_id: upd++, my_chat_member: { chat: { id: chat, type: "channel", title: `C${chat}` }, from: { id: by }, date: 1, new_chat_member: { status, can_post_messages: true } } }) as never;
+const channel = (chat: number) => TelegramGroup.findOne({ chatId: String(chat) }).lean();
+const me = (c: Call): [number, object] | null => (c.method === "getMe" ? [200, { ok: true, result: { id: 42, username: "CompanyBot" } }] : null);
+const join = (chat: number, user: number, more = {}) => ({ update_id: upd++, chat_member: { chat: { id: chat, type: "channel" }, from: { id: user }, date: 1_790_000_000, old_chat_member: { status: "left", user: { id: user } }, new_chat_member: { status: "member", user: { id: user } }, ...more } }) as never;
+
+dbTest("connecting: Start proves the owner, one owner per channel, a stranger is never matched", async () => {
+  answer = me;
+  const a = await request(w.A);
+  const b = await request(w.B);
+  await processUpdate(added(-501, 9999));
+  assert.equal(await channel(-501), null, "nobody pressed Start: open requests are not guessed");
+
+  await press(a.token, 901);
+  assert.ok(calls.some((c) => c.method === "sendMessage" && JSON.stringify(c.body).includes("startchannel")));
+  await press(a.token, 902);
+  assert.equal((await ConnectToken.findById(a._id).lean())?.telegramUserId, "901", "the link can't be taken over");
+  assert.equal(await TelegramSubscriber.countDocuments({ telegramUserId: "901" }), 0, "connecting is not subscribing");
+  await press(b.token, 903);
+  await processUpdate(added(-501, 901));
+  const g = await channel(-501);
+  assert.deepEqual([String(g?.ownerAdminId), g?.partnerId, g?.platformBot, g?.managedBotId, g?.active], [String(w.A), null, true, null, true]);
+
+  await processUpdate(added(-501, 903));
+  assert.equal(String((await channel(-501))?.ownerAdminId), String(w.A), "B can't claim it");
+  assert.equal((await ConnectToken.findById(b._id).lean())?.error, "taken");
+  assert.deepEqual((await I.selectScope(await as("B"), none)).channels.map((c) => c.chatId), ["-100chB"]);
+  assert.ok((await I.selectScope(await as("A"), none)).channels.some((c) => c.chatId === "-501"));
+  assert.ok((await M.resolveAudience(await as("A"), aud([w.A]))).some((r) => r.chatId === "-501" && r.botKey === "platform"));
+  assert.ok(!(await M.resolveAudience(await as("B"), aud([w.B]))).some((r) => r.chatId === "-501"));
+
+  // A partner whose page links to the channel does not own it.
+  await Partner.updateOne({ _id: w.pB }, { $set: { telegramLink: "https://t.me/somechannel" } });
+  const other = added(-502, 9998) as { my_chat_member: { chat: { username?: string } } };
+  other.my_chat_member.chat.username = "somechannel";
+  await processUpdate(other as never);
+  assert.equal(await channel(-502), null);
+});
+
+dbTest("two people claiming one channel at once: one wins", async () => {
+  answer = me;
+  const [a, b] = [await request(w.A, { telegramUserId: "911", boundAt: new Date() }), await request(w.B, { telegramUserId: "912", boundAt: new Date() })];
+  await Promise.all([processUpdate(added(-510, 911)), processUpdate(added(-510, 912))]);
+  assert.equal(await TelegramGroup.countDocuments({ chatId: "-510" }), 1);
+  assert.equal(await ConnectToken.countDocuments({ _id: { $in: [a._id, b._id] }, groupId: { $ne: null } }), 1);
+});
+
+dbTest("checking by @username needs a Telegram account that is an admin there", async () => {
+  let status = "member";
+  answer = (c) => me(c) ?? (c.method === "getChat" ? [200, { ok: true, result: { id: -520, type: "channel", title: "Pub", username: "pubchan" } }] : c.method === "getChatMember" ? [200, { ok: true, result: (c.body as { user_id: number }).user_id === 42 ? { status: "administrator", can_post_messages: true } : { status } }] : null);
+  assert.equal((await checkTeamChannel(await request(w.A), "@pubchan")).ok, false, "not started");
+  const s = await request(w.A, { telegramUserId: "921", boundAt: new Date() });
+  assert.equal((await checkTeamChannel(s, "@pubchan")).ok, false, "not an admin");
+  assert.equal(await channel(-520), null);
+  status = "creator";
+  assert.equal((await checkTeamChannel(s, "pubchan")).ok, true);
+  assert.equal(String((await channel(-520))?.ownerAdminId), String(w.A));
+});
+
+dbTest("a channel never has two bots", async () => {
+  answer = me;
+  // Own bot into a company-bot channel: it leaves again.
+  const bot = await ManagedBot.findById(w.botA).lean();
+  await processManagedUpdate(bot as never, added(-501, 901));
+  assert.deepEqual([(await channel(-501))?.platformBot, (await channel(-501))?.managedBotId], [true, null]);
+  assert.ok(calls.some((c) => c.method === "leaveChat" && c.chat === "-501" && c.token.endsWith("token-A")));
+  assert.ok((await ManagedBot.findById(w.botA).lean())?.lastError);
+  // Company bot into an own-bot channel: it leaves, the connected bot stays.
+  await processManagedUpdate(bot as never, added(-530, 901));
+  assert.deepEqual([(await channel(-530))?.platformBot, String((await channel(-530))?.managedBotId)], [false, String(w.botA)]);
+  await request(w.A, { telegramUserId: "901", boundAt: new Date() });
+  await processUpdate(added(-530, 901));
+  assert.ok(calls.some((c) => c.method === "leaveChat" && c.chat === "-530" && c.token.endsWith(COMPANY)));
+  await processUpdate(added(-530, 901, "left"));
+  assert.deepEqual([(await channel(-530))?.active, (await channel(-530))?.platformBot], [true, false]);
+});
+
+dbTest("joins, posts and reactions count once, from the channel's bot only", async () => {
+  const g = (await channel(-501))!;
+  const link = await ensureLink({ kind: "invite", partnerId: w.pA, channelId: g._id });
+  await TrackingLinkModel.updateOne({ _id: link._id }, { $set: { inviteUrl: "https://t.me/+abc" } });
+  const j = join(-501, 71, { invite_link: { invite_link: "https://t.me/+abc" } });
+  await recordUpdate(String(w.botA), w.A, j);
+  assert.equal(await ChannelMember.countDocuments({ channelId: g._id }), 0, "another bot is not listened to");
+  await recordUpdate("platform", null, j);
+  await recordUpdate("platform", null, j);
+  const rows = await ChannelMember.find({ channelId: g._id }).lean();
+  assert.deepEqual(rows.map((r) => String(r.linkId)), [String(link._id)]);
+  const post = { update_id: upd++, channel_post: { message_id: 5, date: 1_790_000_000, chat: { id: -501, type: "channel" }, text: "hello" } } as never;
+  await recordUpdate("platform", null, post);
+  await recordUpdate("platform", null, post);
+  const react = (n: number) => ({ update_id: upd++, message_reaction_count: { chat: { id: -501, type: "channel" }, message_id: 5, date: 1, reactions: [{ type: { type: "emoji", emoji: "🔥" }, total_count: n }] } }) as never;
+  await recordUpdate(String(w.botA), w.A, react(99));
+  await recordUpdate("platform", null, react(3));
+  assert.deepEqual((await ChannelPost.find({ channelId: g._id }).lean()).map((p) => p.reactions), [3]);
+  const start = await ensureLink({ kind: "bot", partnerId: w.pA1, botKey: "platform" });
+  await recordUpdate("platform", null, { update_id: upd++, message: { chat: { id: 78, type: "private" }, from: { id: 78, first_name: "S" }, date: 1, message_id: 1, text: `/start ${start.code}` } } as never);
+  assert.ok((await M.resolveAudience(await as("A1"), aud([w.A1]))).some((r) => r.chatId === "78"), "a bot-start link brings the person to their sub-admin");
+  await TelegramSubscriber.deleteOne({ telegramUserId: "78" });
+});
+
+dbTest("a released channel starts fresh for its new owner; the old numbers stay with the old one", async () => {
+  answer = me;
+  const old = (await channel(-501))!;
+  const s = await request(w.B, { telegramUserId: "903", boundAt: new Date() });
+  assert.equal((await disconnectTelegramGroup(String(old._id), "disconnected_by_admin")).ok, true);
+  await processUpdate(added(-501, 903));
+  const now = (await channel(-501))!;
+  assert.equal(String(now.ownerAdminId), String(w.B));
+  assert.notEqual(String(now._id), String(old._id));
+  assert.equal(await ChannelMember.countDocuments({ channelId: now._id }), 0);
+  assert.equal(await ChannelMember.countDocuments({ channelId: old._id }), 1);
+  assert.equal(String((await ConnectToken.findById(s._id).lean())?.groupId), String(now._id));
+});
+
+dbTest("migration: the company bot stays, nothing else changes, safe to repeat", async () => {
+  const both = { _id: id(), chatId: "-540", title: "Both", chatType: "channel", active: true, partnerId: w.pA, platformBot: true, managedBotId: w.botA, connectedAt: new Date(1000), sentCount: 9 };
+  await TelegramGroup.collection.insertOne(both as never);
+  const before = await TelegramGroup.find({ chatId: { $ne: "-540" } }).lean();
+  assert.equal(await migrateChannelBots(), 1);
+  assert.equal(await migrateChannelBots(), 0);
+  assert.deepEqual(await TelegramGroup.collection.findOne({ _id: both._id }), { ...both, managedBotId: null });
+  assert.deepEqual(await TelegramGroup.find({ chatId: { $ne: "-540" } }).lean(), before);
+  await TelegramGroup.deleteOne({ _id: both._id });
+});
+
+dbTest("the company bot is shared fairly: a big message does not hold up a small one", async () => {
+  await TelegramSubscriber.insertMany(Array.from({ length: 160 }, (_, i) => ({ telegramUserId: `7${1000 + i}`, botKey: "platform", partnerId: w.pB, status: "active" })));
+  await TelegramSubscriber.create({ telegramUserId: "79", botKey: "platform", partnerId: w.pA1, status: "active" });
+  const big = await send(await as("B"), w.B, aud([w.B], { channels: false }));
+  // The small one is written while the big one is already going out.
+  const run = M.runDueMessages({ budgetMs: 20_000 });
+  await new Promise((r) => setTimeout(r, 500));
+  const small = await send(await as("A1"), w.A1, aud([w.A1]));
+  assert.ok(big.ok && small.ok);
+  await run;
+  const order = calls.filter((c) => c.method === "sendMessage").map((c) => c.chat);
+  assert.ok(order.indexOf("79") > 0 && order.indexOf("79") < order.length - 20, `small one went out at ${order.indexOf("79")} of ${order.length}`);
+  assert.equal(new Set(order).size, order.length, "nobody got it twice");
+  assert.deepEqual([...new Set(Object.values(await statuses(big.id)))], ["sent"]);
+  assert.deepEqual(await statuses(small.id), { "79": "sent" });
 });

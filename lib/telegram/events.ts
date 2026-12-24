@@ -1,7 +1,7 @@
 /**
  * What the bots see and we keep: people starting or blocking a bot, joins and leaves, channel posts and
  * reaction counts. Shared by the company bot and by sub-admins' own bots. Every write is idempotent,
- * because Telegram repeats updates and two bots can sit in the same channel.
+ * because Telegram repeats updates. Only the channel's one connected bot is listened to, so nothing counts twice.
  */
 import type { Types } from "mongoose";
 import type { TgChatMember, TgChatMemberUpdated, TgMessage, TgReactionCount, TgUpdate } from "@/bot/telegram";
@@ -21,13 +21,17 @@ export async function notePost(channelId: Types.ObjectId, messageId: number, tex
   await ChannelPost.updateOne({ channelId, messageId }, { $setOnInsert: { postedAt, text: text.slice(0, 300) } }, { upsert: true });
 }
 
-async function onMember(ev: TgChatMemberUpdated): Promise<void> {
+/** The active channel, if this bot is the one connected to it. */
+const channelOf = (botKey: string, chatId: number) =>
+  TelegramGroup.findOne({ chatId: String(chatId), active: true, ...(botKey === "platform" ? { platformBot: { $ne: false } } : { platformBot: false, managedBotId: botKey }) }).select("_id joinsTrackedSince").lean();
+
+async function onMember(botKey: string, ev: TgChatMemberUpdated): Promise<void> {
   if (ev.chat.type !== "channel") return;
   const was = inside(ev.old_chat_member);
   const is = inside(ev.new_chat_member);
   const userId = ev.new_chat_member.user?.id;
   if (was === is || !userId || ev.new_chat_member.user?.is_bot) return;
-  const ch = await TelegramGroup.findOne({ chatId: String(ev.chat.id), active: true }).select("_id joinsTrackedSince").lean();
+  const ch = await channelOf(botKey, ev.chat.id);
   if (!ch) return;
   const when = at(ev.date);
   const who = { channelId: ch._id, telegramUserId: String(userId) };
@@ -45,8 +49,8 @@ async function onMember(ev: TgChatMemberUpdated): Promise<void> {
   if (!open) await ChannelMember.updateOne({ ...who, joinedAt: null }, { $set: { leftAt: when } }, { upsert: true });
 }
 
-async function onReactions(r: TgReactionCount): Promise<void> {
-  const ch = await TelegramGroup.findOne({ chatId: String(r.chat.id), active: true }).select("_id").lean();
+async function onReactions(botKey: string, r: TgReactionCount): Promise<void> {
+  const ch = await channelOf(botKey, r.chat.id);
   if (!ch) return;
   const list = r.reactions.map((x) => ({ emoji: x.type.emoji ?? (x.type.type === "paid" ? "⭐" : "custom"), count: x.total_count }));
   // Unknown posts are skipped: we would not know when they were posted.
@@ -63,6 +67,8 @@ async function onPrivate(botKey: string, owner: Types.ObjectId | null, msg: TgMe
     await TelegramSubscriber.updateOne(key, { $set: { status: "blocked", blockedAt: new Date() } });
     return false;
   }
+  // Connecting a channel is not signing up for messages.
+  if (m[2]?.startsWith("connect_")) return false;
   const code = m[2]?.toLowerCase();
   const link = code && /^[a-z0-9]{8,16}$/.test(code) ? await TrackingLink.findOne({ code, kind: "bot", botKey }).select("_id partnerId").lean() : null;
   const partnerId = link?.partnerId && (await partnerBelongsTo(link.partnerId, owner)) ? link.partnerId : null;
@@ -93,11 +99,11 @@ export async function recordUpdate(botKey: string, owner: Types.ObjectId | null,
     if (!inside(statusChange.new_chat_member)) {
       await TelegramSubscriber.updateOne({ botKey, telegramUserId: String(statusChange.chat.id) }, { $set: { status: "blocked", blockedAt: at(statusChange.date) } });
     }
-  } else if (u.chat_member) await onMember(u.chat_member);
-  else if (u.message_reaction_count) await onReactions(u.message_reaction_count);
+  } else if (u.chat_member) await onMember(botKey, u.chat_member);
+  else if (u.message_reaction_count) await onReactions(botKey, u.message_reaction_count);
   else if (u.channel_post) {
     const p = u.channel_post;
-    const ch = await TelegramGroup.findOne({ chatId: String(p.chat.id), active: true }).select("_id").lean();
+    const ch = await channelOf(botKey, p.chat.id);
     if (ch) await notePost(ch._id, p.message_id, p.text ?? p.caption ?? "(media)", at(p.date));
   }
   return false;

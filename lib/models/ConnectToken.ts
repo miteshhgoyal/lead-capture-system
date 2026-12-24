@@ -1,7 +1,7 @@
 import { Schema, type Model, type Types } from "mongoose";
 import { defineModel } from "./define";
 
-export const CONNECT_KINDS = ["primary", "extra"] as const;
+export const CONNECT_KINDS = ["primary", "extra", "team"] as const;
 export type ConnectKind = (typeof CONNECT_KINDS)[number];
 
 /**
@@ -12,8 +12,14 @@ export type ConnectKind = (typeof CONNECT_KINDS)[number];
 export interface IConnectToken {
   _id: Types.ObjectId;
   token: string;
-  partnerId: Types.ObjectId;
-  /** primary = the landing-page channel (must match the partner's Telegram link) · extra = any other channel. */
+  /** null for kind "team". */
+  partnerId?: Types.ObjectId | null;
+  /** kind team: the sub-admin who connects (null = the admin). */
+  ownerAdminId?: Types.ObjectId | null;
+  /** Telegram account that opened the bot with this token. Only channels this account adds the bot to are matched. */
+  telegramUserId?: string | null;
+  boundAt?: Date | null;
+  /** primary = the landing-page channel (must match the partner's Telegram link) · extra = any other channel · team = a sub-admin's or the admin's own channel. */
   kind: ConnectKind;
   expiresAt: Date;
   usedAt?: Date | null;
@@ -36,7 +42,10 @@ export interface IConnectToken {
 const connectTokenSchema = new Schema<IConnectToken>(
   {
     token: { type: String, required: true },
-    partnerId: { type: Schema.Types.ObjectId, ref: "Partner", required: true, index: true },
+    partnerId: { type: Schema.Types.ObjectId, ref: "Partner", default: null, index: true },
+    ownerAdminId: { type: Schema.Types.ObjectId, ref: "AdminUser", default: null },
+    telegramUserId: { type: String, default: null },
+    boundAt: { type: Date, default: null },
     kind: { type: String, enum: CONNECT_KINDS, default: "primary" },
     expiresAt: { type: Date, required: true },
     usedAt: { type: Date, default: null },

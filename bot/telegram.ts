@@ -150,7 +150,9 @@ export interface TgUpdate {
 }
 export interface Button {
   text: string;
-  callback_data: string;
+  callback_data?: string;
+  /** Opens a link instead of calling back. */
+  url?: string;
 }
 export type Keyboard = { inline_keyboard: Button[][] };
 export interface WebhookInfo {

@@ -34,6 +34,9 @@ export async function trackChat(ev: TgChatMemberUpdated): Promise<void> {
         addedByName: ev.from?.username ?? null,
       });
       if (r.ok) await crm().updated(cid, { title, username: chat.username ?? null });
+      // One bot per channel: the connected one stays, this one goes.
+      if (!r.ok && r.error === "other_bot") await tg.leaveChat(cid).catch(() => undefined);
+      if (r.tell && ev.from) await tg.sendMessage(ev.from.id, r.message).catch(() => undefined);
       console.info(`[bot] channel ${title}: ${r.ok ? `connected to ${r.partnerName}` : r.error}`);
     } else {
       // left, kicked, or still admin but without "Post messages"

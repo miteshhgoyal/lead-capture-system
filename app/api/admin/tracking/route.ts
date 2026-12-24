@@ -64,18 +64,20 @@ export const POST = scoped(async ({ req, admin, scope }) => {
   for (const channelId of [null, ...sel.channels.map((c) => c._id)]) for (const kind of ["page", "bynix"] as const) await ensureLink({ ...base, kind, channelId });
 
   const bots = await ManagedBot.find({ ...ownerFilter(scope), active: true }).select("_id").lean();
-  for (const botKey of [...(scope.all && botToken() ? [PLATFORM] : []), ...bots.map((b) => String(b._id))]) await ensureLink({ ...base, kind: "bot", botKey });
+  for (const botKey of [...(botToken() ? [PLATFORM] : []), ...bots.map((b) => String(b._id))]) await ensureLink({ ...base, kind: "bot", botKey });
 
   const problems: string[] = [];
   const groups = await TelegramGroup.find({ _id: { $in: sel.channels.map((c) => c._id) } }).lean();
   for (const g of groups) {
-    if (await TrackingLink.exists({ partnerId: partner._id, channelId: g._id, kind: "invite", inviteUrl: { $ne: null } })) continue;
+    const old = await TrackingLink.findOne({ partnerId: partner._id, channelId: g._id, kind: "invite", inviteUrl: { $ne: null } }).lean();
+    // Made before the channel was last connected: the bot that made it may have left since.
+    if (old && (old.inviteAt ?? old.createdAt) >= g.connectedAt) continue;
     const botKey = botKeyOf(g);
     try {
       if (!botKey) throw new Error("no bot");
       const invite = await callBot<{ invite_link: string }>(botKey, "createChatInviteLink", { chat_id: g.chatId, name: partner.slug.slice(0, 32) });
       const link = await ensureLink({ ...base, kind: "invite", channelId: g._id });
-      await TrackingLink.updateOne({ _id: link._id }, { $set: { inviteUrl: invite.invite_link } });
+      await TrackingLink.updateOne({ _id: link._id }, { $set: { inviteUrl: invite.invite_link, inviteAt: new Date() } });
     } catch {
       problems.push(`${g.title || g.chatId}: no invite link. Give the bot the "Invite users" right in the channel and try again.`);
     }

@@ -13,7 +13,8 @@ import { dbConnect } from "@/lib/db";
 import { ConnectToken } from "@/lib/models/ConnectToken";
 import { Partner } from "@/lib/models/Partner";
 import { TelegramGroup, type TelegramChatType } from "@/lib/models/TelegramGroup";
-import { attachChannel } from "@/lib/telegram/attach";
+import { AdminUser } from "@/lib/models/AdminUser";
+import { attachChannel, attachTeamChannel, OTHER_BOT } from "@/lib/telegram/attach";
 import { recordUpdate } from "@/lib/telegram/events";
 import type { TgUpdate } from "./telegram";
 import { channelUsername, normUsername } from "@/lib/telegram/links";
@@ -28,11 +29,14 @@ export interface ConnectInput {
   /** one-time token from a t.me/BOT?startgroup=TOKEN link */
   token?: string | null;
 }
-export type ConnectResult = { ok: true; partnerName: string; message: string } | { ok: false; error: string; message: string };
+/** `tell`: the person pressed Start in the bot before, so the result can be sent to them. */
+export type ConnectResult = ({ ok: true; partnerName: string; message: string } | { ok: false; error: string; message: string }) & { tell?: boolean };
 
 export interface Crm {
   isLinked(chatId: string): Promise<boolean>;
   connect(input: ConnectInput): Promise<ConnectResult>;
+  /** "/start connect_TOKEN" in a private chat: ties a Connect request to this Telegram account. */
+  bind?(token: string, user: { id: number }): Promise<{ ok: true; name: string } | { ok: false }>;
   removed(chatId: string, reason: string): Promise<void>;
   migrated(oldId: string, newId: string): Promise<void>;
   updated(chatId: string, info: { title?: string; username?: string | null }): Promise<void>;
@@ -45,13 +49,14 @@ type PartnerLite = { _id: Types.ObjectId; name: string; isActive: boolean; teleg
 const PARTNER_FIELDS = "name isActive telegramLink telegramUserId";
 
 /**
- * Matches a chat to a partner who has an open "Connect" session (started in the portal), in this order:
+ * Matches a chat to its owner, in this order:
  *   1. the one-time token (group links)
- *   2. the channel @username equals a partner's landing-page Telegram link
- *   3. the Telegram user who added the bot connected that partner's channel before
- *   4. there is exactly one open session (private invite-link channels cannot be matched otherwise)
- *   5. no session, but exactly one partner's landing page links to this @username
- * attachChannel() then applies the CRM rules (channels only; landing-page channel must match the landing link).
+ *   2. the Telegram account that added the bot pressed Start with a Connect link before: that request
+ *      (a partner's, or a sub-admin's own channel). Telegram tells us who added the bot, so this proves ownership.
+ *   3. the Telegram user connected that partner's channel before
+ *   4. the partner this channel was connected to before
+ * A landing page that merely links to the channel proves nothing, so it is not enough.
+ * attachChannel() / attachTeamChannel() then apply the rules (channels only, one owner, one bot).
  */
 async function connect(input: ConnectInput): Promise<ConnectResult> {
   await dbConnect();
@@ -59,11 +64,27 @@ async function connect(input: ConnectInput): Promise<ConnectResult> {
   const username = normUsername(input.username);
   const addedBy = input.addedBy ? String(input.addedBy) : "";
   const token = input.token ?? "";
+  const chat = { chatId: input.chatId, chatType: input.chatType, title: input.title, username: username || null, addedBy: addedBy || undefined, addedByName: input.addedByName || undefined, via: "bot" as const, verified: true };
 
-  const existing = await TelegramGroup.findOne({ chatId: input.chatId, active: true, partnerId: { $ne: null }, platformBot: { $ne: false } }).select("partnerId").lean();
+  if (!token && addedBy) {
+    const s = await ConnectToken.findOne({ telegramUserId: addedBy, usedAt: null, expiresAt: { $gt: now } }).sort({ boundAt: -1 }).lean();
+    if (s?.kind === "team") {
+      const r = await attachTeamChannel(s, chat);
+      return r.ok ? { ok: true, partnerName: "their own account", message: r.message, tell: true } : { ok: false, error: r.error, message: r.message, tell: true };
+    }
+    const p = s?.partnerId ? ((await Partner.findOne({ _id: s.partnerId, isActive: true }).select(PARTNER_FIELDS).lean()) as PartnerLite | null) : null;
+    if (s && p) {
+      const r = await attachChannel(p, s as Session, chat);
+      return r.ok ? { ok: true, partnerName: p.name, message: r.message, tell: true } : { ok: false, error: r.error, message: r.message, tell: true };
+    }
+  }
+
+  const existing = await TelegramGroup.findOne({ chatId: input.chatId, active: true }).select("partnerId platformBot").lean();
   if (existing && !token) {
-    const owner = await Partner.findById(existing.partnerId).select("name isActive").lean();
-    if (owner?.isActive) return { ok: true, partnerName: owner.name, message: `Already connected to ${owner.name}.` };
+    if (existing.platformBot === false) return { ok: false, error: "other_bot", message: OTHER_BOT };
+    if (!existing.partnerId) return { ok: true, partnerName: "their own account", message: "Already connected." };
+    const owner = await Partner.findById(existing.partnerId).select("name").lean();
+    if (owner) return { ok: true, partnerName: owner.name, message: `Already connected to ${owner.name}.` };
   }
 
   let session: Session | null = null;
@@ -84,39 +105,24 @@ async function connect(input: ConnectInput): Promise<ConnectResult> {
     const open = sessions.filter((s) => byId.has(String(s.partnerId)));
     const of = (s: Session) => byId.get(String(s.partnerId))!;
 
-    let pick: Session | undefined;
-    if (username) {
-      const same = open.filter((s) => channelUsername(of(s).telegramLink) === username);
-      pick = same.find((s) => (s.kind ?? "primary") === "primary") ?? same[0];
-    }
-    if (!pick && addedBy) pick = open.find((s) => of(s).telegramUserId === addedBy);
-    if (!pick && new Set(open.map((s) => String(s.partnerId))).size === 1) pick = open[0];
+    // Never guessed from "only one request is open": that could hand a channel to a stranger.
+    const pick = addedBy ? open.find((s) => of(s).telegramUserId === addedBy) : undefined;
     if (pick) {
       session = pick;
       partner = of(pick);
     }
   }
 
-  if (!partner && username) {
-    const owners = (await Partner.find({ isActive: true, telegramLink: { $regex: `(^@|/)${username}(/|\\?|#|$)`, $options: "i" } })
-      .select(PARTNER_FIELDS)
-      .lean()) as PartnerLite[];
-    const exact = owners.filter((p) => channelUsername(p.telegramLink) === username);
-    if (exact.length === 1) partner = exact[0];
+  // The bot is back in a channel this partner had connected before.
+  if (!partner) {
+    const before = await TelegramGroup.findOne({ chatId: input.chatId, partnerId: { $ne: null }, active: false }).select("partnerId").lean();
+    if (before) partner = (await Partner.findOne({ _id: before.partnerId, isActive: true }).select(PARTNER_FIELDS).lean()) as PartnerLite | null;
   }
 
   if (!partner) {
-    return { ok: false, error: "no_session", message: "Open the partner portal and press Connect first, then add the bot again." };
+    return { ok: false, error: "no_session", message: "Press Connect in your dashboard first, tap Start in this chat, then add the bot again." };
   }
-  const r = await attachChannel(partner, session, {
-    chatId: input.chatId,
-    chatType: input.chatType,
-    title: input.title,
-    username: username || null,
-    addedBy: addedBy || undefined,
-    addedByName: input.addedByName || undefined,
-    via: "bot",
-  });
+  const r = await attachChannel(partner, session, chat);
   return r.ok ? { ok: true, partnerName: partner.name, message: r.message } : { ok: false, error: r.error, message: r.message };
 }
 
@@ -126,13 +132,25 @@ export const mongoCrm: Crm = {
     return !!(await TelegramGroup.exists({ chatId, active: true, platformBot: { $ne: false } }));
   },
   connect,
+  async bind(token, user) {
+    await dbConnect();
+    const now = new Date();
+    // The first account that opens the link keeps it.
+    const s = await ConnectToken.findOneAndUpdate(
+      { token, usedAt: null, expiresAt: { $gt: now }, telegramUserId: { $in: [null, String(user.id)] } },
+      { $set: { telegramUserId: String(user.id), boundAt: now } },
+      { returnDocument: "after" }
+    ).lean();
+    if (!s) return { ok: false };
+    if (s.kind !== "team") return { ok: true, name: (await Partner.findById(s.partnerId).select("name").lean())?.name ?? "your" };
+    const a = s.ownerAdminId ? await AdminUser.findById(s.ownerAdminId).select("name email").lean() : null;
+    return { ok: true, name: a ? a.name || a.email : "the admin" };
+  },
   record: (update) => recordUpdate("platform", null, update),
   async removed(chatId, reason) {
     await dbConnect();
-    // A sub-admin's own bot may still be in the channel: then only the company bot is gone.
-    const kept = await TelegramGroup.updateOne({ chatId, active: true, managedBotId: { $ne: null } }, { $set: { platformBot: false } });
-    if (kept.matchedCount) return;
-    await TelegramGroup.updateOne({ chatId, active: true }, { $set: { active: false, disconnectedAt: new Date(), disconnectReason: reason, joinsTrackedSince: null } });
+    // Only the channel's own bot can disconnect it: a sub-admin's bot may be the connected one.
+    await TelegramGroup.updateOne({ chatId, active: true, platformBot: { $ne: false } }, { $set: { active: false, disconnectedAt: new Date(), disconnectReason: reason, joinsTrackedSince: null } });
   },
   async migrated(oldId, newId) {
     if (!oldId || !newId || oldId === newId) return;

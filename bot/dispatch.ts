@@ -4,6 +4,7 @@ import { isOwner, ownerCallback, ownerCommands, ownerHelp, ownerMessage } from "
 import { ownerId } from "./config";
 import { crm } from "./crm";
 import { repo } from "./repo";
+import { channelAddLink } from "./service";
 import * as tg from "./telegram";
 import type { TgMessage, TgUpdate } from "./telegram";
 
@@ -32,6 +33,15 @@ async function onMessage(msg: TgMessage, subscribed: boolean): Promise<void> {
   if (!isPrivate) return;
   if (cmd.cmd === "stop") {
     await tg.sendMessage(msg.chat.id, "You won't get any more messages from this bot. Send /start to turn them on again.");
+    return;
+  }
+  const connect = cmd.cmd === "start" ? /^connect_([A-Za-z0-9_-]{16,64})$/.exec(cmd.args[0] ?? "") : null;
+  if (connect && msg.from) {
+    const r = await crm().bind?.(connect[1], msg.from);
+    if (!r?.ok) return void (await tg.sendMessage(msg.chat.id, "This connect link has expired or belongs to someone else. Press Connect in your dashboard again."));
+    await tg.sendMessage(msg.chat.id, `The next channel you add me to will be connected to ${r.name}'s account. If you did not ask for this, do not continue.\n\nTap the button, choose your channel and keep the rights as they are.`, {
+      inline_keyboard: [[{ text: "Add to my channel", url: await channelAddLink() }]],
+    });
     return;
   }
   if (cmd.cmd === "start" || cmd.cmd === "help") {

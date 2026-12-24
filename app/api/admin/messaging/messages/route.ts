@@ -4,7 +4,7 @@ import { ownerFilter, ownerIdFor } from "@/lib/admin-scope";
 import { parseRange } from "@/lib/app-time";
 import { fail, json, readJson } from "@/lib/http";
 import { groupName, readFilters, selectScope } from "@/lib/insights";
-import { MessageBody } from "@/lib/messaging-view";
+import { MessageBody, onlyInDev } from "@/lib/messaging-view";
 import { MESSAGE_STATUSES, MessageRecipient, TelegramMessage } from "@/lib/models/Messaging";
 import { hit } from "@/lib/rate-limit";
 import { tableResponse } from "@/lib/tables";
@@ -50,6 +50,6 @@ export const POST = scoped(async ({ req, admin, scope }) => {
   if (when.getTime() > Date.now() + 366 * 86_400_000) return fail(400, "Schedule within the next year");
   const r = await createMessage(scope, { ownerAdminId: ownerIdFor(admin), email: admin.email }, { text: b.data.text, media: b.data.media, audience: b.data.audience, scheduledAt: when, requestId: b.data.requestId, expected: b.data.expected });
   if (!r.ok) return fail(r.status, r.error, { count: r.count });
-  if (!b.data.scheduledAt) after(() => runDueMessages({ budgetMs: 280_000, onlyId: r.id }).catch((e) => console.error("[messages]", e instanceof Error ? e.message : e)));
+  if (!b.data.scheduledAt) after(() => runDueMessages({ budgetMs: 280_000, ...onlyInDev(r.id) }).catch((e) => console.error("[messages]", e instanceof Error ? e.message : e)));
   return json({ ok: true, id: r.id, total: r.total });
 });

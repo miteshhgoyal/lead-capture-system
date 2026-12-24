@@ -142,5 +142,17 @@ export async function resolveBotUsername(): Promise<string> {
 
 /** Opens Telegram's "add bot as channel admin" screen with posting rights. */
 export const channelAddLink = async () => `https://t.me/${await resolveBotUsername()}?startchannel&admin=post_messages+edit_messages+delete_messages+invite_users`;
+/** Opens the bot with a connect request. Pressing Start proves which Telegram account is connecting. */
+export const connectLink = async (token: string) => `https://t.me/${await resolveBotUsername()}?start=connect_${token}`;
+/** Is this Telegram user an admin of the chat? */
+export async function isChatAdmin(chatId: string, userId: string): Promise<boolean> {
+  ensureConfigured();
+  try {
+    return ["creator", "administrator"].includes((await tg.getChatMember(chatId, Number(userId))).status);
+  } catch (e) {
+    if (e instanceof BadRequest || e instanceof Forbidden) return false;
+    throw new BotError(0, "telegram_unreachable");
+  }
+}
 /** Group link: Telegram sends "/start TOKEN" in the picked group. */
 export const groupAddLink = async (token: string) => `https://t.me/${await resolveBotUsername()}?startgroup=${token}&admin=post_messages`;

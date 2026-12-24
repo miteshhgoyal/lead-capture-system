@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { Badge, Button, Card, CardHeader, EmptyState, ErrorState, Field, Input, NativeSelect, Skeleton } from "@/components/admin/AdminPrimitives";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { useToast } from "@/components/admin/Toast";
@@ -9,15 +9,93 @@ import { fmtDateTime } from "@/lib/app-time";
 import { useFetch } from "@/lib/use-async";
 
 interface Bot { id: string; username: string; name: string; owner: string; ok: boolean; error: string | null; subscribers: number }
-interface Channel { id: string; title: string; username: string | null; partnerId: string; partner: string; owner: string; ownBot: boolean; companyBot: boolean }
+interface Channel { id: string; title: string; username: string | null; partnerId: string; partner: string; owner: string; ownBot: boolean; managed: boolean }
 interface Session { id: string; name: string; phoneHint: string; owner: string; status: string; lastSyncAt: string | null; error: string | null }
 const M = "/api/admin/messaging";
+
+type Step = { status: "pending" | "started" | "connected" | "error" | "expired"; message?: string };
+/** Adds the company bot to a channel: open the bot, tap Start, pick the channel. This page notices by itself. */
+function TeamConnect({ onConnected }: { onConnected: () => void }) {
+  const { showToast } = useToast();
+  const url = `${M}/channels/connect`;
+  const [s, setS] = useState<{ session: string; url: string } | null>(null);
+  const [step, setStep] = useState<Step>({ status: "pending" });
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState("");
+  const connected = useEffectEvent(() => { setS(null); setName(""); onConnected(); });
+
+  useEffect(() => {
+    if (!s) return;
+    let stop = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = async () => {
+      const r = await api<Step>(`${url}?session=${s.session}`).catch(() => null);
+      if (stop) return;
+      if (r?.status === "connected") return connected();
+      if (r) setStep(r);
+      if (r?.status !== "expired") timer = setTimeout(tick, 3000);
+    };
+    timer = setTimeout(tick, 2000);
+    return () => { stop = true; clearTimeout(timer); };
+  }, [s, url]);
+
+  const start = async () => {
+    setBusy("start");
+    // Opened inside the click, so pop-up blockers allow it.
+    const tab = window.open("", "_blank");
+    try {
+      const r = await api<{ session: string; url: string }>(url, { body: {} });
+      setStep({ status: "pending" });
+      setS(r);
+      if (tab) { tab.opener = null; tab.location.href = r.url; }
+    } catch (e) {
+      tab?.close();
+      showToast((e as Error).message, "error");
+    } finally {
+      setBusy("");
+    }
+  };
+  const check = async () => {
+    setBusy("check");
+    try {
+      await api(url, { method: "PUT", body: { session: s!.session, username: name } });
+      setS(null);
+      setName("");
+      onConnected();
+    } catch (e) {
+      showToast((e as Error).message, "error");
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const open = s && step.status !== "expired";
+  return (
+    <div className="mb-3 mt-3 space-y-3">
+      <Button size="sm" loading={busy === "start"} onClick={start}>Connect a channel</Button>
+      {step.status === "expired" && s && <p className="text-sm text-warm-gray">The request has expired. Press Connect a channel again.</p>}
+      {open && (
+        <div className="space-y-3 rounded-lg border border-stone-border p-3 text-sm">
+          <p role="status" className={step.status === "error" ? "text-down" : ""}>
+            {step.status === "error" ? step.message : step.status === "started" ? "Now tap Add to my channel in Telegram, choose your channel and confirm." : "In Telegram, tap Start in the company bot."}{" "}
+            <a className="text-blue-signal hover:underline" href={s.url} target="_blank" rel="noreferrer">Open Telegram again</a>
+          </p>
+          <form className="flex flex-col gap-2 sm:flex-row sm:items-end" onSubmit={(e) => { e.preventDefault(); void check(); }}>
+            <div className="sm:w-72"><Field label="Is the bot in your public channel already?"><Input placeholder="@yourchannel" value={name} onChange={(e) => setName(e.target.value)} /></Field></div>
+            <Button type="submit" variant="secondary" loading={busy === "check"} disabled={name.trim().length < 3}>Check</Button>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function Connections({ options }: { options: Options }) {
   const { showToast } = useToast();
   const bots = useFetch(() => api<{ bots: Bot[]; encryptionReady: boolean }>(`${M}/bots`), []);
   const channels = useFetch(() => api<{ channels: Channel[] }>(`${M}/channels`), []);
   const sessions = useFetch(() => api<{ ready: boolean; sessions: Session[] }>(`${M}/sessions`), []);
+  const [ownBot, setOwnBot] = useState(false);
   const [token, setToken] = useState("");
   const [sign, setSign] = useState<{ step: "phone" | "code" | "password"; id: string; value: string }>({ step: "phone", id: "", value: "" });
   const [busy, setBusy] = useState("");
@@ -55,7 +133,7 @@ export function Connections({ options }: { options: Options }) {
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2">
       <Card>
-        <CardHeader title="Bots" description="Create a bot with @BotFather in Telegram, then paste its token here. The token is stored encrypted and never shown again." />
+        <CardHeader title="Bots" description="Everyone uses the company bot. You do not need a bot of your own." />
         {state(bots) ?? (
           <div className="space-y-3">
             {bots.data!.bots.map((b) => (
@@ -64,9 +142,10 @@ export function Connections({ options }: { options: Options }) {
                 {b.id !== "platform" && <div className="flex gap-1">{!b.ok && <Button size="sm" variant="secondary" loading={busy === b.id} onClick={() => run(b.id, () => api(`${M}/bots/${b.id}`, { body: {} }).then(() => "Bot connected"))}>Reconnect</Button>}<Button size="sm" variant="ghost" onClick={() => setAsk({ title: `Disconnect @${b.username}?`, message: "Scheduled messages through this bot will fail. Its message history stays.", run: () => api(`${M}/bots/${b.id}`, { method: "DELETE" }) })}>Disconnect</Button></div>}
               </div>
             ))}
-            {!bots.data!.encryptionReady ? <p className="text-sm text-warm-gray">Bots can be connected after APP_ENCRYPTION_KEY is set on the server.</p> : (
-              <form className="flex flex-col gap-2 sm:flex-row" onSubmit={(e) => { e.preventDefault(); void connect(); }}>
-                <Input type="password" autoComplete="off" aria-label="Bot token" placeholder="Bot token from @BotFather" value={token} onChange={(e) => setToken(e.target.value)} />
+            {!ownBot ? <Button size="sm" variant="ghost" onClick={() => setOwnBot(true)}>Use my own bot instead (optional)</Button> : !bots.data!.encryptionReady ? <p className="text-sm text-warm-gray">Bots can be connected after APP_ENCRYPTION_KEY is set on the server.</p> : (
+              <form className="flex flex-col gap-2 sm:flex-row sm:flex-wrap" onSubmit={(e) => { e.preventDefault(); void connect(); }}>
+                <p className="w-full text-xs text-warm-gray">Create a bot with @BotFather, paste its token here, then add it to a channel that has no connected bot yet. The token is stored encrypted and never shown again.</p>
+                <Input className="sm:flex-1" type="password" autoComplete="off" aria-label="Bot token" placeholder="Bot token from @BotFather" value={token} onChange={(e) => setToken(e.target.value)} />
                 <Button type="submit" loading={busy === "bot"} disabled={!token.trim()}>Connect</Button>
               </form>
             )}
@@ -95,22 +174,23 @@ export function Connections({ options }: { options: Options }) {
         )}
       </Card>
       <Card className="lg:col-span-2">
-        <CardHeader title="Channels" description="Add your bot to a channel as an admin with the rights Post messages and Invite users. The channel then appears here." />
+        <CardHeader title="Channels" description="Press Connect a channel, tap Start in Telegram, then choose your channel. Each channel has one owner and one bot." />
+        <TeamConnect onConnected={() => { channels.reload(); showToast("Channel connected", "success"); }} />
         {state(channels) ?? (channels.data!.channels.length ? (
           <ul className="divide-y divide-stone-border">
             {channels.data!.channels.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
                 <div className="min-w-0"><p className="truncate font-medium">{c.title}</p><p className="text-xs text-warm-gray">{c.owner}{c.partner ? `, ${c.partner}` : ""}. {c.ownBot ? "Own bot" : "Company bot"}</p></div>
-                {c.ownBot && (
+                {c.managed && (
                   <div className="flex w-full gap-2 sm:w-auto">
-                    {!c.companyBot && <NativeSelect aria-label={`Partner of ${c.title}`} value={c.partnerId} disabled={busy === c.id} onChange={(e) => { const partnerId = e.target.value; void run(c.id, () => api(`${M}/channels/${c.id}`, { method: "PATCH", body: { partnerId } }).then(() => "Channel updated")); }}><option value="">No partner</option>{options.partners.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</NativeSelect>}
-                    <Button size="sm" variant="ghost" onClick={() => setAsk({ title: `Disconnect ${c.title}?`, message: "Your bot leaves the channel. Collected numbers stay.", run: () => api(`${M}/channels/${c.id}`, { method: "DELETE" }) })}>Disconnect</Button>
+                    <NativeSelect aria-label={`Partner of ${c.title}`} value={c.partnerId} disabled={busy === c.id} onChange={(e) => { const partnerId = e.target.value; void run(c.id, () => api(`${M}/channels/${c.id}`, { method: "PATCH", body: { partnerId } }).then(() => "Channel updated")); }}><option value="">No partner</option>{options.partners.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</NativeSelect>
+                    <Button size="sm" variant="ghost" onClick={() => setAsk({ title: `Disconnect ${c.title}?`, message: "The bot leaves the channel. Collected numbers stay.", run: () => api(`${M}/channels/${c.id}`, { method: "DELETE" }) })}>Disconnect</Button>
                   </div>
                 )}
               </li>
             ))}
           </ul>
-        ) : <EmptyState bare title="No channels yet" description="Connect a bot, then make it an admin of your channel." />)}
+        ) : <EmptyState bare title="No channels yet" description="Press Connect a channel to add the first one." />)}
       </Card>
       <ConfirmDialog isOpen={!!ask} title={ask?.title ?? ""} message={ask?.message} loading={busy === "ask"} onCancel={() => setAsk(null)} onConfirm={() => ask && void run("ask", async () => { await ask.run(); setAsk(null); return "Done"; })} />
     </div>

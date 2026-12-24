@@ -106,6 +106,8 @@ export interface ITelegramMessage {
   /** Recipient rows are written; a restart before that starts over. */
   prepared: boolean;
   lockedAt?: Date | null;
+  /** Last time a worker spent time on it: senders take turns. */
+  servedAt?: Date | null;
   counts: { total: number; sent: number; failed: number; blocked: number; unconfirmed: number };
   error?: string | null;
   /** Random id from the browser: a double click creates one message. */
@@ -126,6 +128,7 @@ const messageSchema = new Schema<ITelegramMessage>(
     finishedAt: { type: Date, default: null },
     prepared: { type: Boolean, default: false },
     lockedAt: { type: Date, default: null },
+    servedAt: { type: Date, default: null },
     counts: {
       type: {
         total: { type: Number, default: 0 },
@@ -197,3 +200,11 @@ recipientSchema.index({ messageId: 1, status: 1, nextAt: 1 });
 recipientSchema.index({ partnerId: 1, sentAt: -1 });
 recipientSchema.index({ channelId: 1, sentAt: -1 });
 export const MessageRecipient: Model<IMessageRecipient> = defineModel<IMessageRecipient>("MessageRecipient", recipientSchema);
+
+/** Next free sending slot of each bot, shared by every server process. */
+export interface IBotPace {
+  _id: string;
+  next: Date;
+  now: Date;
+}
+export const BotPace: Model<IBotPace> = defineModel<IBotPace>("BotPace", new Schema<IBotPace>({ _id: { type: String, required: true }, next: Date, now: Date }, { versionKey: false }));

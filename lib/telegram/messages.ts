@@ -2,25 +2,25 @@
  * Telegram manager: who a message reaches, and sending it.
  *
  * Audience rules (always applied on the server, and applied again right before a scheduled message goes out):
- *   sub-admin  only partners below them, only through bots that belong to them or someone below them
+ *   sub-admin  only partners below them, through the company bot or a bot that belongs to them or someone below them
  *   admin      any sub-admins' users, the admin's own users, self-registered users
  * Each recipient is a row, claimed atomically, so two workers never send the same one. When Telegram's answer
  * is lost the row becomes "unconfirmed" and is not retried on its own: that could deliver it twice.
  */
-import { isValidObjectId, type Types } from "mongoose";
+import { isValidObjectId, Types } from "mongoose";
 import { botToken } from "@/bot/config";
 import { BadRequest, Forbidden, NetworkError, RetryAfter, TelegramError, type TgMessage } from "@/bot/telegram";
 import { getScope, ownerFilter, ownerKeyOf, partnerFilter, type AdminScope } from "@/lib/admin-scope";
 import { dbConnect } from "@/lib/db";
 import { AdminUser } from "@/lib/models/AdminUser";
-import { ManagedBot, MessageRecipient, TelegramMessage, TelegramSubscriber, type IMessageRecipient, type ITelegramMessage, type MessageAudience } from "@/lib/models/Messaging";
+import { BotPace, ManagedBot, MessageRecipient, TelegramMessage, TelegramSubscriber, type IMessageRecipient, type ITelegramMessage, type MessageAudience } from "@/lib/models/Messaging";
 import { Partner } from "@/lib/models/Partner";
 import { TelegramGroup } from "@/lib/models/TelegramGroup";
 import { ensureLink, goUrl } from "@/lib/tracking";
 import { MediaFile, type IMediaFile } from "@/lib/models/MediaFile";
 import { keepFiles, mediaSender } from "./media";
 import { mediaProblem } from "./media-rules";
-import { callBot, PLATFORM } from "./bots";
+import { botKeyOf, callBot, PLATFORM } from "./bots";
 import { notePost } from "./events";
 
 export const MAX_TEXT = 3500;
@@ -59,8 +59,7 @@ export async function resolveAudience(scope: AdminScope, a: MessageAudience): Pr
 
   const bots = await ManagedBot.find({ ...ownerFilter(scope), active: true }).select("_id").lean();
   const usable = new Set(bots.map((b) => String(b._id)));
-  // Sub-admins send through their own bots only, never as the company bot.
-  if (scope.all && botToken()) usable.add(PLATFORM);
+  if (botToken()) usable.add(PLATFORM);
 
   const out = new Map<string, Recipient>();
   if (a.users && usable.size) {
@@ -80,9 +79,8 @@ export async function resolveAudience(scope: AdminScope, a: MessageAudience): Pr
     for (const c of chans) {
       const p = c.partnerId ? selected.get(String(c.partnerId)) : undefined;
       const ownerKey = c.partnerId ? (p ? ownerKeyOf(p, teamIds) : null) : looseKey(c.ownerAdminId);
-      const own = c.managedBotId && usable.has(String(c.managedBotId)) ? String(c.managedBotId) : null;
-      const botKey = c.platformBot !== false && usable.has(PLATFORM) ? PLATFORM : own;
-      if (!ownerKey || !botKey) continue;
+      const botKey = botKeyOf(c);
+      if (!ownerKey || !botKey || !usable.has(botKey)) continue;
       out.set(`c:${c.chatId}`, { key: `c:${c.chatId}`, kind: "channel", chatId: c.chatId, name: c.title, botKey, ownerKey, partnerId: c.partnerId ?? null, channelId: c._id });
     }
   }
@@ -104,12 +102,23 @@ const WORKERS = 5;
 /** Telegram allows about 30 messages a second per bot; stay below it. */
 const GAP_MS = 45;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, Math.max(0, ms)));
-const nextSlot = new Map<string, number>();
+/** Takes the bot's next free slot. Kept in the database, so all server processes together stay below the limit. */
 async function pace(botKey: string): Promise<void> {
-  const slot = Math.max(Date.now(), nextSlot.get(botKey) ?? 0);
-  nextSlot.set(botKey, slot + GAP_MS);
-  await sleep(slot - Date.now());
+  for (let i = 0; ; i++) {
+    try {
+      const p = await BotPace.findOneAndUpdate(
+        { _id: botKey },
+        [{ $set: { next: { $add: [{ $max: ["$next", "$$NOW"] }, GAP_MS] }, now: "$$NOW" } }],
+        { upsert: true, returnDocument: "after", updatePipeline: true }
+      ).lean();
+      return void (await sleep(p!.next.getTime() - GAP_MS - p!.now.getTime()));
+    } catch (e) {
+      if ((e as { code?: number }).code !== 11000 || i >= 3) throw e;
+    }
+  }
 }
+/** One turn. The company bot is shared: a big message must not make everybody else wait until it is done. */
+const TURN_MS = 5000;
 
 /** The scope of whoever wrote the message, as it is now. null = they may not send any more. */
 async function senderScope(ownerAdminId: Types.ObjectId | null | undefined): Promise<AdminScope | null> {
@@ -159,8 +168,8 @@ async function sendOne(m: ITelegramMessage, r: IMessageRecipient, cache: Map<str
       const nextAt = new Date(Date.now() + (e.retryAfter + 1) * 1000);
       if (r.attempts >= MAX_ATTEMPTS) return void (await set("failed", { error: "Telegram's sending limit was hit too many times" }));
       await set("queued", { nextAt, error: "Waiting for Telegram's sending limit" });
-      // The limit is per bot: hold back everything else it still has to send.
-      await MessageRecipient.updateMany({ status: "queued", botKey: r.botKey, nextAt: { $lt: nextAt } }, { $set: { nextAt } });
+      // A channel's limit is its own; a limit on people is the whole bot's, so everything it still has to send waits.
+      await MessageRecipient.updateMany({ status: "queued", botKey: r.botKey, ...(r.kind === "channel" ? { chatId: r.chatId } : {}), nextAt: { $lt: nextAt } }, { $set: { nextAt } });
     } else if (e instanceof Forbidden) {
       if (r.kind === "user") {
         await set("blocked", { error: "Blocked the bot" });
@@ -267,12 +276,43 @@ async function deliver(m: ITelegramMessage, until: number): Promise<void> {
     }
     const next = await MessageRecipient.findOne({ messageId: m._id, status: "queued" }).sort({ nextAt: 1 }).select("nextAt").lean();
     const wait = next ? next.nextAt.getTime() - Date.now() : 1000;
-    if (Date.now() + wait >= until) {
+    if (Date.now() + Math.max(wait, 0) >= until) {
       // Hand over to the next run instead of holding the lock.
       return void (await TelegramMessage.updateOne(mine(), { $set: { counts, lockedAt: null } }));
     }
     await sleep(Math.min(Math.max(wait, 50), 5000));
   }
+}
+
+/** Claims the next due message. Senders take turns: whoever was served longest ago goes first. */
+async function claimDue(waiting: Types.ObjectId[], onlyId?: string): Promise<ITelegramMessage | null> {
+  const now = new Date();
+  const due = {
+    _id: { ...(onlyId ? { $eq: new Types.ObjectId(onlyId) } : {}), $nin: waiting },
+    $or: [
+      { status: "scheduled", scheduledAt: { $lte: now } },
+      { status: "sending", lockedAt: null },
+      { status: "sending", lockedAt: { $lt: new Date(now.getTime() - LOCK_MS) } },
+    ],
+  };
+  const owners = (await TelegramMessage.aggregate<{ _id: Types.ObjectId | null }>([{ $match: due }, { $group: { _id: { $ifNull: ["$ownerAdminId", null] } } }])).map((o) => o._id);
+  if (owners.length > 1) {
+    const served = await TelegramMessage.aggregate<{ _id: Types.ObjectId | null; at: Date }>([
+      { $match: { ownerAdminId: { $in: owners }, servedAt: { $gte: new Date(now.getTime() - 3600_000) } } },
+      { $group: { _id: { $ifNull: ["$ownerAdminId", null] }, at: { $max: "$servedAt" } } },
+    ]);
+    const at = new Map(served.map((s) => [String(s._id), s.at.getTime()]));
+    owners.sort((a, b) => (at.get(String(a)) ?? 0) - (at.get(String(b)) ?? 0));
+  }
+  for (const ownerAdminId of owners) {
+    const m = await TelegramMessage.findOneAndUpdate(
+      { ...due, ownerAdminId } as never,
+      [{ $set: { status: "sending", lockedAt: now, servedAt: now, startedAt: { $ifNull: ["$startedAt", now] } } }],
+      { sort: { servedAt: 1, scheduledAt: 1 }, returnDocument: "after", updatePipeline: true }
+    ).lean();
+    if (m) return m as ITelegramMessage;
+  }
+  return null;
 }
 
 /** Sends everything that is due. Safe to call from several places at once (request, timer, cron). */
@@ -282,31 +322,20 @@ export async function runDueMessages(opts: { budgetMs: number; onlyId?: string }
   let done = 0;
   const waiting: Types.ObjectId[] = [];
   while (Date.now() < until) {
-    const now = new Date();
-    const m = await TelegramMessage.findOneAndUpdate(
-      {
-        _id: { ...(opts.onlyId ? { $eq: opts.onlyId } : {}), $nin: waiting },
-        $or: [
-          { status: "scheduled", scheduledAt: { $lte: now } },
-          { status: "sending", lockedAt: null },
-          { status: "sending", lockedAt: { $lt: new Date(now.getTime() - LOCK_MS) } },
-        ],
-      },
-      [{ $set: { status: "sending", lockedAt: now, startedAt: { $ifNull: ["$startedAt", now] } } }],
-      { sort: { scheduledAt: 1 }, returnDocument: "after", updatePipeline: true }
-    ).lean();
+    const m = await claimDue(waiting, opts.onlyId);
     if (!m) return done;
     // Everything left is waiting for Telegram's limit: go on with other messages.
     if (m.prepared) {
       const ready = await MessageRecipient.findOne({ messageId: m._id, $or: [{ status: "queued" }, { status: "sending" }] }).sort({ nextAt: 1 }).select("nextAt").lean();
-      if (ready && ready.nextAt.getTime() >= until) {
-        await TelegramMessage.updateOne({ _id: m._id, lockedAt: now }, { $set: { lockedAt: null } });
-        waiting.push(m._id);
+      if (ready && ready.nextAt.getTime() > Date.now()) {
+        await TelegramMessage.updateOne({ _id: m._id, lockedAt: m.lockedAt }, { $set: { lockedAt: null } });
+        if (ready.nextAt.getTime() >= until) waiting.push(m._id);
+        else await sleep(250);
         continue;
       }
     }
     try {
-      await deliver(m as ITelegramMessage, until);
+      await deliver(m, opts.onlyId ? until : Math.min(until, Date.now() + TURN_MS));
     } catch (e) {
       console.error("[messages] delivery stopped:", e instanceof Error ? e.message : e);
       return done; // the lock runs out and another run picks it up

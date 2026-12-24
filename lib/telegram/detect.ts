@@ -6,12 +6,12 @@
  * Only public channels (t.me/<username>) can be checked; private invite-link channels need the webhook.
  */
 import { dbConnect } from "@/lib/db";
-import { BotError, botConfigured, botUsername, inspectChat } from "@/bot";
-import { ConnectToken } from "@/lib/models/ConnectToken";
+import { BotError, botConfigured, botUsername, inspectChat, isChatAdmin } from "@/bot";
+import { ConnectToken, type IConnectToken } from "@/lib/models/ConnectToken";
 import { Partner } from "@/lib/models/Partner";
 import { TelegramGroup } from "@/lib/models/TelegramGroup";
 import { channelUsername } from "@/lib/telegram/links";
-import { attachChannel, recordRefusal, type AttachResult } from "@/lib/telegram/attach";
+import { attachChannel, attachTeamChannel, recordRefusal, type AttachResult } from "@/lib/telegram/attach";
 
 const MIN_INTERVAL_MS = 3000;
 
@@ -65,12 +65,19 @@ export async function detectSession(sessionId: string): Promise<DetectOutcome> {
         await ConnectToken.updateOne({ _id: s._id, usedAt: null }, { $set: { usedAt: now, groupId: alreadyMine._id } });
         return { ok: true, groupId: String(alreadyMine._id), isPrimary: true, message: "Already connected." };
       }
+      const before = await TelegramGroup.exists({ partnerId: partner._id, chatId: { $in: [info.chatId, `@${username}`] } });
+      if (!s.telegramUserId && !before) return note("not_started", `Open ${bot} from the Connect button and tap Start, so we can check that you are an admin of @${username}.`);
+      if (s.telegramUserId && !(await isChatAdmin(info.chatId, s.telegramUserId))) {
+        await recordRefusal(session, "not_owner", `Your Telegram account is not an admin of @${username}. Use the account that manages the channel.`);
+        return { ok: false, error: "waiting", message: "" };
+      }
       return attachChannel(partner, session, {
         chatId: info.chatId,
         chatType: info.type === "private" ? "group" : info.type,
         title: info.title,
         username: info.username ?? username,
         via: "site",
+        verified: !!s.telegramUserId,
       });
     }
 
@@ -123,4 +130,21 @@ export async function detectOpenSessions(max = 20): Promise<number> {
     if (r.ok) connected++;
   }
   return connected;
+}
+
+/** A sub-admin added the bot before pressing Connect, or the webhook was missed: checks one public channel by name. */
+export async function checkTeamChannel(session: IConnectToken, usernameIn: string): Promise<AttachResult> {
+  const no = (message: string): AttachResult => ({ ok: false, error: "waiting", message });
+  const username = channelUsername(usernameIn.trim().startsWith("@") || usernameIn.includes("/") ? usernameIn : `@${usernameIn.trim()}`);
+  if (!username) return no("Enter the channel's public @username.");
+  if (!session.telegramUserId) return no("Open the bot and tap Start first, so we know which Telegram account is yours.");
+  try {
+    const info = await inspectChat(`@${username}`);
+    if (!info) return no(`Telegram can't find @${username}.`);
+    if (!info.canPost) return no(`The bot is not an admin with "Post messages" in @${username} yet.`);
+    if (!(await isChatAdmin(info.chatId, session.telegramUserId))) return no(`Your Telegram account is not an admin of @${username}.`);
+    return attachTeamChannel(session, { chatId: info.chatId, chatType: info.type === "private" ? "group" : info.type, title: info.title, username: info.username ?? username, addedBy: session.telegramUserId, via: "site", verified: true });
+  } catch {
+    return no("Telegram can't be reached right now. Please try again.");
+  }
 }

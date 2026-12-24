@@ -23,11 +23,15 @@ export interface ITelegramGroup {
   linkMatched?: boolean | null;
   /** null: a sub-admin's own channel that is not assigned to a partner. */
   partnerId?: Types.ObjectId | null;
-  /** Sub-admin whose own bot connected it. A partner, when set, decides who may see the channel. */
+  /** Connected by a sub-admin or the admin (not by a partner), so they manage it. */
+  teamOwned?: boolean;
+  /** Sub-admin who connected it. A partner, when set, decides who may see the channel. */
   ownerAdminId?: Types.ObjectId | null;
-  /** The company bot (BOT_TOKEN) can post here. False when only a sub-admin's own bot is in the channel. */
+  /**
+   * A channel has exactly one bot: the company bot (platformBot true, managedBotId null)
+   * or a sub-admin's own bot (platformBot false, managedBotId set).
+   */
   platformBot?: boolean;
-  /** ManagedBot that can post here. */
   managedBotId?: Types.ObjectId | null;
   /** Since when a bot reports joins and leaves. null = no join data at all. */
   joinsTrackedSince?: Date | null;
@@ -62,6 +66,7 @@ const telegramGroupSchema = new Schema<ITelegramGroup>(
     connectedVia: { type: String, enum: ["bot", "site"], default: "bot" },
     partnerId: { type: Schema.Types.ObjectId, ref: "Partner", default: null },
     ownerAdminId: { type: Schema.Types.ObjectId, ref: "AdminUser", default: null },
+    teamOwned: { type: Boolean, default: false },
     platformBot: { type: Boolean, default: true },
     managedBotId: { type: Schema.Types.ObjectId, ref: "ManagedBot", default: null },
     joinsTrackedSince: { type: Date, default: null },

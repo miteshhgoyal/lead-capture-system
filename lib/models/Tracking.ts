@@ -21,6 +21,8 @@ export interface ITrackingLink {
   botKey?: string | null;
   /** kind invite: the invite link Telegram made for us. Joins report it back. */
   inviteUrl?: string | null;
+  /** When Telegram made it. */
+  inviteAt?: Date | null;
   label: string;
   active: boolean;
   createdBy: string;
@@ -36,6 +38,7 @@ const linkSchema = new Schema<ITrackingLink>(
     ownerAdminId: { type: Schema.Types.ObjectId, ref: "AdminUser", default: null },
     botKey: { type: String, default: null },
     inviteUrl: { type: String, default: null },
+    inviteAt: { type: Date, default: null },
     label: { type: String, default: "", trim: true, maxlength: 80 },
     active: { type: Boolean, default: true },
     createdBy: { type: String, default: "" },

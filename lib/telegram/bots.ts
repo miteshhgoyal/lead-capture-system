@@ -6,13 +6,12 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { isValidObjectId, type Types } from "mongoose";
 import { botToken, siteUrl } from "@/bot/config";
 import { ALLOWED_UPDATES, BadRequest, callAs, Forbidden, getMe, NetworkError, TelegramError, type TgChatMemberUpdated, type TgUpdate } from "@/bot/telegram";
-import { descendantsOf, loadTeam } from "@/lib/admin-scope";
 import { dbConnect } from "@/lib/db";
 import { fail, json } from "@/lib/http";
 import { ManagedBot, type IManagedBot } from "@/lib/models/Messaging";
-import { Partner } from "@/lib/models/Partner";
 import { TelegramGroup, type ITelegramGroup } from "@/lib/models/TelegramGroup";
 import { ENCRYPTION_MISSING, encryptionReady, seal, unseal } from "@/lib/secret-box";
+import { assignedPartner, claimChannel } from "./attach";
 import { recordUpdate } from "./events";
 
 export const PLATFORM = "platform";
@@ -38,9 +37,21 @@ export async function botUsernameFor(botKey: string): Promise<string | null> {
   return (await ManagedBot.findOne({ _id: botKey, active: true }).select("username").lean())?.username ?? null;
 }
 
-/** The bot that can act in a channel, preferring the company bot. */
+/** The one bot of a channel. */
 export const botKeyOf = (g: Pick<ITelegramGroup, "platformBot" | "managedBotId">): string | null =>
   g.platformBot !== false && botToken() ? PLATFORM : g.managedBotId ? String(g.managedBotId) : null;
+
+/**
+ * Channels stored before the one-bot rule could name two bots. The company bot stays, history and numbers are
+ * untouched. Safe to run on every start.
+ */
+export async function migrateChannelBots(): Promise<number> {
+  if (!botToken()) return 0;
+  await dbConnect();
+  const r = await TelegramGroup.updateMany({ managedBotId: { $ne: null }, platformBot: { $ne: false } }, { $set: { managedBotId: null } }, { timestamps: false });
+  if (r.modifiedCount) console.info(`[bots] ${r.modifiedCount} channels now use the company bot only`);
+  return r.modifiedCount;
+}
 
 export async function leaveAs(botKey: string, chatId: string): Promise<void> {
   try {
@@ -111,43 +122,37 @@ export async function disconnectBot(id: string): Promise<void> {
 }
 
 async function dropBotFromChannels(b: Pick<IManagedBot, "_id">, chatId?: string, reason = "bot_disconnected"): Promise<void> {
-  const mine = { managedBotId: b._id, ...(chatId ? { chatId } : {}) };
-  await TelegramGroup.updateMany({ ...mine, platformBot: false, active: true }, { $set: { active: false, disconnectedAt: new Date(), disconnectReason: reason, joinsTrackedSince: null } });
-  await TelegramGroup.updateMany(mine, { $set: { managedBotId: null } });
+  await TelegramGroup.updateMany(
+    { managedBotId: b._id, platformBot: false, active: true, ...(chatId ? { chatId } : {}) },
+    { $set: { active: false, disconnectedAt: new Date(), disconnectReason: reason, joinsTrackedSince: null } }
+  );
 }
 
-/** Channel the bot was made admin in: new ones belong to the sub-admin; known ones only if they are below them. */
+/** The bot was made admin of a channel: it belongs to the bot's owner, unless it is already connected. */
 async function onBotInChannel(bot: IManagedBot, ev: TgChatMemberUpdated): Promise<void> {
   const chatId = String(ev.chat.id);
   const m = ev.new_chat_member;
   if (!(m.status === "administrator" && m.can_post_messages === true)) return dropBotFromChannels(bot, chatId, "removed_from_group");
 
-  const now = new Date();
-  const info = { title: ev.chat.title ?? chatId, username: ev.chat.username?.toLowerCase() ?? null };
+  const title = ev.chat.title ?? chatId;
+  const username = ev.chat.username?.toLowerCase() ?? null;
   const known = await TelegramGroup.findOne({ chatId }).lean();
-  if (known?.active) {
-    if (!(await channelBelow(known, bot.ownerAdminId ?? null))) return void console.warn("[bots] channel already belongs to another account, ignored");
-    await TelegramGroup.updateOne({ _id: known._id }, { $set: { ...info, managedBotId: bot._id, joinsTrackedSince: known.joinsTrackedSince ?? now } });
+  if (known?.active && known.platformBot === false && String(known.managedBotId) === String(bot._id)) {
+    await TelegramGroup.updateOne({ _id: known._id }, { $set: { title, username } });
     return;
   }
-  await TelegramGroup.updateOne(
-    { chatId },
-    {
-      $set: {
-        ...info, chatType: "channel", partnerId: null, ownerAdminId: bot.ownerAdminId ?? null, isPrimary: false, linkMatched: null,
-        platformBot: false, managedBotId: bot._id, active: true, connectedVia: "bot", connectedAt: now, joinsTrackedSince: now,
-        disconnectedAt: null, disconnectReason: null,
-        ...(ev.from ? { connectedByTelegramUserId: String(ev.from.id), connectedByTelegramUsername: ev.from.username ?? "" } : {}),
-      },
-    },
-    { upsert: true }
-  );
-}
-
-async function channelBelow(g: Pick<ITelegramGroup, "partnerId" | "ownerAdminId">, owner: Types.ObjectId | null): Promise<boolean> {
-  if (!owner) return true;
-  const adminId = g.partnerId ? (await Partner.findById(g.partnerId).select("createdByAdminId").lean())?.createdByAdminId : g.ownerAdminId;
-  return !!adminId && descendantsOf(String(owner), await loadTeam()).has(String(adminId));
+  const owner = bot.ownerAdminId ?? null;
+  const partnerId = await assignedPartner(known, owner);
+  const saved = known?.active
+    ? null
+    : await claimChannel(
+        { chatId, chatType: "channel", title, username, addedBy: ev.from ? String(ev.from.id) : undefined, addedByName: ev.from?.username, via: "bot" },
+        { partnerId, ownerAdminId: owner },
+        { teamOwned: true, platformBot: false, managedBotId: bot._id, isPrimary: false, linkMatched: null }
+      );
+  // One bot per channel: this one does not stay next to the connected bot.
+  if (!saved) await leaveAs(String(bot._id), chatId).catch(() => undefined);
+  await ManagedBot.updateOne({ _id: bot._id }, { $set: { lastError: saved ? null : `${title} was not connected: it is already connected through another bot or account.` } });
 }
 
 export async function processManagedUpdate(bot: IManagedBot, u: TgUpdate): Promise<void> {

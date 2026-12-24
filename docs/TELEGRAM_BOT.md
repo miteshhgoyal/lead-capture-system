@@ -46,14 +46,19 @@ Admin pages: Messages, Analytics, Bynix links, Overview. Sub-admins see only the
 ### Setup
 
 1. Server: set `APP_ENCRYPTION_KEY` (64 hex characters), `NEXT_PUBLIC_SITE_URL` (public HTTPS address), and for views `TELEGRAM_API_ID` and `TELEGRAM_API_HASH` from https://my.telegram.org.
-2. Bot: create one with @BotFather and paste the token in Messages > Bots and channels. This replaces any webhook the bot had.
-3. Channel: add the bot as an admin with "Post messages" and "Invite users". The channel appears by itself.
+2. Bot: everyone uses the company bot (`BOT_TOKEN`). Sub-admins see its name, never its token.
+3. Channel: Messages > Bots and channels > Connect a channel. Tap Start in the bot, then Add to my channel. Start ties the request to that Telegram account, and only a channel that account adds the bot to is connected.
+   - A channel has one owner and one bot. Someone else can connect it only after the owner disconnects it, and then starts with empty numbers.
+   - An own bot is optional: paste its token there and add it to a channel that is not connected yet. This replaces any webhook the bot had. A second bot leaves the channel by itself.
+   - A partner connects the same way in the partner portal. A landing page that links to a channel does not prove ownership.
 4. Views: sign in there with a Telegram account that is an admin of the channels.
 5. People: share `t.me/<bot>?start=<code>` (Bynix links > Tracking links). A bot can only message people who pressed Start.
 
 ### How it runs
 
 - In production the server sends due messages every 20 seconds and takes channel snapshots every 3 hours. On hosting that sleeps, call `/api/telegram/cron` every minute with `CRON_SECRET`.
+- The company bot is shared: senders with due messages take turns of up to 5 seconds, and all servers together stay below Telegram's limit of about 30 messages a second.
+- On start the server clears the second bot of channels stored before the one-bot rule. The company bot stays; history and numbers are not touched.
 - A message can carry up to 10 photos or videos (48 MB in total, text up to 1024 characters), or one GIF. Files are uploaded to Telegram once per bot and removed from the database 60 days after the message.
 - "Not confirmed" means Telegram's answer was lost. It is not repeated automatically, because that could deliver it twice.
 - Growth, joins and retention start on the day a channel is connected. Missing numbers are shown as "Not available".

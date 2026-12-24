@@ -21,7 +21,7 @@ export async function disconnectTelegramGroup(
   const group = await TelegramGroup.findOne({ _id: groupId, active: true, ...(opts.partnerId ? { partnerId: opts.partnerId } : {}) }).lean();
   if (!group) return { ok: false, status: 404, code: "not_found", message: "This channel is not connected (it may already be disconnected)." };
 
-  // A channel that only a sub-admin's own bot is in: that bot leaves, not the company bot.
+  // A channel connected through a sub-admin's own bot: that bot leaves, not the company bot.
   const leave = group.platformBot === false && group.managedBotId ? () => leaveAs(String(group.managedBotId), group.chatId) : () => leaveChat(group.chatId);
   let botLeft = true;
   try {

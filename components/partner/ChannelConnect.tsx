@@ -20,7 +20,7 @@ type Status =
   | { status: "expired" };
 
 /**
- * One tap: opens Telegram on "add bot to channel as admin". The partner picks the channel and
+ * Opens the bot in Telegram. The partner taps Start (so we know their account), picks the channel and
  * confirms; the bot reports it and this component notices (polling the session), then refreshes
  * the page so the onboarding moves on. Nothing has to be posted in the channel.
  */
@@ -121,7 +121,7 @@ export function ChannelConnect({
           <p className="flex flex-wrap items-center gap-2 text-xs text-ink-black">
             <Loader2 className="size-3.5 animate-spin text-blue-edge" aria-hidden="true" />
             <span>
-              In Telegram, pick {kind === "primary" && session.expectedUsername ? `@${session.expectedUsername}` : "your channel"} and tap &quot;Add as admin&quot;.
+              In Telegram, tap Start, then &quot;Add to my channel&quot;. Pick {kind === "primary" && session.expectedUsername ? `@${session.expectedUsername}` : "your channel"} and confirm.
             </span>
             <a
               href={session.url}

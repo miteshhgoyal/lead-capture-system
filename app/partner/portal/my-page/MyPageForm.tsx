@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, type ChangeEvent, type FormEvent } from "react";
+import { LogoStylePicker } from "@/components/ui/LogoStylePicker";
+import { PROFILE_IMAGE, type LogoStyle } from "@/lib/logo-style";
 import { useRouter } from "next/navigation";
 import { ImagePlus, Loader2, Plus, Trash2 } from "lucide-react";
 import { Button, Field, Input, Textarea } from "@/components/admin/AdminPrimitives";
@@ -28,6 +30,7 @@ interface Initial {
   tagline: string;
   mentorBio: string;
   logoUrl: string;
+  logoStyle: LogoStyle;
   primaryColor: string;
   introVideoUrl: string;
   socialLinks: PartnerSocialLinks;
@@ -87,6 +90,7 @@ export function MyPageForm({ initial, proEnabled = false }: { initial: Initial; 
           tagline: f.tagline,
           mentorBio: f.mentorBio,
           logoUrl: f.logoUrl,
+          logoStyle: f.logoStyle,
           primaryColor: f.primaryColor,
           introVideoUrl: f.introVideoUrl,
           socialLinks: f.socialLinks,
@@ -261,10 +265,11 @@ export function MyPageForm({ initial, proEnabled = false }: { initial: Initial; 
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Logo" hint="PNG, JPG, WebP or SVG, max 2 MB">
+            <div className="space-y-3">
+            <Field label="Logo or profile picture" hint="PNG, JPG, WebP or SVG, max 2 MB">
               <label className="flex h-24 cursor-pointer items-center justify-center gap-2 rounded-[6px] border border-dashed border-stone-muted bg-stone-canvas text-sm text-warm-gray transition hover:border-blue-edge">
                 {f.logoUrl ? (
-                  <img src={f.logoUrl} alt="Logo" className="max-h-16 max-w-[80%] object-contain" />
+                  <img src={f.logoUrl} alt="Logo" className={f.logoStyle === "profile" ? `size-16 ${PROFILE_IMAGE}` : "max-h-16 max-w-[80%] object-contain"} />
                 ) : uploading ? (
                   <span className="inline-flex items-center gap-2">
                     <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Uploading…
@@ -277,6 +282,8 @@ export function MyPageForm({ initial, proEnabled = false }: { initial: Initial; 
                 <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={onLogo} className="sr-only" />
               </label>
             </Field>
+            <LogoStylePicker value={f.logoStyle} onChange={(v) => set("logoStyle", v)} />
+            </div>
 
             <Field label="Public page colour">
               <div className="flex flex-wrap items-center gap-2 pt-1">

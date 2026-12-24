@@ -32,6 +32,7 @@ export default async function MyPage() {
           tagline: p.tagline ?? "",
           mentorBio: p.mentorBio ?? "",
           logoUrl: p.logoUrl ?? "",
+          logoStyle: p.logoStyle ?? "logo",
           primaryColor: p.theme?.primaryColor ?? DEFAULT_LANDING_ACCENT,
           introVideoUrl: p.introVideoUrl ?? "",
           socialLinks: {

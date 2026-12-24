@@ -1,3 +1,4 @@
+import type { LogoStyle } from "@/lib/logo-style";
 import type { ComponentType } from "react";
 import type { HeroMedia } from "@/lib/page-builder/image-heroes";
 import type {
@@ -16,6 +17,8 @@ import type {
 export interface PageContext {
   brandName: string;
   logoUrl: string;
+  /** "profile": show the image in a 1:1 circle. */
+  logoStyle?: LogoStyle;
   mentorName: string;
   mentorBio: string;
   /** Community links are only shown on the lead form's success screen. Empty = not offered. */

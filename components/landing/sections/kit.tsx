@@ -1,5 +1,6 @@
 "use client";
 
+import { PROFILE_IMAGE } from "@/lib/logo-style";
 import { Icon } from "@/components/ui/icons";
 import type { FeatureVisual, IconKey, StatItem } from "@/lib/page-builder/types";
 import { AreaChartVisual, CandlestickVisual, CountUp, RiskRewardVisual } from "../TradingVisuals";
@@ -50,7 +51,11 @@ export function IconTile({ icon, index = 0, className = "size-11 rounded-xl", ic
 }
 
 /** Mentor / partner portrait: the uploaded logo, or initials on a brand gradient when there is none. */
-export function MentorAvatar({ ctx, className = "size-24 rounded-2xl" }: { ctx: Pick<PageContext, "logoUrl" | "mentorName">; className?: string }) {
+export function MentorAvatar({ ctx, className = "size-24 rounded-2xl" }: { ctx: Pick<PageContext, "logoUrl" | "logoStyle" | "mentorName">; className?: string }) {
+  if (ctx.logoUrl && ctx.logoStyle === "profile") {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={ctx.logoUrl} alt={ctx.mentorName} className={`border border-hairline shadow-sm ${className} ${PROFILE_IMAGE}`} />;
+  }
   if (ctx.logoUrl) {
     return (
       <span className={`flex items-center justify-center overflow-hidden border border-hairline bg-bg p-2.5 shadow-sm ${className}`}>

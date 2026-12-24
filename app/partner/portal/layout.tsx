@@ -15,7 +15,7 @@ export default async function PortalLayout({ children }: { children: React.React
 
   const autodm = await autodmVisibleTo(String(partner._id)).catch(() => false);
   return (
-    <PartnerShell partner={{ name: partner.name, slug: partner.slug, logoUrl: partner.logoUrl, loginId: partner.loginId }} autodm={autodm}>
+    <PartnerShell partner={{ name: partner.name, slug: partner.slug, logoUrl: partner.logoUrl, logoStyle: partner.logoStyle, loginId: partner.loginId }} autodm={autodm}>
       {children}
     </PartnerShell>
   );

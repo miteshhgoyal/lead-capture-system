@@ -41,6 +41,7 @@ export interface PortalShellProps {
     name: string;
     subtitle: string;
     avatarUrl?: string;
+    avatarPhoto?: boolean;
     settingsHref?: string;
   };
   onLogout: () => Promise<void>;
@@ -244,7 +245,7 @@ export function PortalShell({
                     aria-label="User account menu"
                     className="inline-flex h-9 items-center gap-2 rounded-lg pl-1 pr-2 transition hover:bg-stone-canvas"
                   >
-                    <Avatar src={user.avatarUrl} name={user.name} size="sm" />
+                    <Avatar src={user.avatarUrl} photo={user.avatarPhoto} name={user.name} size="sm" />
                     <span className="hidden max-w-[140px] truncate text-sm font-medium text-ink-black xl:inline">{user.name}</span>
                   </button>
                 }

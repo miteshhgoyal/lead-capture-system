@@ -8,6 +8,7 @@ import { isReservedSlug } from "@/lib/validation/partner";
 import { ensurePartnerPage } from "@/lib/page-builder/persist";
 import { resolvePage, type PartnerView } from "@/components/landing/page-context";
 import { LandingPage } from "@/components/landing/LandingPage";
+import "@/components/landing/sections/hero-image.css";
 import { FontPairingShell } from "@/components/landing/pro/fonts/FontPairingShell";
 import { resolveMeta } from "@/lib/page-builder/resolve";
 import { cacheWrap } from "@/lib/redis";
@@ -52,6 +53,7 @@ function toPartnerView(partner: IPartner): PartnerView {
     tagline: partner.tagline,
     mentorBio: partner.mentorBio,
     logoUrl: partner.logoUrl,
+    logoStyle: partner.logoStyle,
     theme: { primaryColor: partner.theme?.primaryColor },
     testimonials: (partner.testimonials ?? []).map((t) => ({ name: t.name, role: t.role, quote: t.quote })),
     introVideoUrl: partner.introVideoUrl,

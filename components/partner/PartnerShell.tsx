@@ -15,7 +15,7 @@ import {
 import { PortalShell, type PortalNavItem, type PortalNavSection } from "@/components/portal/PortalShell";
 
 interface Props {
-  partner: { name: string; slug: string; logoUrl?: string; loginId?: string };
+  partner: { name: string; slug: string; logoUrl?: string; logoStyle?: string; loginId?: string };
   /** AutoDM is enabled and visible to this partner. */
   autodm?: boolean;
   children: ReactNode;
@@ -72,6 +72,7 @@ export function PartnerShell({ partner, autodm = false, children }: Props) {
         name: partner.name,
         subtitle: partner.loginId || `/${partner.slug}`,
         avatarUrl: partner.logoUrl,
+        avatarPhoto: partner.logoStyle === "profile",
         settingsHref: "/partner/portal/account",
       }}
       onLogout={logout}

@@ -13,7 +13,7 @@ export default async function AutoDmLayout({ children }: { children: React.React
   if (!partner) redirect("/partner/login");
   if (!(await autodmVisibleTo(String(partner._id)))) notFound();
   return (
-    <PartnerShell partner={{ name: partner.name, slug: partner.slug, logoUrl: partner.logoUrl, loginId: partner.loginId }} autodm>
+    <PartnerShell partner={{ name: partner.name, slug: partner.slug, logoUrl: partner.logoUrl, logoStyle: partner.logoStyle, loginId: partner.loginId }} autodm>
       {children}
     </PartnerShell>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { PROFILE_IMAGE } from "@/lib/logo-style";
 import type { ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { SITE_LOGO_LIGHT, SiteLogo } from "@/components/ui/SiteLogo";
@@ -113,8 +114,8 @@ export function CtaButton({
   );
 }
 
-export function BrandLogo({ ctx, className = "h-9" }: { ctx: Pick<PageContext, "logoUrl" | "brandName">; className?: string }) {
-  const { logoUrl, brandName } = ctx;
+export function BrandLogo({ ctx, className = "h-9" }: { ctx: Pick<PageContext, "logoUrl" | "logoStyle" | "brandName">; className?: string }) {
+  const { logoUrl, logoStyle, brandName } = ctx;
   if (!logoUrl) {
     return (
       <span className="block max-w-[220px] truncate text-base font-semibold leading-8 tracking-tight text-ink" title={brandName}>
@@ -126,7 +127,7 @@ export function BrandLogo({ ctx, className = "h-9" }: { ctx: Pick<PageContext, "
   if (logoUrl === SITE_LOGO_LIGHT) return <SiteLogo className={className} alt={brandName} />;
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={logoUrl} alt={brandName} className={`${className} max-w-[180px] object-contain`} />
+    <img src={logoUrl} alt={brandName} className={`${className} ${logoStyle === "profile" ? PROFILE_IMAGE : "max-w-[180px] object-contain"}`} />
   );
 }
 

@@ -1,5 +1,7 @@
 "use client";
 
+import { LogoStylePicker } from "@/components/ui/LogoStylePicker";
+import { PROFILE_IMAGE, type LogoStyle } from "@/lib/logo-style";
 import { useEffect, useState, useTransition, useCallback, type ReactNode } from "react";
 import {
   ArrowRight,
@@ -86,6 +88,7 @@ interface PartnerItem {
   tagline?: string;
   mentorBio?: string;
   logoUrl?: string;
+  logoStyle?: LogoStyle;
   introVideoUrl?: string;
   socialLinks?: PartnerSocialLinks;
   testimonials?: TestimonialInput[];
@@ -152,6 +155,7 @@ export default function PartnersPage() {
   const [socialLinks, setSocialLinks] = useState<PartnerSocialLinks>({});
   const [testimonials, setTestimonials] = useState<TestimonialInput[]>([]);
   const [logoUrl, setLogoUrl] = useState("");
+  const [logoStyle, setLogoStyle] = useState<LogoStyle>("logo");
   const [primaryColor, setPrimaryColor] = useState(DEFAULT_LANDING_ACCENT);
   const [isActive, setIsActive] = useState(true);
   const [sharePercent, setSharePercent] = useState("0");
@@ -242,6 +246,7 @@ export default function PartnersPage() {
     setSocialLinks({});
     setTestimonials([]);
     setLogoUrl("");
+    setLogoStyle("logo");
     setPrimaryColor(DEFAULT_LANDING_ACCENT);
     setSharePercent("0");
     setIsActive(true);
@@ -266,6 +271,7 @@ export default function PartnersPage() {
     setSocialLinks(partner.socialLinks ?? {});
     setTestimonials(partner.testimonials ?? []);
     setLogoUrl(partner.logoUrl || "");
+    setLogoStyle(partner.logoStyle ?? "logo");
     setPrimaryColor(partner.theme?.primaryColor || DEFAULT_LANDING_ACCENT);
     setIsActive(partner.isActive);
     setSharePercent(String(partner.sharePercent ?? 0));
@@ -426,6 +432,7 @@ export default function PartnersPage() {
             .map((t) => ({ name: t.name.trim(), role: t.role?.trim() || undefined, quote: t.quote.trim() }))
             .filter((t) => t.name && t.quote),
           logoUrl: logoUrl.trim(),
+          logoStyle,
           isActive,
           sharePercent: Math.min(100, Math.max(0, Number(sharePercent) || 0)),
           theme: { primaryColor },
@@ -695,7 +702,7 @@ export default function PartnersPage() {
       <img
         src={partner.logoUrl}
         alt={partner.name}
-        className="size-9 shrink-0 rounded-[6px] border border-stone-border bg-pure-white object-contain p-0.5"
+        className={partner.logoStyle === "profile" ? `size-9 border border-stone-border ${PROFILE_IMAGE}` : "size-9 shrink-0 rounded-[6px] border border-stone-border bg-pure-white object-contain p-0.5"}
       />
     ) : (
       <div
@@ -1287,12 +1294,12 @@ export default function PartnersPage() {
 
           <div className="space-y-2">
             <label className="block text-xs font-medium text-ink">
-              Brand / Mentor Logo (PNG, JPG, SVG, WebP · Max 2 MB)
+              Logo or profile picture (PNG, JPG, SVG, WebP · Max 2 MB)
             </label>
             <div className="flex items-center gap-4">
               {logoUrl ? (
-                <div className="relative size-14 shrink-0 rounded-xl border border-hairline bg-card p-1">
-                  <img src={logoUrl} alt="Logo preview" className="size-full object-contain" />
+                <div className={`relative size-14 shrink-0 border border-hairline bg-card ${logoStyle === "profile" ? "rounded-full" : "rounded-xl p-1"}`}>
+                  <img src={logoUrl} alt="Logo preview" className={`size-full ${logoStyle === "profile" ? PROFILE_IMAGE : "object-contain"}`} />
                   <button
                     type="button"
                     onClick={() => setLogoUrl("")}
@@ -1319,6 +1326,7 @@ export default function PartnersPage() {
                 {uploadingLogo && <p className="mt-1 text-xs text-blue-edge">Uploading logo...</p>}
               </div>
             </div>
+            <LogoStylePicker value={logoStyle} onChange={setLogoStyle} />
           </div>
 
           <div className="space-y-3 rounded-[10px] border border-stone-border bg-stone-canvas p-4">

@@ -29,6 +29,7 @@ export async function PATCH(req: Request): Promise<Response> {
   if (d.tagline !== undefined) partner.tagline = d.tagline;
   if (d.mentorBio !== undefined) partner.mentorBio = d.mentorBio;
   if (d.logoUrl !== undefined) partner.logoUrl = d.logoUrl;
+  if (d.logoStyle !== undefined) partner.logoStyle = d.logoStyle;
   if (d.style !== undefined) partner.style = d.style;
   if (d.telegramAutoApprove !== undefined) partner.telegramAutoApprove = d.telegramAutoApprove;
   if (d.bynixReferralLink !== undefined) partner.bynixReferralLink = d.bynixReferralLink || undefined;

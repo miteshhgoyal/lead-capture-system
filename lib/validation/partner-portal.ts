@@ -1,3 +1,4 @@
+import { LOGO_STYLES } from "@/lib/logo-style";
 import { z } from "zod";
 import { ARCHETYPES } from "../page-builder/types";
 import { HexColorRegex, PartnerSchema, BriefSchema } from "./partner";
@@ -48,6 +49,7 @@ const profileFields = {
   tagline: z.string().trim().max(200).optional(),
   mentorBio: z.string().trim().max(1000).optional(),
   logoUrl,
+  logoStyle: z.enum(LOGO_STYLES).optional(),
   primaryColor: z.string().regex(HexColorRegex, "Invalid hex color"),
 };
 

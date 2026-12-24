@@ -976,9 +976,12 @@ export function Avatar({
   src,
   name,
   size = "md",
+  photo = false,
   className = "",
 }: {
   src?: string | null;
+  /** A profile picture fills the circle; a logo is shown whole. */
+  photo?: boolean;
   name: string;
   size?: "sm" | "md" | "lg";
   className?: string;
@@ -997,7 +1000,7 @@ export function Avatar({
       <img
         src={src}
         alt={name}
-        className={`${sizes[size]} shrink-0 rounded-full border border-stone-border bg-pure-white object-contain p-0.5 ${className}`}
+        className={`${sizes[size]} shrink-0 rounded-full border border-stone-border bg-pure-white ${photo ? "object-cover" : "object-contain p-0.5"} ${className}`}
       />
     );
   }

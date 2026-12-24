@@ -107,6 +107,7 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
     if (data.tagline !== undefined) existing.tagline = data.tagline;
     if (data.mentorBio !== undefined) existing.mentorBio = data.mentorBio;
     if (data.logoUrl !== undefined) existing.logoUrl = data.logoUrl;
+    if (data.logoStyle !== undefined) existing.logoStyle = data.logoStyle;
     if (data.faviconUrl !== undefined) existing.faviconUrl = data.faviconUrl;
     if (data.testimonials !== undefined) existing.testimonials = data.testimonials;
     if (data.introVideoUrl !== undefined) existing.introVideoUrl = data.introVideoUrl || undefined;

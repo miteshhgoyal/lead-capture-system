@@ -1,5 +1,6 @@
 "use client";
 
+import { PROFILE_IMAGE } from "@/lib/logo-style";
 import { BadgeCheck } from "lucide-react";
 import { Reveal } from "../motion/Reveal";
 import { Container, Section } from "./ui";
@@ -9,6 +10,7 @@ type MentorProps = SectionProps<"mentor">;
 
 function MentorLogo({ ctx, className }: { ctx: PageContext; className: string }) {
   if (!ctx.logoUrl) return null;
+  if (ctx.logoStyle === "profile") return <img src={ctx.logoUrl} alt={ctx.mentorName} className={`border border-hairline shadow-sm ${className} ${PROFILE_IMAGE}`} />;
   return (
     <div className={`flex items-center justify-center border border-hairline bg-bg p-3 shadow-sm ${className}`}>
       <img src={ctx.logoUrl} alt={ctx.mentorName} className="max-h-full max-w-full object-contain" />

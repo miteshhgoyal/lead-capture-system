@@ -3,6 +3,7 @@ import { getSettings } from "@/lib/settings";
 import { getRootPage } from "@/lib/page-builder/persist";
 import { generateProgramPage, isProgramPage, PROGRAM_CONTENT } from "@/lib/page-builder/program";
 import { LandingPage } from "@/components/landing/LandingPage";
+import "@/components/landing/sections/hero-image.css";
 import { FontPairingShell } from "@/components/landing/pro/fonts/FontPairingShell";
 
 export const dynamic = "force-dynamic";

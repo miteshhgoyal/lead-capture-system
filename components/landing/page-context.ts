@@ -1,3 +1,4 @@
+import type { LogoStyle } from "@/lib/logo-style";
 import type { SiteSettingsData } from "@/lib/defaults";
 import { getArchetypeWidgetBundle } from "@/lib/page-builder/archetype-data";
 import { fillString, resolveSectionContent, type PlaceholderVars } from "@/lib/page-builder/resolve";
@@ -27,6 +28,7 @@ export interface PartnerView {
   tagline?: string;
   mentorBio?: string;
   logoUrl?: string;
+  logoStyle?: LogoStyle;
   theme?: { primaryColor?: string };
   testimonials?: PartnerTestimonial[];
   introVideoUrl?: string;
@@ -151,6 +153,7 @@ export function resolvePage({
       : settings.logoUrl && settings.logoUrl !== "/tp-logo-light.png"
         ? settings.logoUrl
         : "/logo-light.png",
+    logoStyle: isCustomPartner ? partner?.logoStyle : "logo",
     mentorName: vars.partnerName,
     mentorBio:
       partner?.mentorBio ||

@@ -1,5 +1,7 @@
 "use client";
 
+// Its own file, loaded wherever the hero is drawn, so the layouts never show without their styles.
+import "../sections/hero-image.css";
 import { useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type ReactNode } from "react";
 import { ImagePlus, RefreshCw, RotateCcw, Shuffle, Trash2 } from "lucide-react";
 import { HERO_IMAGE_ACCEPT, uploadHeroImage } from "@/lib/hero-image-upload";

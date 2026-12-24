@@ -1,5 +1,7 @@
 "use client";
 
+import { LogoStylePicker } from "@/components/ui/LogoStylePicker";
+import { PROFILE_IMAGE, type LogoStyle } from "@/lib/logo-style";
 import { useEffect, useState, useTransition, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
 import { Check, ImagePlus, Loader2 } from "lucide-react";
@@ -33,6 +35,7 @@ export function PartnerSignupForm() {
   const [tagline, setTagline] = useState("");
   const [mentorBio, setMentorBio] = useState("");
   const [logoUrl, setLogoUrl] = useState("");
+  const [logoStyle, setLogoStyle] = useState<LogoStyle>("logo");
   const [primaryColor, setPrimaryColor] = useState("#3b36e0");
 
   const [hp, setHp] = useState("");
@@ -96,7 +99,7 @@ export function PartnerSignupForm() {
     startSubmit(async () => {
       try {
         // Server Action: creates the partner, sets the session and redirects to the portal in one response.
-        const res = await partnerSignupAction({ name, slug, loginId: normalizedEmail, password, email: normalizedEmail, phoneCountryCode, phoneNumber, telegramLink, whatsappGroupLink, tagline, mentorBio, logoUrl, primaryColor, hp_company: hp });
+        const res = await partnerSignupAction({ name, slug, loginId: normalizedEmail, password, email: normalizedEmail, phoneCountryCode, phoneNumber, telegramLink, whatsappGroupLink, tagline, mentorBio, logoUrl, logoStyle, primaryColor, hp_company: hp });
         if (res?.error) setError(res.error);
       } catch (err) {
         // redirect() is delivered as a navigation, not an error; anything else is a real failure.
@@ -149,11 +152,12 @@ export function PartnerSignupForm() {
         <Field label="About you"><Textarea value={mentorBio} onChange={(e) => setMentorBio(e.target.value)} rows={2} maxLength={1000} /></Field>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Logo" hint="PNG, JPG, WebP, SVG · 2 MB">
+          <div className="space-y-3">
+          <Field label="Logo or profile picture" hint="PNG, JPG, WebP, SVG · 2 MB">
             <label className="flex h-20 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-hairline-strong bg-bg text-sm text-mute hover:border-accent">
               {logoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={logoUrl} alt="Logo preview" className="max-h-16 max-w-[80%] object-contain" />
+                <img src={logoUrl} alt="Logo preview" className={logoStyle === "profile" ? `size-16 ${PROFILE_IMAGE}` : "max-h-16 max-w-[80%] object-contain"} />
               ) : uploading ? (
                 <Loader2 className="size-5 animate-spin" aria-hidden />
               ) : (
@@ -162,6 +166,8 @@ export function PartnerSignupForm() {
               <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={onLogo} className="sr-only" />
             </label>
           </Field>
+          <LogoStylePicker value={logoStyle} onChange={setLogoStyle} />
+          </div>
           <Field label="Brand colour">
             <div className="flex flex-wrap items-center gap-2">
               {PRESETS.map((c) => (
@@ -175,7 +181,7 @@ export function PartnerSignupForm() {
         <div className="flex items-center gap-3 rounded-2xl border border-hairline bg-bg p-3">
           {logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={logoUrl} alt="" className="size-10 rounded-lg border border-hairline bg-card object-contain p-0.5" />
+            <img src={logoUrl} alt="" className={logoStyle === "profile" ? `size-10 border border-hairline ${PROFILE_IMAGE}` : "size-10 rounded-lg border border-hairline bg-card object-contain p-0.5"} />
           ) : (
             <div className="flex size-10 items-center justify-center rounded-lg text-base font-bold" style={{ backgroundColor: primaryColor, color: ink }}>{(name || "?").slice(0, 1).toUpperCase()}</div>
           )}

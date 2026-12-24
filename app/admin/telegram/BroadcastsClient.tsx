@@ -26,6 +26,8 @@ import { DataTable, type Column } from "@/components/admin/DataTable";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { useToast } from "@/components/admin/Toast";
 import { UnifiedFilterBar, type UnifiedFilterDef } from "@/components/ui/UnifiedFilterBar";
+import { AttachmentPicker, MediaStrip, useAttachments } from "@/components/hub/attachments";
+import { MAX_CAPTION } from "@/lib/telegram/media-rules";
 import { BotPanel } from "@/bot/ui/BotPanel";
 
 type Status = "generating" | "pending_approval" | "sending" | "sent" | "rejected" | "failed" | "expired";
@@ -34,6 +36,8 @@ type Tab = "broadcasts" | "channels" | "log" | "bot";
 interface BroadcastRow {
   _id: string;
   text: string;
+  /** Kind of each attached file, in order. */
+  media: string[];
   createdBy: string;
   createdAt: string;
   deliveryCount: number;
@@ -64,6 +68,7 @@ interface DeliveryRow {
 interface LogRow extends DeliveryRow {
   broadcastId: string;
   original: string;
+  media: string[];
   createdBy: string;
   partnerId: string;
   groupId: string;
@@ -108,6 +113,12 @@ const STATUS: Record<Status, { label: string; variant: BadgeVariant }> = {
 };
 const ORDER: Status[] = ["generating", "pending_approval", "sending", "sent", "rejected", "failed", "expired"];
 const MAX = 4000;
+const mediaUrl = (broadcastId: string) => `/api/admin/telegram/broadcasts/${broadcastId}/media`;
+const filesLabel = (media: string[]) => {
+  const videos = media.filter((k) => k === "video").length;
+  const photos = media.length - videos;
+  return [photos && `${photos} ${photos === 1 ? "photo" : "photos"}`, videos && `${videos} ${videos === 1 ? "video" : "videos"}`].filter(Boolean).join(", ");
+};
 const fmt = (iso: string) => new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
 const ago = (iso: string | null) => {
   if (!iso) return "never";
@@ -118,7 +129,7 @@ const ago = (iso: string | null) => {
   return h < 48 ? `${h}h ago` : `${Math.round(h / 24)}d ago`;
 };
 
-export default function TelegramAdminPage() {
+export function BroadcastsClient({ trader }: { trader: boolean }) {
   const [tab, setTab] = useState<Tab>("broadcasts");
   const [logFilter, setLogFilter] = useState<{ groupId?: string; partnerId?: string; broadcastId?: string }>({});
   const openLog = (f: typeof logFilter) => {
@@ -140,22 +151,24 @@ export default function TelegramAdminPage() {
           { value: "broadcasts", label: "Send & broadcasts" },
           { value: "channels", label: "Connected channels" },
           { value: "log", label: "Message log" },
-          { value: "bot", label: "Bot" },
+          ...(trader ? [] : [{ value: "bot" as const, label: "Bot" }]),
         ]}
       />
-      {tab === "broadcasts" && <BroadcastsTab onOpenLog={openLog} />}
-      {tab === "channels" && <ChannelsTab onOpenLog={openLog} />}
+      {tab === "broadcasts" && <BroadcastsTab trader={trader} onOpenLog={openLog} />}
+      {tab === "channels" && <ChannelsTab trader={trader} onOpenLog={openLog} />}
       {tab === "log" && <LogTab initial={logFilter} />}
-      {tab === "bot" && <BotPanel />}
+      {tab === "bot" && !trader && <BotPanel />}
     </div>
   );
 }
 
 /* ───────────────────────── Send & broadcasts ───────────────────────── */
 
-function BroadcastsTab({ onOpenLog }: { onOpenLog: (f: { broadcastId: string }) => void }) {
+function BroadcastsTab({ trader, onOpenLog }: { trader: boolean; onOpenLog: (f: { broadcastId: string }) => void }) {
   const { showToast } = useToast();
   const [text, setText] = useState("");
+  const att = useAttachments();
+  const limit = att.files.length ? MAX_CAPTION : MAX;
   const [autoSend, setAutoSend] = useState(true);
   const [scope, setScope] = useState<"all" | "primary">("all");
   const [confirming, setConfirming] = useState(false);
@@ -207,7 +220,7 @@ function BroadcastsTab({ onOpenLog }: { onOpenLog: (f: { broadcastId: string }) 
       const res = await fetch("/api/admin/telegram/broadcasts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, autoSend, scope }),
+        body: JSON.stringify({ text, media: att.ids, autoSend, scope }),
       });
       const data = await res.json();
       if (res.ok && data.ok) {
@@ -220,6 +233,7 @@ function BroadcastsTab({ onOpenLog }: { onOpenLog: (f: { broadcastId: string }) 
           data.deliveries > 0 ? "success" : "info"
         );
         setText("");
+        att.clear();
         setPage(1);
         await load();
       } else showToast(data.error ?? "Could not create the broadcast.", "error");
@@ -234,10 +248,13 @@ function BroadcastsTab({ onOpenLog }: { onOpenLog: (f: { broadcastId: string }) 
   return (
     <div className="space-y-6">
       <Card className="space-y-4">
-        <CardHeader title="Compose broadcast" description="Write as yourself. Names in Settings → names to replace swap automatically." />
-        <Field label="Message" hint={`${text.length}/${MAX}`}>
-          <Textarea rows={6} maxLength={MAX} value={text} onChange={(e) => setText(e.target.value)} placeholder="Write the message for all partners…" />
-        </Field>
+        <CardHeader title="Compose broadcast" description={trader ? "Write as yourself. The AI rewrites the text for each partner. Photos and videos are sent as they are." : "Write as yourself. Names in Settings → names to replace swap automatically. Photos and videos are sent as they are."} />
+        <div {...att.zone}>
+          <Field label="Message" hint={`${text.length}/${limit}`} error={text.length > limit ? `Up to ${limit} characters${att.files.length ? " with photos or videos attached" : ""}` : undefined}>
+            <Textarea rows={6} maxLength={MAX} value={text} onChange={(e) => setText(e.target.value)} placeholder="Write the message for all partners…" />
+          </Field>
+          <AttachmentPicker att={att} />
+        </div>
         <p className="-mt-1 text-xs text-mute">
           Placeholders: <code className="font-mono">{"{name}"}</code> <code className="font-mono">{"{link}"}</code>{" "}
           <code className="font-mono">{"{telegram}"}</code>.
@@ -272,7 +289,7 @@ function BroadcastsTab({ onOpenLog }: { onOpenLog: (f: { broadcastId: string }) 
           </p>
           <Button
             onClick={() => setConfirming(true)}
-            disabled={!text.trim() || sending || reach.groups === 0}
+            disabled={(!text.trim() && !att.files.length) || text.length > limit || !!att.problem || sending || reach.groups === 0}
             loading={sending}
             icon={<Send className="size-4" strokeWidth={1.5} aria-hidden="true" />}
           >
@@ -341,11 +358,12 @@ function BroadcastsTab({ onOpenLog }: { onOpenLog: (f: { broadcastId: string }) 
             {rows.map((r) => (
               <li key={r._id} className="flex flex-wrap items-start justify-between gap-3 px-5 py-4 transition hover:bg-surface-hover">
                 <button type="button" onClick={() => setOpen(r._id)} className="min-w-0 flex-1 text-left">
-                  <p className="line-clamp-2 whitespace-pre-wrap break-words text-sm text-ink">{r.text}</p>
+                  <p className="line-clamp-2 whitespace-pre-wrap break-words text-sm text-ink">{r.text || `(${filesLabel(r.media)})`}</p>
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-mute">
                     <span>
                       {fmt(r.createdAt)} · {r.createdBy} · {r.deliveryCount} channels{r.scope === "primary" ? " (landing pages)" : ""}
                     </span>
+                    {r.media.length > 0 && r.text && <Badge variant="mute">{filesLabel(r.media)}</Badge>}
                     <Badge variant={r.autoSend ? "accent" : "mute"}>{r.autoSend ? "Auto-send" : "Partner approval"}</Badge>
                     {ORDER.filter((s) => r.counts[s]).map((s) => (
                       <Badge key={s} variant={STATUS[s].variant}>
@@ -391,7 +409,7 @@ function BroadcastsTab({ onOpenLog }: { onOpenLog: (f: { broadcastId: string }) 
 
 function BroadcastDrawer({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => Promise<void> }) {
   const { showToast } = useToast();
-  const [data, setData] = useState<{ broadcast: { text: string; createdAt: string; autoSend: boolean }; deliveries: DeliveryRow[] } | null>(null);
+  const [data, setData] = useState<{ broadcast: { text: string; media: string[]; createdAt: string; autoSend: boolean }; deliveries: DeliveryRow[] } | null>(null);
   const [retrying, setRetrying] = useState(false);
 
   const load = useCallback(async () => {
@@ -434,9 +452,10 @@ function BroadcastDrawer({ id, onClose, onChanged }: { id: string; onClose: () =
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="whitespace-pre-wrap break-words rounded-xl border border-hairline bg-bg p-4 text-sm text-ink">
-            {data.broadcast.text}
-          </div>
+          <MediaStrip base={mediaUrl(id)} kinds={data.broadcast.media} />
+          {data.broadcast.text && (
+            <div className="whitespace-pre-wrap break-words rounded-xl border border-hairline bg-bg p-4 text-sm text-ink">{data.broadcast.text}</div>
+          )}
           {failedRewrites > 0 && (
             <Button
               variant="secondary"
@@ -491,7 +510,7 @@ function DeliveryCard({ d }: { d: DeliveryRow & { createdAt?: string; original?:
 
 /* ───────────────────────── Connected channels ───────────────────────── */
 
-function ChannelsTab({ onOpenLog }: { onOpenLog: (f: { groupId: string }) => void }) {
+function ChannelsTab({ trader, onOpenLog }: { trader: boolean; onOpenLog: (f: { groupId: string }) => void }) {
   const { showToast } = useToast();
   const [toDisconnect, setToDisconnect] = useState<ChannelRow | null>(null);
   const [forceTarget, setForceTarget] = useState<ChannelRow | null>(null);
@@ -609,7 +628,7 @@ function ChannelsTab({ onOpenLog }: { onOpenLog: (f: { groupId: string }) => voi
           <Button variant="ghost" size="sm" onClick={() => onOpenLog({ groupId: c._id })}>
             Messages
           </Button>
-          {c.active && (
+          {c.active && !trader && (
             <Button
               variant="ghost"
               size="sm"
@@ -835,7 +854,8 @@ function LogTab({ initial }: { initial: { groupId?: string; partnerId?: string; 
       header: "Message",
       render: (d) => (
         <div className="max-w-md text-ink-black">
-          <p className="line-clamp-2 whitespace-pre-wrap break-words">{d.preview ?? d.sourceText ?? d.original}</p>
+          <p className="line-clamp-2 whitespace-pre-wrap break-words">{d.preview || d.sourceText || d.original || `(${filesLabel(d.media)})`}</p>
+          {d.media.length > 0 && (d.preview || d.original) && <p className="mt-1 text-xs text-warm-gray">{filesLabel(d.media)}</p>}
           {d.error && <p className="mt-1 text-xs font-medium text-down">{d.error}</p>}
         </div>
       ),
@@ -933,10 +953,11 @@ function LogTab({ initial }: { initial: { groupId?: string; partnerId?: string; 
       {open && (
         <Drawer isOpen onClose={() => setOpen(null)} title="Message">
           <div className="space-y-4">
+            <MediaStrip base={mediaUrl(open.broadcastId)} kinds={open.media} />
             <DeliveryCard d={open} />
             <div className="space-y-1.5 rounded-[10px] border border-stone-border bg-stone-canvas p-4 text-xs text-warm-gray">
               <p className="font-medium text-ink-black">Original broadcast</p>
-              <p className="whitespace-pre-wrap break-words">{open.original}</p>
+              <p className="whitespace-pre-wrap break-words">{open.original || `(${filesLabel(open.media)})`}</p>
               <p>by {open.createdBy}{open.telegramMessageId ? ` · Telegram message #${open.telegramMessageId}` : ""}</p>
             </div>
           </div>

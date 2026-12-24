@@ -1,5 +1,6 @@
 import { Schema, type Model, type Types } from "mongoose";
 import { defineModel } from "./define";
+import type { MediaKind } from "./MediaFile";
 
 export const BROADCAST_SCOPES = ["all", "primary"] as const;
 export type BroadcastScope = (typeof BROADCAST_SCOPES)[number];
@@ -7,7 +8,10 @@ export type BroadcastScope = (typeof BROADCAST_SCOPES)[number];
 /** One message written by the company. Fans out to one Delivery per connected channel. */
 export interface IBroadcast {
   _id: Types.ObjectId;
+  /** Empty when only photos or videos were sent. */
   text: string;
+  /** Photos and videos, in order. The files expire (see MediaFile), the kinds stay. */
+  media: { fileId: string; kind: MediaKind }[];
   createdBy: string;
   deliveryCount: number;
   /** Post automatically right after the AI rewrite (no partner approval). */
@@ -20,7 +24,8 @@ export interface IBroadcast {
 
 const broadcastSchema = new Schema<IBroadcast>(
   {
-    text: { type: String, required: true },
+    text: { type: String, default: "" },
+    media: { type: [{ _id: false, fileId: { type: String, required: true }, kind: { type: String, required: true } }], default: [] },
     createdBy: { type: String, required: true },
     deliveryCount: { type: Number, default: 0 },
     autoSend: { type: Boolean, default: false },

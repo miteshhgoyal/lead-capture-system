@@ -2,26 +2,33 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { KeyRound, Lock, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
-import { Button, Drawer, ErrorState, Field, Input, NativeSelect, PageHeader, Skeleton, Switch } from "@/components/admin/AdminPrimitives";
+import { Badge, Button, Card, CardHeader, Drawer, ErrorState, Field, Input, NativeSelect, PageHeader, Skeleton, Switch } from "@/components/admin/AdminPrimitives";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { ResetPasswordModal } from "@/components/admin/ResetPasswordModal";
 import { useToast } from "@/components/admin/Toast";
 import { TeamTree, TreeTotalsRow } from "@/components/admin/TeamTree";
 import type { AdminTree, TreeNode } from "@/lib/admin-tree";
 
-type FormState = { id: string | null; name: string; email: string; phone: string; isActive: boolean; password: string; parentId: string };
-const EMPTY: FormState = { id: null, name: "", email: "", phone: "", isActive: true, password: "", parentId: "" };
+type Role = "subadmin" | "trader";
+interface Trader { adminId: string; name: string; email: string; phone: string; isActive: boolean; lastLoginAt: string | null }
+/** What the reset and delete dialogs need, for both kinds of account. */
+type Account = { role: Role; adminId?: string; name: string; email?: string };
+const LABEL: Record<Role, string> = { subadmin: "sub-admin", trader: "trader" };
+
+type FormState = { role: Role; id: string | null; name: string; email: string; phone: string; isActive: boolean; password: string; parentId: string };
+const EMPTY: FormState = { role: "subadmin", id: null, name: "", email: "", phone: "", isActive: true, password: "", parentId: "" };
 
 export function UsersClient() {
   const { showToast } = useToast();
   const [tree, setTree] = useState<AdminTree | null>(null);
+  const [traders, setTraders] = useState<Trader[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState<FormState | null>(null);
   const [saving, setSaving] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<TreeNode | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Account | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [resetTarget, setResetTarget] = useState<TreeNode | null>(null);
+  const [resetTarget, setResetTarget] = useState<Account | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -31,6 +38,7 @@ export function UsersClient() {
       const data = await res.json();
       if (!res.ok || !data.ok) throw new Error(data.error || "Could not load users");
       setTree(data.tree);
+      setTraders(data.traders);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load users");
     } finally {
@@ -48,6 +56,7 @@ export function UsersClient() {
     setSaving(true);
     try {
       const body: Record<string, unknown> = { name: form.name, email: form.email, phone: form.phone, parentId: form.parentId || null };
+      if (!form.id) body.role = form.role;
       if (form.id) body.isActive = form.isActive;
       if (form.password) body.password = form.password;
       const res = await fetch(form.id ? `/api/admin/users/${form.id}` : "/api/admin/users", {
@@ -74,7 +83,7 @@ export function UsersClient() {
       const res = await fetch(`/api/admin/users/${deleteTarget.adminId}`, { method: "DELETE" });
       const data = await res.json();
       if (!res.ok || !data.ok) throw new Error(data.error || "Could not delete");
-      showToast("Sub-admin deleted.", "success");
+      showToast(`${deleteTarget.role === "trader" ? "Trader" : "Sub-admin"} deleted.`, "success");
       setDeleteTarget(null);
       await load();
     } catch (e) {
@@ -92,7 +101,7 @@ export function UsersClient() {
       <>
         <button
           type="button"
-          onClick={() => setForm({ id: n.adminId!, name: n.name, email: n.email ?? "", phone: n.phone ?? "", isActive: n.isActive !== false, password: "", parentId: n.parentId ?? "" })}
+          onClick={() => setForm({ role: "subadmin", id: n.adminId!, name: n.name, email: n.email ?? "", phone: n.phone ?? "", isActive: n.isActive !== false, password: "", parentId: n.parentId ?? "" })}
           className="inline-flex size-8 items-center justify-center rounded-full text-warm-gray transition hover:bg-stone-canvas hover:text-ink-black"
           aria-label={`Edit ${n.name}`}
           title="Edit"
@@ -101,7 +110,7 @@ export function UsersClient() {
         </button>
         <button
           type="button"
-          onClick={() => setResetTarget(n)}
+          onClick={() => setResetTarget({ role: "subadmin", adminId: n.adminId, name: n.name, email: n.email })}
           className="inline-flex size-8 items-center justify-center rounded-full text-warm-gray transition hover:bg-stone-canvas hover:text-ink-black"
           aria-label={`Reset password for ${n.name}`}
           title="Reset password"
@@ -119,7 +128,7 @@ export function UsersClient() {
         ) : (
           <button
             type="button"
-            onClick={() => setDeleteTarget(n)}
+            onClick={() => setDeleteTarget({ role: "subadmin", adminId: n.adminId, name: n.name, email: n.email })}
             className="inline-flex size-8 items-center justify-center rounded-full text-warm-gray transition hover:bg-down-bg hover:text-down"
             aria-label={`Delete ${n.name}`}
             title="Delete"
@@ -134,16 +143,19 @@ export function UsersClient() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Sub-"
-        highlight="admins"
-        description="One admin, many sub-admins. Each sub-admin adds and manages their own partners. See who created which partner and the leads and revenue each sub-admin's partners bring in. Anyone can still sign up as a partner on the home page."
+        title="Sub-admins"
+        highlight="and traders"
+        description="One admin, many sub-admins. Each sub-admin adds and manages their own partners. Traders only push AI broadcasts. See who created which partner and the leads and revenue each sub-admin's partners bring in. Anyone can still sign up as a partner on the home page."
       >
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="secondary" onClick={() => void load()} icon={<RefreshCw className="size-4" strokeWidth={1.5} aria-hidden="true" />}>
             Refresh
           </Button>
           <Button onClick={() => setForm({ ...EMPTY })} icon={<Plus className="size-4" strokeWidth={1.5} aria-hidden="true" />}>
             Add sub-admin
+          </Button>
+          <Button variant="secondary" onClick={() => setForm({ ...EMPTY, role: "trader" })} icon={<Plus className="size-4" strokeWidth={1.5} aria-hidden="true" />}>
+            Add trader
           </Button>
         </div>
       </PageHeader>
@@ -160,18 +172,45 @@ export function UsersClient() {
           <TreeTotalsRow totals={tree.totals} revenueAvailable={tree.revenueAvailable} />
           {!tree.revenueAvailable && <p className="text-xs text-warm-gray">Revenue needs the Sales CRM connection (SALES_DB_URI), so it shows as —.</p>}
           <TeamTree tree={tree} actions={actions} />
+          <Card>
+            <CardHeader title="Traders" description="They sign in at /admin/login and only see AI broadcasts, where they push messages, photos and videos to every partner's channel." />
+            {traders.length === 0 ? (
+              <p className="text-sm text-warm-gray">No traders yet.</p>
+            ) : (
+              <ul className="divide-y divide-stone-border">
+                {traders.map((t) => (
+                  <li key={t.adminId} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                    <div className="min-w-0">
+                      <p className="flex items-center gap-2 text-sm font-medium text-ink-black">
+                        <span className="truncate">{t.name}</span>
+                        <Badge variant={t.isActive ? "up" : "mute"}>{t.isActive ? "Active" : "Inactive"}</Badge>
+                      </p>
+                      <p className="truncate text-xs text-warm-gray">
+                        {t.email} · {t.lastLoginAt ? `last sign-in ${new Date(t.lastLoginAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}` : "never signed in"}
+                      </p>
+                    </div>
+                    <div className="flex gap-1">
+                      <Button size="sm" variant="ghost" onClick={() => setForm({ ...EMPTY, role: "trader", id: t.adminId, name: t.name, email: t.email, phone: t.phone, isActive: t.isActive })}>Edit</Button>
+                      <Button size="sm" variant="ghost" onClick={() => setResetTarget({ ...t, role: "trader" })}>Reset password</Button>
+                      <Button size="sm" variant="ghost" className="text-down hover:bg-down-bg" onClick={() => setDeleteTarget({ ...t, role: "trader" })}>Delete</Button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
         </>
       ) : null}
 
       <Drawer
         isOpen={form !== null}
-        title={form?.id ? "Edit sub-admin" : "Add sub-admin"}
-        description={form?.id ? "Changes apply right away. A deactivated user is signed out within 30 seconds." : "They sign in at /admin/login and only see themselves and the partners and sub-admins below them."}
+        title={`${form?.id ? "Edit" : "Add"} ${LABEL[form?.role ?? "subadmin"]}`}
+        description={form?.id ? "Changes apply right away. A deactivated user is signed out within 30 seconds." : form?.role === "trader" ? "They sign in at /admin/login and only get the AI broadcasts area." : "They sign in at /admin/login and only see themselves and the partners and sub-admins below them."}
         onClose={() => setForm(null)}
         footer={
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setForm(null)}>Cancel</Button>
-            <Button onClick={() => void save()} loading={saving}>{form?.id ? "Save changes" : "Create sub-admin"}</Button>
+            <Button onClick={() => void save()} loading={saving}>{form?.id ? "Save changes" : `Create ${LABEL[form?.role ?? "subadmin"]}`}</Button>
           </div>
         }
       >
@@ -186,6 +225,7 @@ export function UsersClient() {
             <Field label="Phone">
               <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} maxLength={30} />
             </Field>
+            {form.role === "subadmin" && (
             <Field label="Reports to" hint="They are visible to this sub-admin">
               <NativeSelect aria-label="Reports to" value={form.parentId} onChange={(e) => setForm({ ...form, parentId: e.target.value })}>
                 <option value="">Admin (top level)</option>
@@ -198,6 +238,7 @@ export function UsersClient() {
                   ))}
               </NativeSelect>
             </Field>
+            )}
             <Field label={form.id ? "New password" : "Password"} required={!form.id} hint={form.id ? "Leave empty to keep the current password" : "At least 8 characters"}>
               <Input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} autoComplete="new-password" />
             </Field>
@@ -216,7 +257,7 @@ export function UsersClient() {
         loginUrl={`${typeof window !== "undefined" ? window.location.origin : ""}/admin/login`}
         onClose={() => setResetTarget(null)}
         onSubmit={async ({ password }) => {
-          if (!resetTarget?.adminId) return "No sub-admin selected";
+          if (!resetTarget?.adminId) return "No account selected";
           const res = await fetch(`/api/admin/users/${resetTarget.adminId}`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
@@ -230,9 +271,9 @@ export function UsersClient() {
 
       <ConfirmDialog
         isOpen={deleteTarget !== null}
-        title={`Delete ${deleteTarget?.name ?? "sub-admin"}?`}
-        message="This sub-admin has no partners. Their login is removed permanently."
-        confirmLabel="Delete sub-admin"
+        title={`Delete ${deleteTarget?.name ?? "account"}?`}
+        message={deleteTarget?.role === "trader" ? "Their login is removed permanently. Broadcasts they sent stay in the history." : "This sub-admin has no partners. Their login is removed permanently."}
+        confirmLabel={`Delete ${LABEL[deleteTarget?.role ?? "subadmin"]}`}
         variant="danger"
         loading={deleting}
         onConfirm={() => void remove()}

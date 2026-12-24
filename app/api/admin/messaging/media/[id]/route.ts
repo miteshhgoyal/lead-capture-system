@@ -18,7 +18,7 @@ export const PUT = scoped<{ id: string }>(async ({ req, sp, admin, params }) => 
   const done = (await MediaPart.countDocuments({ fileId: f._id })) === f.parts;
   if (done) await MediaFile.updateOne({ _id: f._id }, { $set: { ready: true } });
   return json({ ok: true, ready: done });
-});
+}, { trader: true });
 
 /** Preview in the history. */
 export const GET = scoped<{ id: string }>(async ({ params, scope }) => {

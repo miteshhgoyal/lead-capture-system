@@ -18,6 +18,7 @@ import {
 } from "@/components/admin/AdminPrimitives";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { DataTable, type Column } from "@/components/admin/DataTable";
+import { MediaStrip } from "@/components/hub/attachments";
 import { useToast } from "@/components/admin/Toast";
 import { STYLE_MAX, STYLE_PRESETS, isPresetStyle } from "@/lib/telegram/styles";
 import { ChannelConnect } from "@/components/partner/ChannelConnect";
@@ -42,6 +43,8 @@ export interface DeliveryView {
   group: string;
   groupActive: boolean;
   original: string;
+  /** Kind of each attached photo or video. */
+  media: string[];
   preview: string | null;
   unchanged: boolean;
   autoApproved: boolean;
@@ -511,15 +514,16 @@ function PendingCard({ d, autoApprove }: { d: DeliveryView; autoApprove: boolean
         </span>
       </div>
 
+      <MediaStrip base={`/api/partner/telegram/media/${d._id}`} kinds={d.media} />
       {d.status === "generating" && !d.preview ? (
         <p className="flex items-center gap-2 text-sm text-mute">
           <Loader2 className="size-4 animate-spin text-blue-edge" aria-hidden="true" /> Writing a version in your style…
         </p>
       ) : (
-        <div className="whitespace-pre-wrap break-words rounded-xl border border-hairline bg-bg/60 p-4 text-sm text-ink">{d.preview}</div>
+        (d.preview || !d.media.length) && <div className="whitespace-pre-wrap break-words rounded-xl border border-hairline bg-bg/60 p-4 text-sm text-ink">{d.preview}</div>
       )}
 
-      {d.unchanged && d.status === "pending_approval" && (
+      {d.unchanged && d.preview && d.status === "pending_approval" && (
         <p className="text-xs text-mute">This preview is the same as the original message.</p>
       )}
       {d.error && d.status !== "generating" && (
@@ -623,7 +627,7 @@ function HistoryCard({ items }: { items: DeliveryView[] }) {
       header: "Message",
       render: (d) => (
         <div className="max-w-md text-ink-black">
-          <p className="line-clamp-2 whitespace-pre-wrap break-words">{d.preview ?? d.original}</p>
+          <p className="line-clamp-2 whitespace-pre-wrap break-words">{d.preview || d.original || "(photo or video)"}</p>
           {d.autoApproved && <p className="mt-1 text-xs font-medium text-blue-edge">Auto-approved</p>}
           {d.status === "failed" && d.error && <p className="mt-1 text-xs font-medium text-down">{d.error}</p>}
         </div>

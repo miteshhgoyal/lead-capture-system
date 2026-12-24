@@ -1,7 +1,7 @@
 import { jwtVerify } from "jose";
 
 /** Shared by lib/admin-auth.ts (server) and proxy.ts, so it must not import next/headers or Node-only APIs. */
-export type AdminRole = "superadmin" | "admin" | "subadmin";
+export type AdminRole = "superadmin" | "admin" | "subadmin" | "trader";
 
 export interface AdminClaims {
   email: string;
@@ -22,7 +22,8 @@ export async function readAdminToken(token: string | undefined): Promise<AdminCl
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, adminKey(), { algorithms: ["HS256"] });
-    const role = payload.role === "subadmin" || payload.role === "superadmin" ? payload.role : "admin";
+    const role = (payload.role ?? "admin") as AdminRole;
+    if (!["superadmin", "admin", "subadmin", "trader"].includes(role)) return null;
     return {
       email: (payload.email as string) || "admin@example.com",
       id: payload.sub,
@@ -48,7 +49,21 @@ const SUBADMIN_APIS = [
   /^\/api\/admin\/change-password$/,
 ];
 
-export function subadminMayAccess(pathname: string): boolean {
+/** A trader only has the AI broadcast area. */
+const TRADER_PAGES = [/^\/admin\/telegram$/, /^\/admin\/login$/];
+const TRADER_APIS = [
+  /^\/api\/admin\/telegram\/(broadcasts|deliveries|channels)$/,
+  /^\/api\/admin\/telegram\/broadcasts\/.+$/,
+  /^\/api\/admin\/messaging\/media(\/[^/]+)?$/,
+  /^\/api\/admin\/(login|logout)$/,
+];
+
+const matches = (pathname: string, pages: RegExp[], apis: RegExp[]): boolean => {
   const p = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
-  return (p.startsWith("/api/") ? SUBADMIN_APIS : SUBADMIN_PAGES).some((re) => re.test(p));
-}
+  return (p.startsWith("/api/") ? apis : pages).some((re) => re.test(p));
+};
+export const subadminMayAccess = (pathname: string): boolean => matches(pathname, SUBADMIN_PAGES, SUBADMIN_APIS);
+export const traderMayAccess = (pathname: string): boolean => matches(pathname, TRADER_PAGES, TRADER_APIS);
+
+/** Where each role lands after signing in, and when it opens something that is not theirs. */
+export const homeFor = (role: AdminRole): string => (role === "trader" ? "/admin/telegram" : role === "subadmin" ? "/admin/overview" : "/admin");

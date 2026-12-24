@@ -24,7 +24,8 @@ export default async function TelegramPage() {
     TelegramGroup.find({ partnerId: partner._id }).sort({ active: -1, isPrimary: -1, connectedAt: -1 }).lean(),
     Delivery.find({ partnerId: partner._id }).sort({ createdAt: -1 }).limit(60).lean(),
   ]);
-  const broadcasts = await Broadcast.find({ _id: { $in: deliveries.map((d) => d.broadcastId) } }).select("text").lean();
+  const broadcasts = await Broadcast.find({ _id: { $in: deliveries.map((d) => d.broadcastId) } }).select("text media").lean();
+  const media = new Map(broadcasts.map((b) => [String(b._id), (b.media ?? []).map((m) => m.kind as string)]));
   const original = new Map(broadcasts.map((b) => [String(b._id), b.text]));
   const groupTitle = new Map(groups.map((g) => [String(g._id), g.title]));
   const groupActive = new Map(groups.map((g) => [String(g._id), g.active]));
@@ -50,6 +51,7 @@ export default async function TelegramPage() {
     group: groupTitle.get(String(d.groupId)) ?? "Unknown channel",
     groupActive: groupActive.get(String(d.groupId)) ?? false,
     original: original.get(String(d.broadcastId)) ?? "",
+    media: media.get(String(d.broadcastId)) ?? [],
     preview: d.preview ?? null,
     unchanged: d.unchanged ?? false,
     autoApproved: d.autoApproved ?? false,

@@ -2,7 +2,7 @@
 
 import { LogoStylePicker } from "@/components/ui/LogoStylePicker";
 import { PROFILE_IMAGE, type LogoStyle } from "@/lib/logo-style";
-import { useEffect, useState, useTransition, useCallback, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useTransition, useCallback, type ReactNode } from "react";
 import {
   ArrowRight,
   Check,
@@ -35,7 +35,7 @@ import {
   Switch,
   Textarea,
 } from "@/components/admin/AdminPrimitives";
-import { Drawer } from "@/components/admin/Drawer";
+import { FormModal, FormSection } from "@/components/admin/FormModal";
 import { BulkPartnersDrawer } from "@/components/admin/BulkPartnersDrawer";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
@@ -64,6 +64,7 @@ interface TestimonialInput {
 }
 
 const MAX_TESTIMONIALS = 6;
+type FormTab = "details" | "content" | "branding" | "design" | "access";
 
 interface PartnerItem {
   _id: string;
@@ -131,6 +132,10 @@ export default function PartnersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [tab, setTab] = useState<FormTab>("details");
+  /** The design tab draws live previews, so it is built on the first visit. */
+  const [designSeen, setDesignSeen] = useState(false);
+  const [discardOpen, setDiscardOpen] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [editingPartner, setEditingPartner] = useState<PartnerItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<PartnerItem | null>(null);
@@ -228,6 +233,34 @@ export default function PartnersPage() {
     return () => clearTimeout(timer);
   }, [slug, drawerOpen, editingPartner]);
 
+  // What the form looked like when it opened: closing asks first only if something changed.
+  const formState = JSON.stringify([name, slug, email, phoneCountryCode, phoneNumber, telegramLink, whatsappLink, zoomLink, tagline, mentorBio, introVideoUrl, socialLinks, testimonials, logoUrl, logoStyle, primaryColor, isActive, sharePercent]);
+  const opened = useRef("");
+  const remember = useEffectEvent(() => {
+    opened.current = formState;
+  });
+  useEffect(() => {
+    if (drawerOpen) remember();
+  }, [drawerOpen, editingPartner]);
+  const requestClose = () => {
+    if (isSaving || discardOpen) return;
+    if (formState !== opened.current) setDiscardOpen(true);
+    else setDrawerOpen(false);
+  };
+  const openTab = (t: FormTab) => {
+    setTab(t);
+    if (t === "design") setDesignSeen(true);
+  };
+  const hasDesign = !!editingPartner && (proEnabled || !!editingPartner.themeConfig?.styleId);
+  const formTabs: { value: FormTab; label: string }[] = [
+    { value: "details", label: "Details" },
+    { value: "content", label: "Page content" },
+    { value: "branding", label: "Branding" },
+    ...(hasDesign ? [{ value: "design" as const, label: "Design and layout" }] : []),
+    { value: "access", label: isSub ? "Status and login" : "Status, share and login" },
+  ];
+  const siteHost = typeof window !== "undefined" ? window.location.host : "";
+
   const openCreateModal = () => {
     setEditingPartner(null);
     setName("");
@@ -250,6 +283,8 @@ export default function PartnersPage() {
     setPrimaryColor(DEFAULT_LANDING_ACCENT);
     setSharePercent("0");
     setIsActive(true);
+    setTab("details");
+    setDesignSeen(false);
     setDrawerOpen(true);
   };
 
@@ -277,6 +312,8 @@ export default function PartnersPage() {
     setSharePercent(String(partner.sharePercent ?? 0));
     setLoginId(partner.loginId || "");
     setNewPassword("");
+    setTab("details");
+    setDesignSeen(false);
     setDrawerOpen(true);
   };
 
@@ -402,13 +439,22 @@ export default function PartnersPage() {
     }
   };
 
-  const handleSavePartner = async (e: React.FormEvent) => {
+  const handleSavePartner = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    // A wrong field may sit in another tab: open that tab, then point at the field.
+    const bad = e.currentTarget.querySelector<HTMLInputElement>("input:invalid, select:invalid, textarea:invalid");
+    if (bad) {
+      setTab((bad.closest<HTMLElement>("[data-tab]")?.dataset.tab as FormTab) ?? "details");
+      requestAnimationFrame(() => bad.reportValidity());
+      return;
+    }
     if (slugStatus === "unavailable") {
-      showToast(slugReason || "Please choose a valid slug", "error");
+      setTab("details");
+      showToast(slugReason || "Please choose a valid page link", "error");
       return;
     }
     if (!isValidMobile(phoneCountryCode, phoneNumber)) {
+      setTab("details");
       showToast("Enter a valid mobile number (India: 10 digits starting with 6-9).", "error");
       return;
     }
@@ -1083,169 +1129,237 @@ export default function PartnersPage() {
         />
       </div>
 
-      {/* Create / Edit Drawer */}
-      <Drawer
+      {/* Create / Edit */}
+      <FormModal
         isOpen={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        title={editingPartner ? `Edit Partner: ${editingPartner.name}` : "Create New Partner"}
+        onClose={requestClose}
+        title={editingPartner ? editingPartner.name : "Add new partner"}
+        description={editingPartner ? `/${editingPartner.slug}` : "Name, phone, email and Telegram are required. The rest can be added later."}
+        leading={editingPartner ? renderAvatar(editingPartner) : undefined}
+        actions={
+          editingPartner && (
+            <a
+              href={`/${editingPartner.slug}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-stone-border px-3 text-xs font-medium text-ink-black transition hover:bg-stone-canvas"
+            >
+              View page <ExternalLink className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
+            </a>
+          )
+        }
+        tabs={formTabs}
+        tab={tab}
+        onTab={openTab}
+        footer={
+          tab === "design" ? (
+            <>
+              <p className="mr-auto text-xs text-warm-gray">Changes in this tab have their own save buttons.</p>
+              <Button type="button" variant="secondary" onClick={requestClose}>
+                Close
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button type="button" variant="secondary" onClick={requestClose}>
+                Cancel
+              </Button>
+              <Button type="submit" form="partner-form" loading={isSaving} disabled={uploadingLogo}>
+                {editingPartner ? "Save changes" : "Create partner"}
+              </Button>
+            </>
+          )
+        }
       >
-        <form onSubmit={handleSavePartner} className="space-y-5">
-          <Field label="Partner / Mentor Name" required>
-            <Input
-              required
-              placeholder="e.g. Aman Singh"
-              value={name}
-              onChange={(e) => handleNameChange(e.target.value)}
-            />
-          </Field>
-
-          <div>
-            <Field label="Custom Slug" required>
-              <Input
-                required
-                placeholder="aman-singh"
-                value={slug}
-                onChange={(e) => setSlug(slugify(e.target.value))}
-              />
-            </Field>
-            <div className="mt-1.5 min-h-4 text-xs font-semibold">
-              {slugStatus === "checking" && <span className="animate-pulse text-mute">Checking...</span>}
-              {slugStatus === "available" && (
-                <span className="inline-flex items-center gap-1 text-up">
-                  <Check className="size-3.5" strokeWidth={2} aria-hidden="true" /> Available
-                </span>
-              )}
-              {slugStatus === "unavailable" && (
-                <span className="inline-flex items-start gap-1 text-down">
-                  <X className="mt-0.5 size-3.5 shrink-0" strokeWidth={2} aria-hidden="true" /> <span>{slugReason}</span>
-                </span>
-              )}
-            </div>
-            <p className="mt-1 break-all font-mono text-xs text-mute">
-              Live URL: domain.com/{slug || "slug"}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="Official Phone Number" required>
-              <PhoneInput code={phoneCountryCode} number={phoneNumber} onCode={setPhoneCountryCode} onNumber={setPhoneNumber} required />
-            </Field>
-            <Field label="Official Email" required>
-              <Input
-                required
-                type="email"
-                placeholder="partner@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </Field>
-          </div>
-
-          {editingPartner?.onboarding?.club === "opened" && (
-            <p className="-mt-2 text-xs text-mute">
-              This partner&apos;s club account is open. Changing the phone or email moves their club login to the new details and signs out the old number.
-            </p>
-          )}
-          {editingPartner?.bynixReferralLink && (
-            <p className="-mt-2 break-all text-xs text-mute">
-              Bynix referral link (set by partner): <span className="font-mono">{editingPartner.bynixReferralLink}</span>
-            </p>
-          )}
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="Telegram Channel Link" required={telegramRequired} hint="Channel, not group">
-              <Input
-                required={telegramRequired}
-                type="url"
-                placeholder="https://t.me/amansidhu"
-                value={telegramLink}
-                onChange={(e) => setTelegramLink(e.target.value)}
-              />
-            </Field>
-
-            <Field label="WhatsApp Community Link" hint="Optional">
-              <Input
-                type="url"
-                placeholder="https://chat.whatsapp.com/..."
-                value={whatsappLink}
-                onChange={(e) => setWhatsappLink(e.target.value)}
-              />
-            </Field>
-          </div>
-
-          <Field label="Custom Hero Headline / Tagline" hint="Optional">
-            <Input
-              placeholder="e.g. Master High-Probability Price Action With Aman"
-              value={tagline}
-              onChange={(e) => setTagline(e.target.value)}
-            />
-          </Field>
-
-          <Field label="Mentor Bio" hint="Optional">
-            <Textarea
-              rows={3}
-              placeholder="Short bio or credentials displayed in the 'About Mentor' section..."
-              value={mentorBio}
-              onChange={(e) => setMentorBio(e.target.value)}
-            />
-          </Field>
-
-          <Field
-            label="Intro Video URL"
-            hint="Optional · YouTube, Vimeo, or Cloudinary MP4 URL only"
-          >
-            <Input
-              type="url"
-              placeholder="https://www.youtube.com/watch?v=..."
-              value={introVideoUrl}
-              onChange={(e) => setIntroVideoUrl(e.target.value)}
-              maxLength={500}
-            />
-          </Field>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field label="YouTube URL" hint="Optional">
-              <Input
-                type="url"
-                placeholder="https://youtube.com/@..."
-                value={socialLinks.youtube ?? ""}
-                onChange={(e) => setSocialLinks((prev) => ({ ...prev, youtube: e.target.value }))}
-              />
-            </Field>
-            <Field label="Instagram URL" hint="Optional">
-              <Input
-                type="url"
-                placeholder="https://instagram.com/..."
-                value={socialLinks.instagram ?? ""}
-                onChange={(e) => setSocialLinks((prev) => ({ ...prev, instagram: e.target.value }))}
-              />
-            </Field>
-            <Field label="X / Twitter URL" hint="Optional">
-              <Input
-                type="url"
-                placeholder="https://x.com/..."
-                value={socialLinks.twitter ?? ""}
-                onChange={(e) => setSocialLinks((prev) => ({ ...prev, twitter: e.target.value }))}
-              />
-            </Field>
-            <Field label="Website URL" hint="Optional">
-              <Input
-                type="url"
-                placeholder="https://..."
-                value={socialLinks.website ?? ""}
-                onChange={(e) => setSocialLinks((prev) => ({ ...prev, website: e.target.value }))}
-              />
-            </Field>
-          </div>
-
-          <div className="space-y-3 rounded-xl border border-hairline bg-bg/50 p-4">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h4 className="text-sm font-semibold text-ink">Student Testimonials</h4>
-                <p className="text-xs text-mute">
-                  Only add real feedback you have permission to publish. Hidden while empty.
-                </p>
+        <form id="partner-form" noValidate onSubmit={handleSavePartner} hidden={tab === "design"}>
+          <div data-tab="details" hidden={tab !== "details"}>
+            <FormSection title="Identity" description="The name and address of the public page.">
+              <Field label="Partner / Mentor Name" required>
+                <Input
+                  required
+                  placeholder="e.g. Aman Singh"
+                  value={name}
+                  onChange={(e) => handleNameChange(e.target.value)}
+                />
+              </Field>
+              <Field label="Page link" required>
+                <div className="flex items-center rounded-xl border border-stone-border bg-pure-white transition focus-within:border-blue-edge focus-within:ring-2 focus-within:ring-blue-signal/30">
+                  <span className="hidden max-w-[50%] shrink-0 truncate pl-3 text-sm text-warm-gray sm:block">{siteHost}/</span>
+                  <Input
+                    required
+                    aria-label="Page link"
+                    placeholder="aman-singh"
+                    value={slug}
+                    onChange={(e) => setSlug(slugify(e.target.value))}
+                    className="border-0! bg-transparent! shadow-none! focus-visible:ring-0! sm:pl-0.5!"
+                  />
+                </div>
+                <div className="min-h-4 text-xs font-medium">
+                  {slugStatus === "checking" && <span className="animate-pulse text-mute">Checking...</span>}
+                  {slugStatus === "available" && (
+                    <span className="inline-flex items-center gap-1 text-up">
+                      <Check className="size-3.5" strokeWidth={2} aria-hidden="true" /> Available
+                    </span>
+                  )}
+                  {slugStatus === "unavailable" && (
+                    <span className="inline-flex items-start gap-1 text-down">
+                      <X className="mt-0.5 size-3.5 shrink-0" strokeWidth={2} aria-hidden="true" /> <span>{slugReason}</span>
+                    </span>
+                  )}
+                </div>
+              </Field>
+            </FormSection>
+            <FormSection title="Contact" description="Used for the Bynix and club accounts.">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Field label="Official Phone Number" required>
+                  <PhoneInput code={phoneCountryCode} number={phoneNumber} onCode={setPhoneCountryCode} onNumber={setPhoneNumber} required />
+                </Field>
+                <Field label="Official Email" required>
+                  <Input
+                    required
+                    type="email"
+                    placeholder="partner@example.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                </Field>
               </div>
+              {editingPartner?.onboarding?.club === "opened" && (
+                <p className="text-xs text-mute">
+                  This partner&apos;s club account is open. Changing the phone or email moves their club login to the new details and signs out the old number.
+                </p>
+              )}
+              {editingPartner?.bynixReferralLink && (
+                <p className="break-all text-xs text-mute">
+                  Bynix referral link (set by partner): <span className="font-mono">{editingPartner.bynixReferralLink}</span>
+                </p>
+              )}
+            </FormSection>
+            <FormSection title="Community" description="Shown to people after they register. Telegram must be a channel, not a group.">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Field label="Telegram Channel Link" required={telegramRequired}>
+                  <Input
+                    required={telegramRequired}
+                    type="url"
+                    placeholder="https://t.me/amansidhu"
+                    value={telegramLink}
+                    onChange={(e) => setTelegramLink(e.target.value)}
+                  />
+                </Field>
+                <Field label="WhatsApp Community Link" hint="Optional">
+                  <Input
+                    type="url"
+                    placeholder="https://chat.whatsapp.com/..."
+                    value={whatsappLink}
+                    onChange={(e) => setWhatsappLink(e.target.value)}
+                  />
+                </Field>
+              </div>
+            </FormSection>
+          </div>
+
+          <div data-tab="content" hidden={tab !== "content"}>
+            <FormSection title="Headline and bio" description="Leave empty to use the text written for this page.">
+              <Field label="Hero headline / tagline" hint="Optional">
+                <Input
+                  placeholder="e.g. Master High-Probability Price Action With Aman"
+                  value={tagline}
+                  onChange={(e) => setTagline(e.target.value)}
+                />
+              </Field>
+
+              <Field label="Mentor bio" hint="Optional">
+                <Textarea
+                  rows={3}
+                  placeholder="Short bio or credentials displayed in the 'About Mentor' section..."
+                  value={mentorBio}
+                  onChange={(e) => setMentorBio(e.target.value)}
+                />
+              </Field>
+            </FormSection>
+            <FormSection title="Intro video" description="YouTube, Vimeo or a Cloudinary MP4 link.">
+              <Field
+                label="Video link"
+                hint="Optional"
+              >
+                <Input
+                  type="url"
+                  placeholder="https://www.youtube.com/watch?v=..."
+                  value={introVideoUrl}
+                  onChange={(e) => setIntroVideoUrl(e.target.value)}
+                  maxLength={500}
+                />
+              </Field>
+            </FormSection>
+            <FormSection title="Social links" description="Shown in the footer of the page.">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Field label="YouTube" hint="Optional">
+                  <Input
+                    type="url"
+                    placeholder="https://youtube.com/@..."
+                    value={socialLinks.youtube ?? ""}
+                    onChange={(e) => setSocialLinks((prev) => ({ ...prev, youtube: e.target.value }))}
+                  />
+                </Field>
+                <Field label="Instagram" hint="Optional">
+                  <Input
+                    type="url"
+                    placeholder="https://instagram.com/..."
+                    value={socialLinks.instagram ?? ""}
+                    onChange={(e) => setSocialLinks((prev) => ({ ...prev, instagram: e.target.value }))}
+                  />
+                </Field>
+                <Field label="X / Twitter" hint="Optional">
+                  <Input
+                    type="url"
+                    placeholder="https://x.com/..."
+                    value={socialLinks.twitter ?? ""}
+                    onChange={(e) => setSocialLinks((prev) => ({ ...prev, twitter: e.target.value }))}
+                  />
+                </Field>
+                <Field label="Website" hint="Optional">
+                  <Input
+                    type="url"
+                    placeholder="https://..."
+                    value={socialLinks.website ?? ""}
+                    onChange={(e) => setSocialLinks((prev) => ({ ...prev, website: e.target.value }))}
+                  />
+                </Field>
+              </div>
+            </FormSection>
+            <FormSection title="Testimonials" description="Only add real feedback you have permission to publish. Hidden while empty.">
+              {testimonials.map((t, i) => (
+                <div key={i} className="space-y-2 rounded-xl border border-hairline bg-card p-3">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <Input
+                      placeholder="Name"
+                      value={t.name}
+                      maxLength={80}
+                      onChange={(e) => setTestimonials((prev) => prev.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
+                    />
+                    <Input
+                      placeholder="Role or city (optional)"
+                      value={t.role ?? ""}
+                      maxLength={80}
+                      onChange={(e) => setTestimonials((prev) => prev.map((x, j) => (j === i ? { ...x, role: e.target.value } : x)))}
+                    />
+                  </div>
+                  <Textarea
+                    rows={2}
+                    placeholder="What they said"
+                    value={t.quote}
+                    maxLength={400}
+                    onChange={(e) => setTestimonials((prev) => prev.map((x, j) => (j === i ? { ...x, quote: e.target.value } : x)))}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setTestimonials((prev) => prev.filter((_, j) => j !== i))}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-down hover:underline"
+                  >
+                    <Trash2 className="size-3.5" strokeWidth={1.5} aria-hidden="true" /> Remove
+                  </button>
+                </div>
+              ))}
               <Button
                 type="button"
                 variant="secondary"
@@ -1255,181 +1369,129 @@ export default function PartnersPage() {
                 onClick={() => setTestimonials((prev) => [...prev, { name: "", role: "", quote: "" }])}
                 icon={<Plus className="size-3.5" strokeWidth={1.75} aria-hidden="true" />}
               >
-                Add
+                Add testimonial
               </Button>
-            </div>
-            {testimonials.map((t, i) => (
-              <div key={i} className="space-y-2 rounded-xl border border-hairline bg-card p-3">
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <Input
-                    placeholder="Name"
-                    value={t.name}
-                    maxLength={80}
-                    onChange={(e) => setTestimonials((prev) => prev.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
-                  />
-                  <Input
-                    placeholder="Role or city (optional)"
-                    value={t.role ?? ""}
-                    maxLength={80}
-                    onChange={(e) => setTestimonials((prev) => prev.map((x, j) => (j === i ? { ...x, role: e.target.value } : x)))}
-                  />
-                </div>
-                <Textarea
-                  rows={2}
-                  placeholder="What they said"
-                  value={t.quote}
-                  maxLength={400}
-                  onChange={(e) => setTestimonials((prev) => prev.map((x, j) => (j === i ? { ...x, quote: e.target.value } : x)))}
-                />
-                <button
-                  type="button"
-                  onClick={() => setTestimonials((prev) => prev.filter((_, j) => j !== i))}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-down hover:underline"
-                >
-                  <Trash2 className="size-3.5" strokeWidth={1.5} aria-hidden="true" /> Remove
-                </button>
-              </div>
-            ))}
+            </FormSection>
           </div>
 
-          <div className="space-y-2">
-            <label className="block text-xs font-medium text-ink">
-              Logo or profile picture (PNG, JPG, SVG, WebP · Max 2 MB)
-            </label>
-            <div className="flex items-center gap-4">
-              {logoUrl ? (
-                <div className={`relative size-14 shrink-0 border border-hairline bg-card ${logoStyle === "profile" ? "rounded-full" : "rounded-xl p-1"}`}>
-                  <img src={logoUrl} alt="Logo preview" className={`size-full ${logoStyle === "profile" ? PROFILE_IMAGE : "object-contain"}`} />
-                  <button
-                    type="button"
-                    onClick={() => setLogoUrl("")}
-                    className="absolute -right-1.5 -top-1.5 rounded-full bg-down p-0.5 text-white"
-                    aria-label="Remove logo"
-                  >
-                    <X className="size-3" strokeWidth={2} aria-hidden="true" />
-                  </button>
-                </div>
-              ) : (
-                <div className="flex size-14 shrink-0 items-center justify-center rounded-xl border border-dashed border-hairline-strong bg-bg text-xs text-mute">
-                  None
-                </div>
-              )}
+          <div data-tab="branding" hidden={tab !== "branding"}>
+            <FormSection title="Logo or profile picture" description="PNG, JPG, SVG or WebP, up to 2 MB.">
+              <div className="flex items-center gap-4">
+                {logoUrl ? (
+                  <div className={`relative size-16 shrink-0 border border-hairline bg-card ${logoStyle === "profile" ? "rounded-full" : "rounded-xl p-1"}`}>
+                    <img src={logoUrl} alt="Logo preview" className={`size-full ${logoStyle === "profile" ? PROFILE_IMAGE : "object-contain"}`} />
+                    <button
+                      type="button"
+                      onClick={() => setLogoUrl("")}
+                      className="absolute -right-1.5 -top-1.5 rounded-full bg-down p-0.5 text-white"
+                      aria-label="Remove logo"
+                    >
+                      <X className="size-3" strokeWidth={2} aria-hidden="true" />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex size-16 shrink-0 items-center justify-center rounded-xl border border-dashed border-hairline-strong bg-bg text-xs text-mute">
+                    None
+                  </div>
+                )}
 
-              <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1">
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                    onChange={handleLogoUpload}
+                    disabled={uploadingLogo}
+                    className="block w-full text-xs text-warm-gray file:mr-3 file:rounded-full file:border file:border-blue-edge/30 file:bg-blue-wash/60 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-ink-black hover:file:bg-blue-wash"
+                  />
+                  {uploadingLogo && <p className="mt-1 text-xs text-blue-edge">Uploading logo...</p>}
+                </div>
+              </div>
+              <LogoStylePicker value={logoStyle} onChange={setLogoStyle} />
+            </FormSection>
+            <FormSection title="Page colour" description="One colour for buttons and highlights.">
+              <div className="flex items-center gap-2.5">
                 <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                  onChange={handleLogoUpload}
-                  disabled={uploadingLogo}
-                  className="block w-full text-xs text-warm-gray file:mr-3 file:rounded-full file:border file:border-blue-edge/30 file:bg-blue-wash/60 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-ink-black hover:file:bg-blue-wash"
+                  type="color"
+                  value={primaryColor}
+                  onChange={(e) => setPrimaryColor(e.target.value)}
+                  className="size-9 shrink-0 cursor-pointer rounded-[6px] border border-stone-border bg-pure-white p-0.5"
+                  aria-label="Brand color"
                 />
-                {uploadingLogo && <p className="mt-1 text-xs text-blue-edge">Uploading logo...</p>}
+                <Input
+                  value={primaryColor}
+                  onChange={(e) => setPrimaryColor(e.target.value)}
+                  className="font-mono text-xs"
+                />
               </div>
-            </div>
-            <LogoStylePicker value={logoStyle} onChange={setLogoStyle} />
-          </div>
 
-          <div className="space-y-3 rounded-[10px] border border-stone-border bg-stone-canvas p-4">
-            <div className="flex items-center justify-between">
-              <h4 className="text-sm font-medium text-ink-black">Partner Landing Color</h4>
-              <span className="text-xs text-warm-gray">Single colour</span>
-            </div>
-
-            <div className="flex items-center gap-2.5">
-              <input
-                type="color"
-                value={primaryColor}
-                onChange={(e) => setPrimaryColor(e.target.value)}
-                className="size-9 shrink-0 cursor-pointer rounded-[6px] border border-stone-border bg-pure-white p-0.5"
-                aria-label="Brand color"
-              />
-              <Input
-                value={primaryColor}
-                onChange={(e) => setPrimaryColor(e.target.value)}
-                className="font-mono text-xs"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 pt-1 min-[420px]:grid-cols-2">
-              <div className="portal-card rounded-xl border border-stone-border bg-pure-white p-3">
-                <span className="mb-2 block text-[10px] font-medium uppercase tracking-wider text-warm-gray">Light Preview</span>
-                <div
-                  style={{ backgroundColor: primaryColor, color: getReadableTextColor(primaryColor) }}
-                  className="rounded-full px-3 py-1.5 text-center text-xs font-medium"
-                >
-                  Get Free Pass <ArrowRight className="ml-1 inline size-3" aria-hidden="true" />
+              <div className="grid grid-cols-1 gap-3 pt-1 min-[420px]:grid-cols-2">
+                <div className="portal-card rounded-xl border border-stone-border bg-pure-white p-3">
+                  <span className="mb-2 block text-[10px] font-medium uppercase tracking-wider text-warm-gray">Light Preview</span>
+                  <div
+                    style={{ backgroundColor: primaryColor, color: getReadableTextColor(primaryColor) }}
+                    className="rounded-full px-3 py-1.5 text-center text-xs font-medium"
+                  >
+                    Get Free Pass <ArrowRight className="ml-1 inline size-3" aria-hidden="true" />
+                  </div>
+                </div>
+                <div className="rounded-[10px] border border-stone-muted bg-soot p-3">
+                  <span className="mb-2 block text-[10px] font-medium uppercase tracking-wider text-pure-white/70">Dark Preview</span>
+                  <div
+                    style={{ backgroundColor: primaryColor, color: getReadableTextColor(primaryColor) }}
+                    className="rounded-full px-3 py-1.5 text-center text-xs font-medium"
+                  >
+                    Get Free Pass <ArrowRight className="ml-1 inline size-3" aria-hidden="true" />
+                  </div>
                 </div>
               </div>
-              <div className="rounded-[10px] border border-stone-muted bg-soot p-3">
-                <span className="mb-2 block text-[10px] font-medium uppercase tracking-wider text-pure-white/70">Dark Preview</span>
-                <div
-                  style={{ backgroundColor: primaryColor, color: getReadableTextColor(primaryColor) }}
-                  className="rounded-full px-3 py-1.5 text-center text-xs font-medium"
-                >
-                  Get Free Pass <ArrowRight className="ml-1 inline size-3" aria-hidden="true" />
-                </div>
-              </div>
-            </div>
+            </FormSection>
           </div>
 
-          {!isSub && (
-          <div className="rounded-xl border border-hairline bg-card p-4">
-            <Field label="Business share %" hint="Only admins can change it">
-              <Input
-                type="number"
-                min={0}
-                max={100}
-                step="0.01"
-                inputMode="decimal"
-                value={sharePercent}
-                onChange={(e) => setSharePercent(e.target.value)}
-                placeholder="0"
+          <div data-tab="access" hidden={tab !== "access"}>
+            <FormSection title="Status" description="Turn the page on or off.">
+              <Switch
+                label="Partner Page Active"
+                description="When inactive, the public page returns 404 and the partner cannot sign in."
+                checked={isActive}
+                onChange={setIsActive}
               />
-            </Field>
-          </div>
-          )}
-
-          {editingPartner && (
-            <div className="space-y-3 rounded-xl border border-hairline bg-card p-4">
-              <div>
-                <span className="block text-sm font-semibold text-ink">Partner Portal Login</span>
-                <span className="text-xs text-mute">
-                  Set or reset the ID and password this partner uses at /partner/login.
-                </span>
-              </div>
+            </FormSection>
+            {!isSub && (
+            <FormSection title="Business share" description="Share of the revenue from this partner. Only admins can change it.">
+              <Field label="Share (%)">
+                <Input
+                  type="number"
+                  min={0}
+                  max={100}
+                  step="0.01"
+                  inputMode="decimal"
+                  value={sharePercent}
+                  onChange={(e) => setSharePercent(e.target.value)}
+                  placeholder="0"
+                />
+              </Field>
+            </FormSection>
+            )}
+            {editingPartner && (
+            <FormSection title="Portal login" description="The ID and password for /partner/login. Saved with its own button.">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="Login ID">
                 <Input value={loginId} onChange={(e) => setLoginId(e.target.value)} autoComplete="off" placeholder="partner@email.com" />
               </Field>
-              <Field label={editingPartner.loginId ? "New password (leave empty to keep)" : "Password"} hint="At least 8 characters">
+              <Field label={editingPartner.loginId ? "New password" : "Password"} hint={editingPartner.loginId ? "Empty keeps the old one" : "At least 8 characters"}>
                 <Input type="text" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} autoComplete="off" placeholder="••••••••" />
               </Field>
+              </div>
               <Button type="button" variant="secondary" size="sm" disabled={savingLogin || loginId.trim().length < 3} loading={savingLogin} onClick={handleSaveLogin}>
                 Save login
               </Button>
-            </div>
-          )}
-
-          <div className="rounded-xl border border-hairline bg-card p-4">
-            <Switch
-              label="Partner Page Active"
-              description="When inactive, the public page returns 404 and the partner cannot sign in."
-              checked={isActive}
-              onChange={setIsActive}
-            />
-          </div>
-
-          <div className="flex items-center justify-end gap-2.5 border-t border-hairline pt-4">
-            <Button type="button" variant="secondary" onClick={() => setDrawerOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" loading={isSaving} disabled={slugStatus === "unavailable"}>
-              {editingPartner ? "Update Partner" : "Create Partner"}
-            </Button>
+            </FormSection>
+            )}
           </div>
         </form>
 
-        {editingPartner && (proEnabled || editingPartner.themeConfig?.styleId) && (
-          <div className="mt-6">
+        {hasDesign && designSeen && (
+          <div hidden={tab !== "design"} className="py-6">
             <SectionControlsPanel
               key={editingPartner._id}
               mode="admin"
@@ -1454,7 +1516,20 @@ export default function PartnersPage() {
             />
           </div>
         )}
-      </Drawer>
+      </FormModal>
+
+      <ConfirmDialog
+        isOpen={discardOpen}
+        title="Discard changes?"
+        description="Your changes to this partner have not been saved."
+        confirmText="Discard"
+        danger
+        onConfirm={() => {
+          setDiscardOpen(false);
+          setDrawerOpen(false);
+        }}
+        onCancel={() => setDiscardOpen(false)}
+      />
 
       <BulkPartnersDrawer isOpen={bulkOpen} onClose={() => setBulkOpen(false)} onCreated={() => void fetchPartners()} />
 

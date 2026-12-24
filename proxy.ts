@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { readAdminToken, subadminMayAccess } from "@/lib/admin-token";
+import { homeFor, readAdminToken, subadminMayAccess, traderMayAccess } from "@/lib/admin-token";
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -23,14 +23,14 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  // 2. Sub-admins only reach their own area (partners they created + their team view).
-  if ((pathname.startsWith("/admin") || pathname.startsWith("/api/admin")) && !subadminMayAccess(pathname)) {
+  // 2. Sub-admins only reach their own area (partners they created + their team view), traders only the AI broadcasts.
+  if ((pathname.startsWith("/admin") || pathname.startsWith("/api/admin")) && !(subadminMayAccess(pathname) && traderMayAccess(pathname))) {
     const claims = await readAdminToken(request.cookies.get("fogm_admin")?.value);
-    if (claims?.role === "subadmin") {
+    if ((claims?.role === "subadmin" && !subadminMayAccess(pathname)) || (claims?.role === "trader" && !traderMayAccess(pathname))) {
       if (pathname.startsWith("/api/")) {
         return NextResponse.json({ ok: false, error: "forbidden" }, { status: 403 });
       }
-      return NextResponse.redirect(new URL("/admin/overview", request.url));
+      return NextResponse.redirect(new URL(homeFor(claims.role), request.url));
     }
   }
 

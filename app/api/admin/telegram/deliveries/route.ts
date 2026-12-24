@@ -1,7 +1,7 @@
 import { isValidObjectId } from "mongoose";
 import { fail, json } from "@/lib/http";
 import { dbConnect } from "@/lib/db";
-import { adminOr401 } from "@/lib/admin-auth";
+import { broadcasterOr401 } from "@/lib/admin-auth";
 import { Broadcast } from "@/lib/models/Broadcast";
 import { DELIVERY_STATUSES, Delivery } from "@/lib/models/Delivery";
 import { Partner } from "@/lib/models/Partner";
@@ -15,7 +15,7 @@ const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  * ?status=sent|failed|…|all  ?partnerId=  ?groupId=  ?broadcastId=  ?q= (text)  ?from=YYYY-MM-DD  ?to=YYYY-MM-DD  ?page=
  */
 export async function GET(req: Request): Promise<Response> {
-  const admin = await adminOr401();
+  const admin = await broadcasterOr401();
   if (admin instanceof Response) return admin;
   await dbConnect();
 
@@ -60,7 +60,7 @@ export async function GET(req: Request): Promise<Response> {
   const [partners, groups, broadcasts] = await Promise.all([
     Partner.find({ _id: { $in: items.map((d) => d.partnerId) } }).select("name").lean(),
     TelegramGroup.find({ _id: { $in: items.map((d) => d.groupId) } }).select("title username chatType isPrimary").lean(),
-    Broadcast.find({ _id: { $in: items.map((d) => d.broadcastId) } }).select("text createdBy").lean(),
+    Broadcast.find({ _id: { $in: items.map((d) => d.broadcastId) } }).select("text createdBy media").lean(),
   ]);
   const pName = new Map(partners.map((p) => [String(p._id), p.name]));
   const gById = new Map(groups.map((g) => [String(g._id), g]));
@@ -79,6 +79,7 @@ export async function GET(req: Request): Promise<Response> {
         _id: String(d._id),
         broadcastId: String(d.broadcastId),
         original: b?.text ?? "",
+        media: (b?.media ?? []).map((m) => m.kind),
         createdBy: b?.createdBy ?? "",
         partnerId: String(d.partnerId),
         partner: pName.get(String(d.partnerId)) ?? "(deleted partner)",

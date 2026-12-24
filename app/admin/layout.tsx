@@ -2,7 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
-import { requireAdmin } from "@/lib/admin-auth";
+import { requireStaff } from "@/lib/admin-auth";
 import { AdminShell } from "@/components/admin/AdminShell";
 
 export const metadata: Metadata = {
@@ -18,9 +18,9 @@ async function AdminAuthGuard({ children }: { children: ReactNode }) {
     return <>{children}</>;
   }
 
-  let admin: Awaited<ReturnType<typeof requireAdmin>>;
+  let admin: Awaited<ReturnType<typeof requireStaff>>;
   try {
-    admin = await requireAdmin();
+    admin = await requireStaff();
   } catch {
     redirect("/admin/login");
   }

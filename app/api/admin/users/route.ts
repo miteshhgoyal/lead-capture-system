@@ -11,6 +11,7 @@ const CreateBody = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email").max(200),
   password: z.string().min(8, "Password must be at least 8 characters").max(200),
   phone: z.string().trim().max(30).optional().default(""),
+  role: z.enum(["subadmin", "trader"]).default("subadmin"),
   /** Sub-admin this account reports to; empty = directly under the admin. */
   parentId: z.string().regex(/^[a-f0-9]{24}$/i).nullable().optional(),
 });
@@ -20,12 +21,15 @@ function authError(e: unknown): Response | null {
   return status === 401 || status === 403 ? fail(status, status === 401 ? "unauthorized" : "forbidden") : null;
 }
 
-/** Sub-admin accounts with their partner trees (admin only). */
+/** Sub-admin accounts with their partner trees, and the traders (admin only). */
 export async function GET(): Promise<Response> {
   try {
     const admin = await requireFullAdmin();
     const tree = await buildAdminTree();
-    return json({ ok: true, viewer: { id: admin.id, role: admin.role, email: admin.email }, tree });
+    const traders = await AdminUser.find({ role: "trader" }).select("name email phone isActive lastLoginAt").sort({ createdAt: 1 }).lean();
+    return json({ ok: true, viewer: { id: admin.id, role: admin.role, email: admin.email }, tree,
+      traders: traders.map((t) => ({ adminId: String(t._id), name: t.name || t.email, email: t.email, phone: t.phone ?? "", isActive: t.isActive !== false, lastLoginAt: t.lastLoginAt?.toISOString() ?? null })),
+    });
   } catch (e) {
     const r = authError(e);
     if (r) return r;
@@ -40,9 +44,9 @@ export async function POST(req: Request): Promise<Response> {
     const admin = await requireFullAdmin();
     const parsed = CreateBody.safeParse(await readJson(req));
     if (!parsed.success) return fail(400, parsed.error.issues[0]?.message ?? "Invalid details");
-    const { name, email, password, phone, parentId } = parsed.data;
-    // One admin only: every account created here is a sub-admin.
-    const role = "subadmin" as const;
+    // One admin only: every account created here is a sub-admin or a trader.
+    const { name, email, password, phone, role } = parsed.data;
+    const parentId = role === "subadmin" ? parsed.data.parentId : null;
 
     if (email === (process.env.ADMIN_EMAIL || "").trim().toLowerCase()) return fail(409, "That email belongs to the admin.");
     await dbConnect();

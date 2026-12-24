@@ -7,6 +7,7 @@ import type { AdminClaims } from "./admin-token";
 /**
  * Who may see what. The team is a tree: AdminUser.createdById is the parent, Partner.createdByAdminId the owner.
  *   full admin  everything
+ *   trader      nothing here: they only have the AI broadcasts
  *   sub-admin   themselves, every sub-admin below them (any depth) and the partners all of those own
  * Every sub-admin facing query goes through this file.
  */
@@ -63,6 +64,7 @@ export async function loadTeam(): Promise<TeamMember[]> {
 }
 
 export async function getScope(admin: AdminClaims): Promise<AdminScope> {
+  if (admin.role === "trader") return { all: false, selfId: String(admin.id), team: [] };
   const team = await loadTeam();
   if (admin.role !== "subadmin") return { all: true, selfId: null, team };
   const selfId = String(admin.id);
@@ -79,7 +81,7 @@ export const partnerFilter = (s: AdminScope): Record<string, unknown> => (s.all 
 export const ownerFilter = (s: AdminScope, field = "ownerAdminId"): Record<string, unknown> => (s.all ? {} : { [field]: { $in: scopeIds(s) } });
 
 export async function partnerScope(admin: AdminClaims): Promise<Record<string, unknown>> {
-  return admin.role === "subadmin" ? partnerFilter(await getScope(admin)) : {};
+  return admin.role === "subadmin" || admin.role === "trader" ? partnerFilter(await getScope(admin)) : {};
 }
 
 /** Admin account id to stamp on partners this admin creates (ENV super-admin has none). */
@@ -87,10 +89,11 @@ export function creatorAdminId(admin: AdminClaims): Types.ObjectId | null {
   return admin.id && isValidObjectId(admin.id) ? new Types.ObjectId(admin.id) : null;
 }
 
-/** Owner of bots, messages and links this admin makes: the sub-admin, or null for the admin side. */
-export const ownerIdFor = (admin: AdminClaims): Types.ObjectId | null => (admin.role === "subadmin" ? creatorAdminId(admin) : null);
+/** Owner of bots, messages, files and links this admin makes: the sub-admin or trader, or null for the admin side. */
+export const ownerIdFor = (admin: AdminClaims): Types.ObjectId | null => (admin.role === "subadmin" || admin.role === "trader" ? creatorAdminId(admin) : null);
 
 export async function canAccessPartner(admin: AdminClaims, partnerId: string): Promise<boolean> {
+  if (admin.role === "trader") return false;
   if (admin.role !== "subadmin") return true;
   if (!isValidObjectId(partnerId) || !isValidObjectId(admin.id)) return false;
   const filter = partnerFilter(await getScope(admin));

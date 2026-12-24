@@ -35,8 +35,8 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
     await dbConnect();
     const user = await AdminUser.findById(id);
     if (!user) return fail(404, "User not found");
-    // Only sub-admin accounts are managed here (there is exactly one admin).
-    if (user.role !== "subadmin") return fail(403, "Only sub-admin accounts can be changed here.");
+    // Only sub-admins and traders are managed here (there is exactly one admin).
+    if (user.role !== "subadmin" && user.role !== "trader") return fail(403, "Only sub-admin and trader accounts can be changed here.");
 
     if (body.email && body.email !== user.email) {
       if (body.email === (process.env.ADMIN_EMAIL || "").trim().toLowerCase()) return fail(409, "That email belongs to the admin.");
@@ -46,7 +46,7 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
     if (body.name !== undefined) user.name = body.name;
     if (body.phone !== undefined) user.phone = body.phone;
     if (body.isActive !== undefined) user.isActive = body.isActive;
-    if (body.parentId !== undefined) {
+    if (body.parentId !== undefined && user.role === "subadmin") {
       const team = await loadTeam();
       if (body.parentId && !team.some((m) => m.id === body.parentId)) return fail(400, "That parent sub-admin does not exist.");
       if (body.parentId && descendantsOf(id, team).has(body.parentId)) return fail(400, "A sub-admin can't report to themselves or to someone below them.");
@@ -65,7 +65,7 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
   }
 }
 
-/** Deletes a sub-admin account. Refused while the sub-admin has at least one partner. */
+/** Deletes a sub-admin or trader account. Refused while the sub-admin has at least one partner. */
 export async function DELETE(req: Request, props: { params: Promise<{ id: string }> }): Promise<Response> {
   if (!sameOrigin(req)) return fail(403, "forbidden");
   try {
@@ -77,7 +77,7 @@ export async function DELETE(req: Request, props: { params: Promise<{ id: string
     await dbConnect();
     const user = await AdminUser.findById(id).select("role").lean();
     if (!user) return fail(404, "User not found");
-    if (user.role !== "subadmin") return fail(403, "Only sub-admin accounts can be deleted.");
+    if (user.role !== "subadmin" && user.role !== "trader") return fail(403, "Only sub-admin and trader accounts can be deleted.");
 
     // Never delete a sub-admin who still has partners (active or not): their tree must stay intact.
     const owned = await Partner.countDocuments({ createdByAdminId: user._id });

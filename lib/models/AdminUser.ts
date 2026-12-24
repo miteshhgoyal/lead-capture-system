@@ -17,8 +17,8 @@ export interface IAdminUser {
   email: string;
   passwordHash: string;
   name: string;
-  /** superadmin/admin = full console; subadmin = only their own partners (see lib/admin-scope.ts). */
-  role: "superadmin" | "admin" | "subadmin";
+  /** superadmin/admin = full console; subadmin = only their own partners (see lib/admin-scope.ts); trader = only the AI broadcasts. */
+  role: "superadmin" | "admin" | "subadmin" | "trader";
   isActive: boolean;
   phone?: string;
   /** Bynix account-opening link everyone below this sub-admin is sent to (see lib/bynix-links.ts). */
@@ -35,7 +35,7 @@ const adminUserSchema = new Schema<IAdminUser>(
     email: { type: String, required: true, lowercase: true, trim: true },
     passwordHash: { type: String, required: true },
     name: { type: String, default: "Admin", trim: true },
-    role: { type: String, enum: ["superadmin", "admin", "subadmin"], default: "admin" },
+    role: { type: String, enum: ["superadmin", "admin", "subadmin", "trader"], default: "admin" },
     isActive: { type: Boolean, default: true },
     phone: { type: String, trim: true },
     bynixLink: {

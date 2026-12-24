@@ -43,13 +43,16 @@ export async function rewrite(text: string, style: string): Promise<{ text: stri
   return { text: r.variants.x, unchanged: r.variants.x === t };
 }
 
-async function sendOnce(chatId: string, text: string): Promise<tg.TgMessage> {
+/** Posts one message to a chat. Replaced when photos or videos are attached. */
+export type Post = (chatId: string, text: string) => Promise<{ message_id: number }>;
+
+async function sendOnce(post: Post, chatId: string, text: string): Promise<{ message_id: number }> {
   try {
-    return await tg.sendMessage(chatId, text);
+    return await post(chatId, text);
   } catch (e) {
     if (!(e instanceof RetryAfter) || e.retryAfter > 30) throw e;
     await new Promise((r) => setTimeout(r, (e.retryAfter + 1) * 1000));
-    return tg.sendMessage(chatId, text);
+    return post(chatId, text);
   }
 }
 
@@ -58,11 +61,11 @@ async function sendOnce(chatId: string, text: string): Promise<tg.TgMessage> {
  * of something already posted returns the first message id and posts nothing. The owner's own groups can
  * never be reached from here.
  */
-export async function sendToChat(chatIdIn: string, text: string, requestId: string): Promise<{ message_id: number; duplicate?: boolean }> {
+export async function sendToChat(chatIdIn: string, text: string, requestId: string, withMedia?: Post): Promise<{ message_id: number; duplicate?: boolean }> {
   ensureConfigured();
   let chatId = String(chatIdIn ?? "").trim();
   if (!/^(-?\d{1,20}|@[A-Za-z0-9_]{4,64})$/.test(chatId)) throw new BotError(400, "bad_chat_id");
-  if (typeof text !== "string" || !text.trim() || text.length > 4096) throw new BotError(400, "bad_text");
+  if (typeof text !== "string" || (!text.trim() && !withMedia) || text.length > (withMedia ? 1024 : 4096)) throw new BotError(400, "bad_text");
   if (typeof requestId !== "string" || requestId.length < 1 || requestId.length > 128) throw new BotError(400, "bad_request_id");
 
   const claim = await repo().sends.claim(requestId, chatId, SEND_STALE_MS);
@@ -73,14 +76,15 @@ export async function sendToChat(chatIdIn: string, text: string, requestId: stri
   let posted = false;
   try {
     if (!(await crm().isLinked(chatId))) throw new BotError(404, "unknown_group");
-    let msg: tg.TgMessage;
+    const post: Post = withMedia ?? tg.sendMessage;
+    let msg: { message_id: number };
     try {
-      msg = await sendOnce(chatId, text);
+      msg = await sendOnce(post, chatId, text);
     } catch (e) {
       if (!(e instanceof ChatMigrated)) throw e;
       await migrateChat(chatId, e.newChatId);
       chatId = e.newChatId;
-      msg = await sendOnce(chatId, text);
+      msg = await sendOnce(post, chatId, text);
     }
     posted = true;
     await repo().sends.done(requestId, chatId, msg.message_id);

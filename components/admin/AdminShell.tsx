@@ -49,7 +49,7 @@ const ADMIN_SECTIONS: PortalNavSection[] = [
   {
     title: "Team",
     items: [
-      { href: "/admin/users", label: "Sub-admins", Icon: ShieldCheck, keywords: "subadmin team staff tree revenue created by" },
+      { href: "/admin/users", label: "Sub-admins, traders", Icon: ShieldCheck, keywords: "trader subadmin team staff tree revenue created by" },
     ],
   },
   {
@@ -78,6 +78,11 @@ const SUBADMIN_SECTIONS: PortalNavSection[] = [
   },
 ];
 
+/** Traders only push messages to the partners' channels. */
+const TRADER_SECTIONS: PortalNavSection[] = [
+  { title: "Trader", items: [{ href: "/admin/telegram", label: "AI broadcasts", Icon: Send, keywords: "telegram broadcasts channels trades" }] },
+];
+
 export function AdminShell({
   children,
   title,
@@ -86,10 +91,11 @@ export function AdminShell({
 }: {
   children: ReactNode;
   title?: string;
-  role?: "superadmin" | "admin" | "subadmin";
+  role?: "superadmin" | "admin" | "subadmin" | "trader";
   name?: string;
 }) {
   const sub = role === "subadmin";
+  const trader = role === "trader";
   const router = useRouter();
 
   const handleLogout = async () => {
@@ -104,14 +110,14 @@ export function AdminShell({
   return (
     <PortalShell
       portalLabel="Admin"
-      homeHref={sub ? "/admin/overview" : "/admin"}
-      sections={sub ? SUBADMIN_SECTIONS : ADMIN_SECTIONS}
-      footerItems={sub ? [] : ADMIN_FOOTER}
+      homeHref={trader ? "/admin/telegram" : sub ? "/admin/overview" : "/admin"}
+      sections={trader ? TRADER_SECTIONS : sub ? SUBADMIN_SECTIONS : ADMIN_SECTIONS}
+      footerItems={sub || trader ? [] : ADMIN_FOOTER}
       externalLink={{ href: "/", label: "Live Site" }}
       user={{
         name: name || "Admin Console",
-        subtitle: sub ? "Sub-admin" : role === "superadmin" ? "Super Admin" : "Administrator",
-        settingsHref: sub ? "/admin/team" : "/admin/settings",
+        subtitle: trader ? "Trader" : sub ? "Sub-admin" : role === "superadmin" ? "Super Admin" : "Administrator",
+        settingsHref: trader ? undefined : sub ? "/admin/team" : "/admin/settings",
       }}
       onLogout={handleLogout}
       title={title}

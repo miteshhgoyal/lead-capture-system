@@ -34,6 +34,12 @@ import { processUpdate } from "@/bot/dispatch";
 import { ConnectToken } from "@/lib/models/ConnectToken";
 import { migrateChannelBots, processManagedUpdate } from "@/lib/telegram/bots";
 import { checkTeamChannel } from "@/lib/telegram/detect";
+import { approveDelivery, createBroadcast, generateBroadcast } from "@/lib/telegram/deliveries";
+import { checkMedia, serveMedia } from "@/lib/telegram/broadcast-media";
+import { Broadcast } from "@/lib/models/Broadcast";
+import { Delivery } from "@/lib/models/Delivery";
+import { canAccessPartner, ownerFilter, ownerIdFor, partnerScope } from "@/lib/admin-scope";
+import { homeFor, subadminMayAccess, traderMayAccess } from "@/lib/admin-token";
 import { disconnectTelegramGroup } from "@/lib/telegram/disconnect";
 
 const id = () => new Types.ObjectId();
@@ -457,4 +463,72 @@ dbTest("the company bot is shared fairly: a big message does not hold up a small
   assert.equal(new Set(order).size, order.length, "nobody got it twice");
   assert.deepEqual([...new Set(Object.values(await statuses(big.id)))], ["sent"]);
   assert.deepEqual(await statuses(small.id), { "79": "sent" });
+});
+
+test("a trader only reaches the AI broadcasts", () => {
+  for (const p of ["/admin/telegram", "/admin/login", "/api/admin/telegram/broadcasts", "/api/admin/telegram/broadcasts/x/retry", "/api/admin/telegram/deliveries", "/api/admin/telegram/channels", "/api/admin/messaging/media", "/api/admin/messaging/media/x", "/api/admin/logout"]) assert.ok(traderMayAccess(p), p);
+  for (const p of ["/admin", "/admin/partners", "/admin/users", "/admin/settings", "/admin/messages", "/admin/overview", "/api/admin/partners", "/api/admin/users", "/api/admin/leads", "/api/admin/payments", "/api/admin/settings", "/api/admin/messaging/messages", "/api/admin/messaging/bots", "/api/admin/insights/overview", "/api/admin/telegram/channels/x/disconnect", "/api/admin/change-password"]) assert.ok(!traderMayAccess(p), p);
+  assert.ok(!subadminMayAccess("/admin/telegram") && !subadminMayAccess("/api/admin/telegram/broadcasts"));
+  assert.equal(homeFor("trader"), "/admin/telegram");
+});
+
+dbTest("a trader never counts as an admin in the shared rules", async () => {
+  const t = { email: "t", id: String(id()), role: "trader" as const };
+  const s = await getScope(t);
+  assert.deepEqual([s.all, s.team], [false, []]);
+  assert.equal(await Partner.countDocuments(await partnerScope(t)), 0);
+  assert.equal(await canAccessPartner(t, String(w.pAdmin)), false);
+  assert.equal(await MediaFile.countDocuments(ownerFilter(s) as never), 0);
+  assert.equal(String(ownerIdFor(t)), t.id);
+});
+
+dbTest("AI broadcast with photos and videos: own files only, sent as they are, once", async () => {
+  const trader = id();
+  const file = async (kind: "photo" | "video", owner: Types.ObjectId | null) => {
+    const f = await MediaFile.create({ ownerAdminId: owner, name: "f", mime: kind === "photo" ? "image/png" : "video/mp4", kind, size: 4, parts: 1, ready: true, expiresAt: new Date(Date.now() + 9e6) });
+    await MediaPart.create({ fileId: f._id, n: 0, data: Buffer.from("abcd"), expiresAt: f.expiresAt });
+    return String(f._id);
+  };
+  const [p1, v1, foreign] = [await file("photo", trader), await file("video", trader), await file("photo", null)];
+  assert.equal(typeof (await checkMedia([foreign], trader)), "string");
+  const ok = await checkMedia([p1, v1], trader);
+  assert.ok(Array.isArray(ok));
+  await TelegramGroup.collection.insertMany(["-9501", "-9502"].map((chatId, i) => ({ chatId, title: chatId, chatType: "channel", active: true, partnerId: i ? w.pB : w.pAdmin, platformBot: true, isPrimary: true, connectedAt: new Date() })) as never);
+
+  const b = await createBroadcast("", "t@x", { autoSend: true, media: ok as never });
+  assert.equal(b.deliveries, 2);
+  await generateBroadcast(b.id);
+  const rows = await Delivery.find({ broadcastId: b.id }).lean();
+  assert.deepEqual(rows.map((d) => [d.status, d.preview]), [["sent", ""], ["sent", ""]]);
+  const groups = calls.filter((c) => c.method === "sendMediaGroup");
+  assert.equal(groups.length, 2);
+  assert.ok((groups[0].body as FormData).get("file0"), "uploaded for the first channel");
+  assert.ok(!(groups[1].body as FormData).get("file0") && String((groups[1].body as FormData).get("media")).includes("big"), "reused for the second");
+  assert.equal((await approveDelivery(String(rows[0]._id), rows[0].partnerId, rows[0].version) as { alreadySent?: boolean }).alreadySent, true);
+  assert.equal(calls.length, 2);
+
+  const doc = await Broadcast.findById(b.id).lean();
+  const part = await serveMedia(new Request("https://site.test/x", { headers: { range: "bytes=1-2" } }), doc, "1");
+  assert.deepEqual([part.status, part.headers.get("content-range"), await part.text()], [206, "bytes 1-2/4", "bc"]);
+  assert.equal((await serveMedia(new Request("https://site.test/x"), doc, "2")).status, 404);
+
+  // Next to a file Telegram allows 1024 characters: a longer rewrite is asked for again, shorter.
+  const mocked = globalThis.fetch;
+  const answers = ["x".repeat(1100), "Buy NIFTY"];
+  process.env.GEMINI_API_KEY = "test";
+  globalThis.fetch = (async (u: string, init?: RequestInit) => (String(u).includes("generativelanguage") ? Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify([answers.shift() ?? "Buy NIFTY"]) }] } }] }) : mocked(u, init))) as typeof fetch;
+  calls = [];
+  const one = await createBroadcast("Buy NIFTY now", "t@x", { autoSend: true, media: [ok[0]] as never });
+  await Delivery.deleteOne({ broadcastId: one.id, partnerId: w.pB });
+  await generateBroadcast(one.id).finally(() => { globalThis.fetch = mocked; });
+  assert.deepEqual(calls.map((c) => [c.method, (c.body as FormData).get("caption")]), [["sendPhoto", "Buy NIFTY"]]);
+
+  // A file that is gone fails clearly instead of sending the text alone.
+  await MediaFile.deleteMany({ _id: { $in: [p1, v1] } });
+  calls = [];
+  const again = await createBroadcast("", "t@x", { autoSend: true, media: ok as never, scope: "primary" });
+  await generateBroadcast(again.id);
+  assert.deepEqual((await Delivery.find({ broadcastId: again.id }).lean()).map((d) => d.error), ["media_expired", "media_expired"]);
+  assert.equal(calls.length, 0);
+  await TelegramGroup.deleteMany({ chatId: { $in: ["-9501", "-9502"] } });
 });

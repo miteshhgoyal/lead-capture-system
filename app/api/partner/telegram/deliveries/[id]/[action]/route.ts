@@ -4,7 +4,8 @@ import { partnerOr401 } from "@/lib/partner-auth";
 import { hit } from "@/lib/rate-limit";
 import { approveDelivery, regenerateDelivery, rejectDelivery, type ActionResult } from "@/lib/telegram/deliveries";
 
-export const maxDuration = 60;
+// Posting a video uploads it to Telegram first.
+export const maxDuration = 300;
 
 const MESSAGES: Record<string, string> = {
   not_found: "This message was not found.",
@@ -13,6 +14,7 @@ const MESSAGES: Record<string, string> = {
   preview_changed: "The preview changed since you opened it. Review the new text and approve again.",
   group_disconnected: "This group is no longer connected. Reconnect it first.",
   in_progress: "Already sending. Wait a moment and refresh.",
+  media_expired: "The attached photo or video is no longer available.",
   rate_limited: "Telegram is rate limiting the bot. Try again in a minute.",
   bot_removed_or_blocked: "The bot was removed from this group or cannot post there.",
   unknown_group: "The bot does not know this group any more. Reconnect it.",

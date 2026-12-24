@@ -1,5 +1,5 @@
 /** Shared shell of the scoped admin APIs: sign-in, same-origin check for changes, scope, error answers. */
-import { requireAdmin } from "./admin-auth";
+import { requireAdmin, requireStaff } from "./admin-auth";
 import { getScope, type AdminScope } from "./admin-scope";
 import type { AdminClaims } from "./admin-token";
 import { fail, sameOrigin } from "./http";
@@ -12,11 +12,11 @@ export interface ScopedCtx<P> {
   scope: AdminScope;
   params: P;
 }
-export function scoped<P = Record<string, never>>(handler: (c: ScopedCtx<P>) => Promise<Response>, opts: { fullAdmin?: boolean } = {}) {
+export function scoped<P = Record<string, never>>(handler: (c: ScopedCtx<P>) => Promise<Response>, opts: { fullAdmin?: boolean; /** Traders may use it too. */ trader?: boolean } = {}) {
   return async (req: Request, ctx: { params: Promise<P> }): Promise<Response> => {
     if (req.method !== "GET" && !sameOrigin(req)) return fail(403, "forbidden");
     try {
-      const admin = await requireAdmin();
+      const admin = await (opts.trader ? requireStaff() : requireAdmin());
       if (opts.fullAdmin && admin.role === "subadmin") return fail(403, "forbidden");
       return await handler({ req, sp: new URL(req.url).searchParams, admin, scope: await getScope(admin), params: await ctx.params });
     } catch (e) {

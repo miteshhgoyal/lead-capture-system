@@ -1,6 +1,6 @@
 import { fail, json } from "@/lib/http";
 import { dbConnect } from "@/lib/db";
-import { adminOr401 } from "@/lib/admin-auth";
+import { broadcasterOr401 } from "@/lib/admin-auth";
 import { Delivery } from "@/lib/models/Delivery";
 import { Partner } from "@/lib/models/Partner";
 import { TelegramGroup } from "@/lib/models/TelegramGroup";
@@ -11,7 +11,7 @@ import { channelUsername } from "@/lib/telegram/links";
  * ?status=active|inactive|all  ?type=channel|group|all  ?partnerId=  ?q= (title, @username, partner)
  */
 export async function GET(req: Request): Promise<Response> {
-  const admin = await adminOr401();
+  const admin = await broadcasterOr401();
   if (admin instanceof Response) return admin;
   await dbConnect();
 

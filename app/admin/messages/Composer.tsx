@@ -1,31 +1,15 @@
 "use client";
 
-import { ImagePlus, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button, Card, CardHeader, Checkbox, Field, Input, Modal, SearchInput, SegmentedControl, Textarea } from "@/components/admin/AdminPrimitives";
 import { useToast } from "@/components/admin/Toast";
 import { api, type Options } from "@/components/hub/kit";
 import { APP_TZ_LABEL, fmtDateTime, fromZonedInput, toZonedInput } from "@/lib/app-time";
-import { MAX_CAPTION, MEDIA_TYPES, mediaProblem, PART_BYTES } from "@/lib/telegram/media-rules";
+import { AttachmentPicker, useAttachments } from "@/components/hub/attachments";
+import { MAX_CAPTION } from "@/lib/telegram/media-rules";
 
 const MAX_TEXT = 3500;
-interface Attached { key: string; file: File; url: string; id: string | null; progress: number; error: string }
 interface Count { total: number; users: number; channels: number; groups: { id: string; name: string; n: number }[] }
-
-async function upload(file: File, onProgress: (n: number) => void): Promise<string> {
-  const { id, parts } = await api<{ id: string; parts: number }>("/api/admin/messaging/media", { body: { name: file.name, type: file.type, size: file.size } });
-  for (let n = 0; n < parts; n++) {
-    const body = await file.slice(n * PART_BYTES, (n + 1) * PART_BYTES).arrayBuffer();
-    for (let attempt = 1; ; attempt++) {
-      const res = await fetch(`/api/admin/messaging/media/${id}?part=${n}`, { method: "PUT", headers: { "Content-Type": "application/octet-stream" }, body }).catch(() => null);
-      if (res?.ok) break;
-      const error = ((await res?.json().catch(() => null)) as { error?: string } | null)?.error;
-      if (attempt >= 3 || (res && res.status < 500)) throw new Error(error || "Upload failed. Check your connection.");
-    }
-    onProgress(Math.round(((n + 1) / parts) * 100));
-  }
-  return id;
-}
 
 export function Composer({ options, onDone }: { options: Options; onDone: () => void }) {
   const { showToast } = useToast();
@@ -44,17 +28,11 @@ export function Composer({ options, onDone }: { options: Options; onDone: () => 
   const [channels, setChannels] = useState(true);
   const [when, setWhen] = useState<"now" | "later">("now");
   const [at, setAt] = useState("");
-  const [files, setFiles] = useState<Attached[]>([]);
-  const [drag, setDrag] = useState(false);
+  const att = useAttachments();
+  const files = att.files;
   const [count, setCount] = useState<{ key: string; data: Count | null; error: string } | null>(null);
   const [confirm, setConfirm] = useState<{ count: Count; requestId: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
-  const urls = useRef(new Set<string>());
-  useEffect(() => {
-    const set = urls.current;
-    return () => set.forEach((u) => URL.revokeObjectURL(u));
-  }, []);
 
   const audience = { groups: picked, partnerIds: some ? partnerIds : [], users, channels };
   const ready = picked.length > 0 && (users || channels) && (!some || partnerIds.length > 0);
@@ -75,35 +53,11 @@ export function Composer({ options, onDone }: { options: Options; onDone: () => 
   }, [key]);
   const now = count?.key === key && key ? count : null;
 
-  const add = (list: File[]) => {
-    if (!list.length) return;
-    const problem = mediaProblem([...files.map((f) => f.file), ...list].map((f) => ({ type: f.type, size: f.size })));
-    if (problem) return showToast(problem, "error");
-    const fresh = list.map((file) => {
-      const url = URL.createObjectURL(file);
-      urls.current.add(url);
-      return { key: crypto.randomUUID(), file, url, id: null, progress: 0, error: "" };
-    });
-    setFiles((f) => [...f, ...fresh]);
-    const patch = (k: string, p: Partial<Attached>) => setFiles((f) => f.map((x) => (x.key === k ? { ...x, ...p } : x)));
-    void (async () => {
-      for (const f of fresh) await upload(f.file, (progress) => patch(f.key, { progress })).then((id) => patch(f.key, { id }), (e: Error) => patch(f.key, { error: e.message }));
-    })();
-  };
-  const onPaste = (e: React.ClipboardEvent) => {
-    const list = [...e.clipboardData.files];
-    if (!list.length) return;
-    e.preventDefault();
-    add(list);
-  };
-
   const limit = files.length ? MAX_CAPTION : MAX_TEXT;
   const time = when === "later" ? fromZonedInput(at) : null;
-  const uploading = files.some((f) => !f.id && !f.error);
   const problem = !text.trim() && !files.length ? "Write a message or attach a file"
     : text.length > limit ? `Shorten the text to ${limit} characters`
-    : files.some((f) => f.error) ? "Remove the file that failed to upload"
-    : uploading ? "Files are still uploading"
+    : att.problem ? att.problem
     : !ready ? "Choose who to send to"
     : when === "later" && !time ? "Choose a date and time"
     : !now ? "Counting recipients" : now.error || (!now.data?.total ? "Nobody to send to" : "");
@@ -112,11 +66,11 @@ export function Composer({ options, onDone }: { options: Options; onDone: () => 
     if (!confirm) return;
     setBusy(true);
     try {
-      await api("/api/admin/messaging/messages", { body: { text, media: files.map((f) => f.id), audience, scheduledAt: time ? time.toISOString() : null, expected: confirm.count.total, confirm: true, requestId: confirm.requestId } });
+      await api("/api/admin/messaging/messages", { body: { text, media: att.ids, audience, scheduledAt: time ? time.toISOString() : null, expected: confirm.count.total, confirm: true, requestId: confirm.requestId } });
       showToast(time ? "Message scheduled" : "Sending has started", "success");
       setConfirm(null);
       setText("");
-      setFiles([]);
+      att.clear();
       onDone();
     } catch (e) {
       showToast((e as Error).message, "error");
@@ -138,29 +92,11 @@ export function Composer({ options, onDone }: { options: Options; onDone: () => 
     <div className="grid items-start gap-4 lg:grid-cols-2">
       <Card>
         <CardHeader title="Message" />
-        <div onPaste={onPaste} onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={(e) => { e.preventDefault(); setDrag(false); add([...e.dataTransfer.files]); }}
-          className={`space-y-3 rounded-xl ${drag ? "outline-2 outline-offset-4 outline-dashed outline-blue-signal" : ""}`}>
+        <div {...att.zone}>
           <Field label="Text" hint={`${text.length} of ${limit}. You can use {name}, {partner}, {page} and {bynix}.`} error={text.length > limit ? `Up to ${limit} characters${files.length ? " with files attached" : ""}` : undefined}>
             <Textarea rows={8} value={text} onChange={(e) => setText(e.target.value)} placeholder="Write your message" />
           </Field>
-          {files.length > 0 && (
-            <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-              {files.map((f) => (
-                <li key={f.key} className="relative overflow-hidden rounded-lg border border-stone-border bg-stone-canvas">
-                  {MEDIA_TYPES[f.file.type] === "video" ? <video src={f.url} muted playsInline preload="metadata" className="aspect-square w-full object-cover" /> : (
-                    <img src={f.url} alt={f.file.name} className="aspect-square w-full object-cover" />
-                  )}
-                  <button type="button" aria-label={`Remove ${f.file.name}`} onClick={() => setFiles((l) => l.filter((x) => x.key !== f.key))} className="absolute right-1 top-1 grid size-7 place-items-center rounded-full bg-ink-black/70 text-pure-white"><X className="size-4" /></button>
-                  <p className={`truncate px-2 py-1 text-xs ${f.error ? "text-red-600" : "text-warm-gray"}`} title={f.error || f.file.name}>{f.error || (f.id ? "Ready" : `${f.progress}%`)}</p>
-                </li>
-              ))}
-            </ul>
-          )}
-          <input ref={input} type="file" multiple hidden accept={Object.keys(MEDIA_TYPES).join(",")} onChange={(e) => { add([...(e.target.files ?? [])]); e.target.value = ""; }} />
-          <div className="flex flex-wrap items-center gap-3">
-            <Button variant="secondary" icon={<ImagePlus className="size-4" />} onClick={() => input.current?.click()}>Add photos or videos</Button>
-            <span className="text-xs text-warm-gray">Or paste or drop them here. Up to 10 files, 48 MB in total.</span>
-          </div>
+          <AttachmentPicker att={att} />
         </div>
       </Card>
       <Card>

@@ -12,7 +12,12 @@ import { Partner } from "@/lib/models/Partner";
 import { TelegramGroup } from "@/lib/models/TelegramGroup";
 import type { BroadcastScope } from "@/lib/models/Broadcast";
 import { getSettings } from "@/lib/settings";
+import type { IMediaFile } from "@/lib/models/MediaFile";
+import { PLATFORM } from "./bots";
+import { loadMedia } from "./broadcast-media";
 import { notePost } from "./events";
+import { keepFiles, mediaSender } from "./media";
+import { MAX_CAPTION } from "./media-rules";
 import { DEFAULT_STYLE } from "./styles";
 import { personalize, replaceSenderNames } from "./personalize";
 
@@ -21,6 +26,9 @@ export const APPROVAL_WINDOW_MS = 24 * 3600 * 1000;
 const STUCK_GENERATING_MS = 10 * 60 * 1000;
 /** A `sending` delivery can be retried once its last attempt is this old (the bot dedupes on request_id anyway). */
 const SEND_LOCK_MS = 60 * 1000;
+
+/** Attached files stay this long, for approvals, retries and the history. */
+const KEEP_MEDIA_MS = 60 * 24 * 3600 * 1000;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -46,6 +54,14 @@ async function rewriteWithRetry(text: string, style: string): Promise<{ text: st
   }
 }
 
+/** Telegram's text limit is much lower next to a photo or video: ask for a shorter version, else use the original. */
+async function rewriteCaption(text: string, style: string): Promise<{ text: string; unchanged: boolean }> {
+  const r = await rewriteWithRetry(text, style);
+  if (r.text.length <= MAX_CAPTION) return r;
+  const short = await rewriteWithRetry(text, `Keep it under 800 characters. ${style}`);
+  return short.text.length <= MAX_CAPTION ? short : { text, unchanged: true };
+}
+
 type Claimed = Pick<IDelivery, "_id" | "broadcastId" | "partnerId" | "style" | "preview" | "pendingSince"> & { sourceText?: string | null };
 
 /** Names the admin uses in broadcasts: Settings list + the default mentor name. */
@@ -63,10 +79,13 @@ async function runRewrite(d: Claimed): Promise<{ ok: true; preview: string } | {
   let autoSend = false;
   const partner = await Partner.findById(d.partnerId).select("name telegramAutoApprove").lean();
   try {
-    const b = await Broadcast.findById(d.broadcastId).select("text autoSend").lean();
+    const b = await Broadcast.findById(d.broadcastId).select("text autoSend media").lean();
     if (!b) throw new Error("broadcast_missing");
     autoSend = b.autoSend === true;
-    const r = await rewriteWithRetry(d.sourceText || b.text, d.style);
+    const source = d.sourceText || b.text;
+    const files = b.media?.length ?? 0;
+    // Only photos or videos: there is nothing to rewrite.
+    const r = !source.trim() && files ? { text: "", unchanged: true } : await (files ? rewriteCaption : rewriteWithRetry)(source, d.style);
     // The model may put an admin name back: the partner's channel always speaks as the partner.
     if (partner?.name) r.text = replaceSenderNames(r.text, partner.name, await adminSenderNames());
     const done = await Delivery.findOneAndUpdate(
@@ -127,6 +146,8 @@ export interface BroadcastOptions {
   /** Post right after the rewrite, without partner approval. */
   autoSend?: boolean;
   scope?: BroadcastScope;
+  /** Photos and videos to send with it, already checked (see checkMedia). */
+  media?: IMediaFile[];
 }
 
 /** Channels a new broadcast would reach (active chats of active partners). */
@@ -156,7 +177,9 @@ export async function createBroadcast(
   const { targets, partners } = await broadcastTargets(scope);
   const senderNames = targets.length ? await adminSenderNames() : [];
 
-  const b = await Broadcast.create({ text, createdBy, deliveryCount: targets.length, autoSend: opts.autoSend === true, scope });
+  const media = (opts.media ?? []).map((m) => ({ fileId: String(m._id), kind: m.kind }));
+  if (media.length) await keepFiles(media.map((m) => m.fileId), new Date(Date.now() + KEEP_MEDIA_MS));
+  const b = await Broadcast.create({ text, media, createdBy, deliveryCount: targets.length, autoSend: opts.autoSend === true, scope });
   if (targets.length) {
     const now = new Date();
     await Delivery.insertMany(
@@ -269,13 +292,22 @@ export async function approveDelivery(
       throw e;
     }
   }
-  if (!claimed.preview) {
+  const media = (await Broadcast.findById(claimed.broadcastId).select("media").lean())?.media ?? [];
+  if (!claimed.preview && !(media.length && claimed.preview === "")) {
     await Delivery.updateOne({ _id: id, status: "sending" }, { $set: { status: "failed", failedStage: "send", error: "no_preview" } });
     return { ok: false, status: 409, error: "no_preview" };
   }
 
+  const files = media.length ? await loadMedia(media.map((m) => m.fileId)) : [];
+  if (!files) {
+    await Delivery.updateOne({ _id: id, status: "sending" }, { $set: { status: "failed", failedStage: "send", error: "media_expired" } });
+    return { ok: false, status: 410, error: "media_expired" };
+  }
+
   try {
-    const sent = await sendToChat(group.chatId, claimed.preview, String(claimed._id));
+    const post = files.length ? mediaSender(files) : null;
+    const sent = await sendToChat(group.chatId, claimed.preview, String(claimed._id), post ? async (chat, text) => ({ message_id: await post(PLATFORM, chat, text) }) : undefined);
+    const shown = claimed.preview || "(photo or video)";
     const sentAt = new Date();
     const marked = await Delivery.updateOne(
       { _id: id, status: "sending" },
@@ -284,9 +316,9 @@ export async function approveDelivery(
     if (marked.modifiedCount) {
       await TelegramGroup.updateOne(
         { _id: group._id },
-        { $set: { lastSentAt: sentAt, lastSentText: claimed.preview.slice(0, 500), lastDeliveryId: claimed._id }, $inc: { sentCount: 1 } }
+        { $set: { lastSentAt: sentAt, lastSentText: shown.slice(0, 500), lastDeliveryId: claimed._id }, $inc: { sentCount: 1 } }
       );
-      await notePost(group._id, sent.message_id, claimed.preview, sentAt).catch(() => undefined);
+      await notePost(group._id, sent.message_id, shown, sentAt).catch(() => undefined);
     }
     return { ok: true, messageId: sent.message_id };
   } catch (e) {

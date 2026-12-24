@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { fail, json, readJson, sameOrigin } from "@/lib/http";
 import { createAdminSession, authenticateAdmin } from "@/lib/admin-auth";
+import { homeFor } from "@/lib/admin-token";
 import { hit, clientIp } from "@/lib/rate-limit";
 
 const Body = z.object({
@@ -35,5 +36,5 @@ export async function POST(req: Request): Promise<Response> {
   }
 
   await createAdminSession(user);
-  return json({ ok: true, email, role: user.role, redirect: user.role === "subadmin" ? "/admin/overview" : "/admin" });
+  return json({ ok: true, email, role: user.role, redirect: homeFor(user.role) });
 }

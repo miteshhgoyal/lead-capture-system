@@ -29,7 +29,7 @@ export function PhoneInput({
           aria-label="Country code"
           value={code}
           onChange={(e) => onCode(e.target.value)}
-          className="h-9 w-28 shrink-0 rounded-[6px] border border-stone-muted bg-pure-white px-2.5 text-sm text-ink-black outline-none transition focus-visible:border-blue-edge focus-visible:ring-2 focus-visible:ring-blue-signal/30"
+          className="h-9 w-28 shrink-0 rounded-xl border border-stone-muted bg-pure-white px-2.5 text-sm text-ink-black outline-none transition focus-visible:border-blue-edge focus-visible:ring-2 focus-visible:ring-blue-signal/30"
         >
           {codes.map((c) => (
             <option key={c.dialCode} value={c.dialCode}>
@@ -48,7 +48,7 @@ export function PhoneInput({
           placeholder="98765 43210"
           maxLength={18}
           aria-invalid={check ? !check.ok : undefined}
-          className={`h-9 min-w-0 flex-1 rounded-[6px] border bg-pure-white px-3 text-sm text-ink-black outline-none transition placeholder:text-warm-gray focus-visible:ring-2 ${
+          className={`h-9 min-w-0 flex-1 rounded-xl border bg-pure-white px-3 text-sm text-ink-black outline-none transition placeholder:text-warm-gray focus-visible:ring-2 ${
             check && !check.ok
               ? "border-down focus-visible:border-down focus-visible:ring-down/20"
               : "border-stone-muted focus-visible:border-blue-edge focus-visible:ring-blue-signal/30"

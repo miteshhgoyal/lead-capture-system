@@ -1,7 +1,7 @@
 import { isValidObjectId } from "mongoose";
 import { fail, json } from "@/lib/http";
 import { dbConnect } from "@/lib/db";
-import { adminOr401 } from "@/lib/admin-auth";
+import { broadcasterOr401 } from "@/lib/admin-auth";
 import { Broadcast } from "@/lib/models/Broadcast";
 import { Delivery } from "@/lib/models/Delivery";
 import { Partner } from "@/lib/models/Partner";
@@ -9,7 +9,7 @@ import { TelegramGroup } from "@/lib/models/TelegramGroup";
 
 /** One broadcast with every delivery (partner, channel, status, personalised source, final text). */
 export async function GET(_req: Request, props: { params: Promise<{ id: string }> }): Promise<Response> {
-  const admin = await adminOr401();
+  const admin = await broadcasterOr401();
   if (admin instanceof Response) return admin;
   const { id } = await props.params;
   if (!isValidObjectId(id)) return fail(404, "not_found");
@@ -30,6 +30,7 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
     broadcast: {
       _id: String(b._id),
       text: b.text,
+      media: (b.media ?? []).map((m) => m.kind),
       createdBy: b.createdBy,
       createdAt: b.createdAt.toISOString(),
       autoSend: b.autoSend ?? false,

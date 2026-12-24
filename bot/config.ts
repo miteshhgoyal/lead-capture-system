@@ -41,7 +41,8 @@ export const cronSecret = (): string => (process.env.CRON_SECRET ?? "").trim();
 
 /** Remembered send request_ids (idempotency), and processed update ids (Telegram retries). */
 export const SEND_KEEP_DAYS = 30;
-export const SEND_STALE_MS = 2 * 60 * 1000;
+/** Longer than the slowest upload of a video (3 minutes), so a send in progress is never repeated. */
+export const SEND_STALE_MS = 4 * 60 * 1000;
 
 export const DEFAULT_STYLES = [
   "Hinglish (Hindi written in English letters mixed with English), casual and friendly",

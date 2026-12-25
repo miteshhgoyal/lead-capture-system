@@ -62,6 +62,8 @@ export interface IPartnerClub {
 
 export interface IPartner {
   _id: Types.ObjectId;
+  /** External reference from IB Experts (lead id) for idempotent create-or-get. */
+  externalRef?: string;
   name: string;
   slug: string;
   /** Official contact email (used for the Bynix account). */
@@ -179,6 +181,7 @@ const testimonialSchema = new Schema<PartnerTestimonial>(
 
 const partnerSchema = new Schema<IPartner>(
   {
+    externalRef: { type: String, trim: true },
     name: { type: String, required: true, trim: true },
     slug: {
       type: String,
@@ -253,6 +256,7 @@ partnerSchema.index({ isActive: 1, createdAt: -1 });
 partnerSchema.index({ telegramUserId: 1 }, { partialFilterExpression: { telegramUserId: { $type: "string" } } });
 // Partial index (not sparse) so partners without a loginId never collide.
 partnerSchema.index({ loginId: 1 }, { unique: true, partialFilterExpression: { loginId: { $type: "string" } } });
+partnerSchema.index({ externalRef: 1 }, { unique: true, partialFilterExpression: { externalRef: { $type: "string" } } });
 
 export const Partner: Model<IPartner> =
   defineModel<IPartner>("Partner", partnerSchema);

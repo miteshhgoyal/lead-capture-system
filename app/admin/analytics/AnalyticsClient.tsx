@@ -3,12 +3,13 @@
 import { useState } from "react";
 import { Badge, Button, Card, CardHeader, EmptyState, PageHeader, Tabs } from "@/components/admin/AdminPrimitives";
 import type { Column } from "@/components/admin/DataTable";
-import { api, FilterBar, Loading, num, pct, rangeText, ServerTable, Shell, Stat, useFilters, useOptions, Val } from "@/components/hub/kit";
+import { FilterBar, Loading, num, pct, rangeText, ServerTable, Shell, Stat, useFilters, useOptions, Val } from "@/components/hub/kit";
 import { PortalAreaChart } from "@/components/portal/PortalCharts";
 import { fmtDateTime, fmtDay } from "@/lib/app-time";
 import type { ChannelReport, PartnerReport } from "@/lib/insights";
 import { QUALITY_FORMULA, QUALITY_PARTS, type Quality } from "@/lib/quality";
-import { useFetch } from "@/lib/use-async";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { apiGet, useApi } from "@/lib/use-api";
 
 const Score = ({ q }: { q: Quality }) => q.score === null ? <span className="text-xs text-warm-gray" title={`Needs at least 3 parts, ${q.used} available`}>Not available</span> : <span title={`Based on ${q.used} of ${QUALITY_PARTS.length} parts`}><Badge variant={q.score >= 60 ? "up" : q.score >= 30 ? "warn" : "down"}>{q.score}</Badge> <span className="text-xs text-warm-gray">{q.used}/{QUALITY_PARTS.length}</span></span>;
 
@@ -64,7 +65,7 @@ interface Detail { channel: ChannelReport & { joinsTrackedSince: string | null }
 
 function ChannelView({ id, query, back }: { id: string; query: string; back: () => void }) {
   const range = new URLSearchParams([...new URLSearchParams(query)].filter(([k]) => ["range", "from", "to"].includes(k))).toString();
-  const { data, error, reload } = useFetch(() => api<Detail>(`/api/admin/insights/channels/${id}?${range}`), [id, range]);
+  const { data, error, reload } = useApi<Detail>(`/api/admin/insights/channels/${id}?${range}`);
   if (!data || error) return <Loading error={error} retry={reload} />;
   const c = data.channel;
   const followers = data.days.filter((d) => d.followers !== null);
@@ -109,13 +110,18 @@ export function AnalyticsClient() {
   const [compare, setCompare] = useState<string[]>([]);
   const ids = compare.join(",");
   const range = new URLSearchParams(query);
-  const compared = useFetch(async () => {
-    const one = async (id: string) => {
-      const p = new URLSearchParams([["partner", id], ...(["range", "from", "to"] as const).filter((k) => range.get(k)).map((k) => [k, range.get(k)!])]);
-      return (await api<{ rows: PartnerReport[] }>(`/api/admin/insights/partners?${p}`)).rows[0];
-    };
-    return (await Promise.all(ids ? ids.split(",").map(one) : [])).filter(Boolean);
-  }, [ids, query]);
+  const compared = useQuery({
+    queryKey: ["api", "compare", ids, query],
+    enabled: ids !== "",
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const one = async (id: string) => {
+        const p = new URLSearchParams([["partner", id], ...(["range", "from", "to"] as const).filter((k) => range.get(k)).map((k) => [k, range.get(k)!])]);
+        return (await apiGet<{ rows: PartnerReport[] }>(`/api/admin/insights/partners?${p}`)).rows[0];
+      };
+      return (await Promise.all(ids.split(",").map(one))).filter(Boolean);
+    },
+  });
   const partners = tab === "partners";
   return (
     <Shell>

@@ -6,7 +6,7 @@ import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { useToast } from "@/components/admin/Toast";
 import { api, type Options } from "@/components/hub/kit";
 import { fmtDateTime } from "@/lib/app-time";
-import { useFetch } from "@/lib/use-async";
+import { useApi } from "@/lib/use-api";
 
 interface Bot { id: string; username: string; name: string; owner: string; ok: boolean; error: string | null; subscribers: number }
 interface Channel { id: string; title: string; username: string | null; partnerId: string; partner: string; owner: string; ownBot: boolean; managed: boolean }
@@ -92,9 +92,9 @@ function TeamConnect({ onConnected }: { onConnected: () => void }) {
 
 export function Connections({ options }: { options: Options }) {
   const { showToast } = useToast();
-  const bots = useFetch(() => api<{ bots: Bot[]; encryptionReady: boolean }>(`${M}/bots`), []);
-  const channels = useFetch(() => api<{ channels: Channel[] }>(`${M}/channels`), []);
-  const sessions = useFetch(() => api<{ ready: boolean; sessions: Session[] }>(`${M}/sessions`), []);
+  const bots = useApi<{ bots: Bot[]; encryptionReady: boolean }>(`${M}/bots`);
+  const channels = useApi<{ channels: Channel[] }>(`${M}/channels`);
+  const sessions = useApi<{ ready: boolean; sessions: Session[] }>(`${M}/sessions`);
   const [ownBot, setOwnBot] = useState(false);
   const [token, setToken] = useState("");
   const [sign, setSign] = useState<{ step: "phone" | "code" | "password"; id: string; value: string }>({ step: "phone", id: "", value: "" });
@@ -110,9 +110,7 @@ export function Connections({ options }: { options: Options }) {
       showToast((e as Error).message, "error");
     } finally {
       setBusy("");
-      bots.reload();
-      channels.reload();
-      sessions.reload();
+      void bots.reload(); // one call refreshes every list
     }
   };
   const connect = () => run("bot", async () => {

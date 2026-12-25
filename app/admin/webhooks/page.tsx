@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Copy, Eye, EyeOff, Link2, Plus, RefreshCw, Trash2 } from "lucide-react";
 import {
   Badge,
@@ -17,6 +17,8 @@ import {
 } from "@/components/admin/AdminPrimitives";
 import { useToast } from "@/components/admin/Toast";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
+import { useApi } from "@/lib/use-api";
+import { Drawer } from "@/components/admin/Drawer";
 
 interface Hook {
   _id: string;
@@ -36,10 +38,9 @@ interface P { _id: string; name: string; slug: string }
 
 export default function WebhooksPage() {
   const { showToast } = useToast();
-  const [hooks, setHooks] = useState<Hook[]>([]);
-  const [partners, setPartners] = useState<P[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { data, loading, error, reload: load } = useApi<{ webhooks: Hook[]; partners: P[] }>("/api/admin/webhooks");
+  const hooks = data?.webhooks ?? [];
+  const partners = data?.partners ?? [];
   const [tag, setTag] = useState("");
   const [partnerId, setPartnerId] = useState("");
   const [saving, setSaving] = useState(false);
@@ -47,29 +48,13 @@ export default function WebhooksPage() {
   const [origin, setOrigin] = useState("");
   const [pending, setPending] = useState<{ hook: Hook; action: "delete" | "rotate" | "disable" } | null>(null);
   const [busy, setBusy] = useState(false);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const r = await fetch("/api/admin/webhooks", { cache: "no-store" });
-      const d = await r.json();
-      if (!r.ok || !d.ok) throw new Error(d.error || "Failed to load webhooks");
-      setHooks(d.webhooks);
-      setPartners(d.partners);
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : "Failed to load webhooks";
-      setError(msg);
-      showToast(msg, "error");
-    } finally {
-      setLoading(false);
-    }
-  }, [showToast]);
+  const [openId, setOpenId] = useState<string | null>(null);
 
   useEffect(() => {
     setOrigin(window.location.origin);
-    void load();
-  }, [load]);
+  }, []);
+
+  const open = hooks.find((h) => h._id === openId) ?? null;
 
   const urlOf = (h: Hook) => `${origin}/api/webhooks/leads/${h._id}`;
   const copy = (text: string, what = "Copied") => {
@@ -192,7 +177,7 @@ Responses:
   const totals = hooks.reduce((a, h) => ({ total: a.total + h.total, last7: a.last7 + h.last7 }), { total: 0, last7: 0 });
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       <PageHeader
         title="Lead"
         highlight="Webhooks"
@@ -241,122 +226,86 @@ Responses:
           icon={<Link2 className="size-5" strokeWidth={1.5} aria-hidden="true" />}
         />
       ) : (
-        <div className="space-y-4">
+        <ul className="divide-y divide-stone-border rounded-xl border border-stone-border bg-pure-white">
           {hooks.map((h) => (
-            <Card key={h._id} className="space-y-4">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-base font-semibold text-ink">{h.tag}</h3>
-                    <Badge variant={h.isActive ? "up" : "mute"} dot>
-                      {h.isActive ? "Active" : "Disabled"}
-                    </Badge>
-                  </div>
-                  <p className="mt-1 text-xs text-mute">
-                    {h.partnerName ? `Partner: ${h.partnerName}` : "No partner linked"} · Last lead:{" "}
-                    {h.lastLeadAt ? new Date(h.lastLeadAt).toLocaleString() : "never"}
-                  </p>
+            <li key={h._id} className="flex flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3">
+              <div className="min-w-48 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-sm font-semibold text-ink">{h.tag}</h3>
+                  <Badge variant={h.isActive ? "up" : "mute"} dot>
+                    {h.isActive ? "Active" : "Disabled"}
+                  </Badge>
                 </div>
-
-                <div className="grid grid-cols-4 gap-3 rounded-[6px] border border-stone-border bg-stone-canvas px-4 py-2.5 text-center">
-                  {[
-                    ["Total", h.total],
-                    ["7 days", h.last7],
-                    ["30 days", h.last30],
-                    ["Joined", h.joined],
-                  ].map(([l, v]) => (
-                    <div key={l as string}>
-                      <div className="text-sm font-semibold text-ink tabular-nums">{v}</div>
-                      <div className="text-[11px] text-mute">{l}</div>
-                    </div>
-                  ))}
-                </div>
+                <p className="mt-0.5 text-xs text-mute">
+                  {h.partnerName || "No partner linked"} · Last lead: {h.lastLeadAt ? new Date(h.lastLeadAt).toLocaleDateString("en-IN") : "never"}
+                </p>
               </div>
-
-              <div className="space-y-2">
-                <div className="flex gap-2">
-                  <Input readOnly value={urlOf(h)} className="font-mono text-xs" aria-label={`Webhook URL for ${h.tag}`} />
-                  <Button
-                    variant="secondary"
-                    onClick={() => copy(urlOf(h), "URL copied")}
-                    icon={<Copy className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}
-                  >
-                    URL
-                  </Button>
-                </div>
-                <div className="flex gap-2">
-                  <Input
-                    readOnly
-                    type={shown[h._id] ? "text" : "password"}
-                    value={h.secret}
-                    className="font-mono text-xs"
-                    aria-label={`Webhook secret for ${h.tag}`}
-                  />
-                  <Button
-                    variant="ghost"
-                    onClick={() => setShown((s) => ({ ...s, [h._id]: !s[h._id] }))}
-                    icon={shown[h._id] ? <EyeOff className="size-3.5" strokeWidth={1.5} aria-hidden="true" /> : <Eye className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}
-                  >
-                    {shown[h._id] ? "Hide" : "Show"}
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    onClick={() => copy(h.secret, "Secret copied")}
-                    icon={<Copy className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}
-                  >
-                    Secret
-                  </Button>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 border-t border-hairline pt-3 sm:flex sm:flex-wrap sm:items-center">
-                <Button
-                  size="sm"
-                  variant="primary"
-                  onClick={() => copy(shareText(h), "Full setup info copied – paste it to the partner")}
-                  className="col-span-2 w-full sm:w-auto"
-                  icon={<Copy className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}
-                >
-                  Copy full info to share
+              <p className="text-xs tabular-nums text-mute">
+                <span className="text-sm font-semibold text-ink">{h.total}</span> leads · {h.last7} in 7d · {h.joined} joined
+              </p>
+              <div className="flex gap-2">
+                <Button size="sm" variant="secondary" onClick={() => copy(shareText(h), "Full setup info copied – paste it to the partner")} icon={<Copy className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}>
+                  Copy setup
                 </Button>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => {
-                    const t = window.prompt("Mark leads under (name / tag)", h.tag);
-                    if (t && t.trim()) void patch(h._id, { tag: t.trim() }, "Name updated");
-                  }}
-                >
-                  Rename
-                </Button>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => (h.isActive ? setPending({ hook: h, action: "disable" }) : void patch(h._id, { isActive: true }, "Enabled"))}
-                >
-                  {h.isActive ? "Disable" : "Enable"}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  icon={<RefreshCw className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}
-                  onClick={() => setPending({ hook: h, action: "rotate" })}
-                >
-                  New secret
-                </Button>
-                <Button
-                  size="sm"
-                  variant="danger"
-                  icon={<Trash2 className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}
-                  onClick={() => setPending({ hook: h, action: "delete" })}
-                >
-                  Delete
+                <Button size="sm" variant="secondary" onClick={() => setOpenId(h._id)}>
+                  Manage
                 </Button>
               </div>
-            </Card>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
+
+      <Drawer isOpen={!!open && !pending} onClose={() => setOpenId(null)} title={open?.tag ?? ""} description="URL and secret for the partner's form.">
+        {open && (
+          <div className="space-y-5">
+            <Field label="Webhook URL">
+              <div className="flex gap-2">
+                <Input readOnly value={urlOf(open)} className="font-mono text-xs" />
+                <Button variant="secondary" onClick={() => copy(urlOf(open), "URL copied")} icon={<Copy className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}>
+                  Copy
+                </Button>
+              </div>
+            </Field>
+            <Field label="Secret">
+              <div className="flex gap-2">
+                <Input readOnly type={shown[open._id] ? "text" : "password"} value={open.secret} className="font-mono text-xs" />
+                <Button
+                  variant="ghost"
+                  onClick={() => setShown((s) => ({ ...s, [open._id]: !s[open._id] }))}
+                  icon={shown[open._id] ? <EyeOff className="size-3.5" strokeWidth={1.5} aria-hidden="true" /> : <Eye className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}
+                >
+                  {shown[open._id] ? "Hide" : "Show"}
+                </Button>
+                <Button variant="secondary" onClick={() => copy(open.secret, "Secret copied")} icon={<Copy className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}>
+                  Copy
+                </Button>
+              </div>
+            </Field>
+            <div className="flex flex-wrap gap-2 border-t border-stone-border pt-4">
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  const name = window.prompt("Mark leads under (name / tag)", open.tag);
+                  if (name && name.trim()) void patch(open._id, { tag: name.trim() }, "Name updated");
+                }}
+              >
+                Rename
+              </Button>
+              <Button size="sm" variant="secondary" onClick={() => (open.isActive ? setPending({ hook: open, action: "disable" }) : void patch(open._id, { isActive: true }, "Enabled"))}>
+                {open.isActive ? "Disable" : "Enable"}
+              </Button>
+              <Button size="sm" variant="secondary" icon={<RefreshCw className="size-3.5" strokeWidth={1.5} aria-hidden="true" />} onClick={() => setPending({ hook: open, action: "rotate" })}>
+                New secret
+              </Button>
+              <Button size="sm" variant="danger" icon={<Trash2 className="size-3.5" strokeWidth={1.5} aria-hidden="true" />} onClick={() => setPending({ hook: open, action: "delete" })}>
+                Delete
+              </Button>
+            </div>
+          </div>
+        )}
+      </Drawer>
 
       <ConfirmDialog
         isOpen={!!pending}

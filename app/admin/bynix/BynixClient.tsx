@@ -7,7 +7,7 @@ import { Badge, Button, Card, CardHeader, Field, Input, Modal, NativeSelect, Pag
 import type { Column } from "@/components/admin/DataTable";
 import { useToast } from "@/components/admin/Toast";
 import { api, FilterBar, ServerTable, Shell, useFilters, useOptions, Val } from "@/components/hub/kit";
-import { useFetch } from "@/lib/use-async";
+import { useApi, useRefreshApi } from "@/lib/use-api";
 
 interface Row {
   id: string; name: string; isSelf: boolean; ownUrl: string; overrideUrl: string; effectiveUrl: string; from: "own" | "override" | "parent" | "admin" | "none"; fromName: string;
@@ -20,12 +20,12 @@ export function BynixClient() {
   const { data: options } = useOptions();
   const { filters, set, query, tab } = useFilters();
   const { showToast } = useToast();
-  const [version, setVersion] = useState(0);
+  const refresh = useRefreshApi();
   const [edit, setEdit] = useState<{ row: Row; override: boolean; url: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [partner, setPartner] = useState("");
-  const info = useFetch(() => api<{ self: Row | null; domains: string[] }>("/api/admin/bynix?pageSize=10"), [version]);
+  const info = useApi<{ self: Row | null; domains: string[] }>("/api/admin/bynix?pageSize=10");
   const all = options?.viewer.all;
   const self = info.data?.self;
 
@@ -36,7 +36,7 @@ export function BynixClient() {
       await api("/api/admin/bynix", { method: "PUT", body: { id, url, override } });
       showToast(url ? "Bynix link saved" : "Link reset", "success");
       setEdit(null);
-      setVersion((v) => v + 1);
+      void refresh();
     } catch (e) {
       setError((e as Error).message);
       if (!url) showToast((e as Error).message, "error");
@@ -49,7 +49,7 @@ export function BynixClient() {
     try {
       const r = await api<{ problems: string[] }>("/api/admin/tracking", { body: { partnerId: partner } });
       showToast(r.problems.length ? r.problems.join(" ") : "Tracking links are ready", r.problems.length ? "info" : "success");
-      setVersion((v) => v + 1);
+      void refresh();
     } catch (e) {
       showToast((e as Error).message, "error");
     } finally {
@@ -104,11 +104,11 @@ export function BynixClient() {
               <Button disabled={!partner} loading={busy} onClick={makeLinks}>Create links</Button>
             </div>
           </Card>
-          <ServerTable<LinkRow> url="/api/admin/tracking" query={query} columns={linkColumns} defaultSort="clicks" empty="No tracking links yet. Create them for a partner above." version={version} searchPlaceholder="Search partner or channel" />
+          <ServerTable<LinkRow> url="/api/admin/tracking" query={query} columns={linkColumns} defaultSort="clicks" empty="No tracking links yet. Create them for a partner above." searchPlaceholder="Search partner or channel" />
         </>
       ) : (
         <>
-          <ServerTable<Row> url="/api/admin/bynix" query={query} columns={columns} defaultSort="clicks" empty="No sub-admins yet." version={version} searchPlaceholder="Search name or link" />
+          <ServerTable<Row> url="/api/admin/bynix" query={query} columns={columns} defaultSort="clicks" empty="No sub-admins yet." searchPlaceholder="Search name or link" />
           <p className="text-xs text-warm-gray">Sign-ups are counted when a user confirms their account.</p>
         </>
       )}

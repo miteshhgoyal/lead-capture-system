@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useDeferredValue, useEffect, useState, useCallback } from "react";
 import {
   ArrowRight,
   Download,
@@ -30,6 +30,7 @@ import { useToast } from "@/components/admin/Toast";
 import { UnifiedFilterBar, type UnifiedFilterDef } from "@/components/ui/UnifiedFilterBar";
 import { CAPITAL_OPTIONS, EXPERIENCE_OPTIONS, INDIAN_STATES, OUTSIDE_INDIA, PROFESSION_OPTIONS, type LeadStatus } from "@/lib/validation/lead";
 import { LEAD_AGE_MAX, LEAD_AGE_MIN } from "@/lib/validation/lead-client";
+import { useApi } from "@/lib/use-api";
 
 interface LeadItem {
   _id: string;
@@ -80,16 +81,18 @@ function statusBadgeVariant(status: LeadStatus): BadgeVariant {
   return "down";
 }
 
+interface LeadList {
+  leads: LeadItem[];
+  availableStates?: string[];
+  facets?: { countries: string[]; professions: string[]; utmSources: string[] };
+  pagination: { total: number; totalPages: number };
+}
+
 export default function LeadsPage() {
   const { showToast } = useToast();
 
-  const [leads, setLeads] = useState<LeadItem[]>([]);
-  const [totalLeads, setTotalLeads] = useState(0);
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
-  const [totalPages, setTotalPages] = useState(1);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
   // Filters
   const [search, setSearch] = useState("");
@@ -109,17 +112,6 @@ export default function LeadsPage() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
 
-  const [partnersList, setPartnersList] = useState<{ slug: string; name: string }[]>([]);
-  const [stateOptions, setStateOptions] = useState<string[]>(() => [...INDIAN_STATES, OUTSIDE_INDIA]);
-
-  const [facets, setFacets] = useState<{ countries: string[]; professions: string[]; utmSources: string[] }>(() => ({
-    countries: ["India"],
-    professions: [...PROFESSION_OPTIONS],
-    utmSources: [],
-  }));
-  // Only the newest request may update the table; a slow older one must not overwrite it.
-  const requestSeq = useRef(0);
-
   // Selection & Bulk
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkStatus, setBulkStatus] = useState<LeadStatus>("contacted");
@@ -138,17 +130,8 @@ export default function LeadsPage() {
     if (slug) setPartnerFilter(slug);
   }, []);
 
-  // Load partners list for filter dropdown
-  useEffect(() => {
-    fetch("/api/admin/partners")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.ok && Array.isArray(data.partners)) {
-          setPartnersList(data.partners.map((p: { slug: string; name: string }) => ({ slug: p.slug, name: p.name })));
-        }
-      })
-      .catch(() => {});
-  }, []);
+  // Partners for the filter dropdown (shared with the Partners page cache).
+  const partnersList = useApi<{ partners: { slug: string; name: string }[] }>("/api/admin/partners").data?.partners ?? [];
 
   /** Shared by the table request and the export link, so the CSV always matches what is on screen. */
   const applyFilterParams = useCallback((q: URLSearchParams) => {
@@ -170,44 +153,17 @@ export default function LeadsPage() {
     if (endDate) q.set("endDate", endDate);
   }, [search, partnerFilter, statusFilter, capitalFilter, stateFilter, experienceFilter, countryFilter, professionFilter, sourceFilter, deviceFilter, duplicateFilter, utmFilter, minAge, maxAge, startDate, endDate]);
 
-  const fetchLeads = useCallback(async () => {
-    const seq = ++requestSeq.current;
-    setLoading(true);
-    setError(null);
-    try {
-      const q = new URLSearchParams({
-        page: String(page),
-        limit: String(limit),
-      });
-
-      applyFilterParams(q);
-
-      const res = await fetch(`/api/admin/leads?${q.toString()}`);
-      const json = await res.json();
-      if (seq !== requestSeq.current) return;
-      if (!res.ok || !json.ok) {
-        throw new Error(json.error || "Failed to fetch leads");
-      }
-      setLeads(json.leads);
-      if (Array.isArray(json.availableStates) && json.availableStates.length > 0) {
-        setStateOptions(json.availableStates);
-      }
-      if (json.facets) setFacets(json.facets);
-      setTotalLeads(json.pagination.total);
-      setTotalPages(json.pagination.totalPages);
-    } catch (e) {
-      if (seq !== requestSeq.current) return;
-      const msg = e instanceof Error ? e.message : "Failed to fetch leads";
-      setError(msg);
-      showToast(msg, "error");
-    } finally {
-      if (seq === requestSeq.current) setLoading(false);
-    }
-  }, [page, limit, applyFilterParams, showToast]);
-
-  useEffect(() => {
-    void fetchLeads();
-  }, [fetchLeads]);
+  const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+  applyFilterParams(params);
+  // Typing in the search box stays smooth; the request follows.
+  const url = useDeferredValue(`/api/admin/leads?${params.toString()}`);
+  const { data, loading, error, reload, mutate } = useApi<LeadList>(url);
+  const leads = data?.leads ?? [];
+  const totalLeads = data?.pagination.total ?? 0;
+  const totalPages = data?.pagination.totalPages ?? 1;
+  const stateOptions = data?.availableStates?.length ? data.availableStates : [...INDIAN_STATES, OUTSIDE_INDIA];
+  const facets = data?.facets ?? { countries: ["India"], professions: [...PROFESSION_OPTIONS], utmSources: [] };
+  const patchLead = (id: string, change: Partial<LeadItem>) => mutate((d) => ({ ...d, leads: d.leads.map((l) => (l._id === id ? { ...l, ...change } : l)) }));
 
   const handleStatusChange = async (leadId: string, newStatus: LeadStatus) => {
     try {
@@ -217,7 +173,8 @@ export default function LeadsPage() {
         body: JSON.stringify({ status: newStatus }),
       });
       if (res.ok) {
-        setLeads((prev) => prev.map((l) => (l._id === leadId ? { ...l, status: newStatus } : l)));
+        patchLead(leadId, { status: newStatus });
+        void reload();
         if (activeLead && activeLead._id === leadId) {
           setActiveLead((prev) => (prev ? { ...prev, status: newStatus } : null));
         }
@@ -238,7 +195,8 @@ export default function LeadsPage() {
         body: JSON.stringify({ notes: editNotes }),
       });
       if (res.ok) {
-        setLeads((prev) => prev.map((l) => (l._id === activeLead._id ? { ...l, notes: editNotes } : l)));
+        patchLead(activeLead._id, { notes: editNotes });
+        void reload();
         setActiveLead((prev) => (prev ? { ...prev, notes: editNotes } : null));
         showToast("Notes updated", "success");
       }
@@ -254,8 +212,8 @@ export default function LeadsPage() {
     try {
       const res = await fetch(`/api/admin/leads/${deleteTarget._id}`, { method: "DELETE" });
       if (res.ok) {
-        setLeads((prev) => prev.filter((l) => l._id !== deleteTarget._id));
-        setTotalLeads((prev) => prev - 1);
+        mutate((d) => ({ ...d, leads: d.leads.filter((l) => l._id !== deleteTarget._id) }));
+        void reload();
         showToast("Lead deleted", "success");
       }
     } catch {
@@ -280,7 +238,7 @@ export default function LeadsPage() {
       if (res.ok && data.ok) {
         showToast(`Updated ${data.modifiedCount} leads to "${bulkStatus}"`, "success");
         setSelectedIds(new Set());
-        void fetchLeads();
+        void reload();
       }
     } catch {
       showToast("Bulk update failed", "error");
@@ -301,7 +259,7 @@ export default function LeadsPage() {
       if (res.ok && data.ok) {
         showToast(`Deleted ${data.deletedCount} leads`, "success");
         setSelectedIds(new Set());
-        void fetchLeads();
+        void reload();
       }
     } catch {
       showToast("Bulk delete failed", "error");
@@ -574,99 +532,83 @@ export default function LeadsPage() {
 
   const leadColumns: Column<LeadItem>[] = [
     {
-      key: "createdAt",
-      header: "Date",
-      render: (lead) => (
-        <div className="whitespace-nowrap text-xs text-warm-gray tabular-nums">
-          <div>{new Date(lead.createdAt).toLocaleDateString()}</div>
-          <div className="text-[11px] text-ash-gray">
-            {new Date(lead.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-          </div>
-        </div>
-      ),
-    },
-    {
       key: "name",
-      header: "Name",
+      header: "Lead",
+      sortable: false,
       render: (lead) => (
-        <div className="flex items-center gap-1.5 font-medium text-ink-black">
-          <span>{lead.name}</span>
-          {lead.isDuplicate && <Badge variant="warn">DUP</Badge>}
+        <div className="min-w-40">
+          <div className="flex items-center gap-1.5 font-medium text-ink-black">
+            <span className="max-w-52 truncate">{lead.name}</span>
+            {lead.isDuplicate && <Badge variant="warn">DUP</Badge>}
+          </div>
+          <div className="max-w-52 truncate text-xs text-warm-gray" title={lead.email}>{lead.email}</div>
         </div>
       ),
     },
     {
       key: "phone",
-      header: "Phone / WhatsApp",
+      header: "Phone",
       sortable: false,
-      render: (lead) => {
-        const whatsappClean = lead.phone.replace(/[^\d]/g, "");
-        return (
-          <div className="flex items-center gap-1.5 whitespace-nowrap font-mono text-xs text-ink-black" onClick={(e) => e.stopPropagation()}>
-            <span>{lead.phone}</span>
-            <a
-              href={`https://wa.me/${whatsappClean}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-up transition-transform hover:scale-110"
-              title="Chat on WhatsApp"
-              aria-label={`Chat with ${lead.name} on WhatsApp`}
-            >
-              <MessageCircle className="size-4" strokeWidth={1.75} aria-hidden="true" />
-            </a>
-          </div>
-        );
-      },
-    },
-    {
-      key: "email",
-      header: "Email",
-      render: (lead) => <span className="block max-w-[170px] truncate text-xs text-warm-gray">{lead.email}</span>,
-    },
-    {
-      key: "age",
-      header: "Age / Profession",
       render: (lead) => (
-        <div className="text-xs">
-          <div className="font-medium text-ink-black">{lead.age} yrs</div>
-          <div className="text-warm-gray">{lead.profession}</div>
+        <div className="flex items-center gap-1.5 whitespace-nowrap font-mono text-xs text-ink-black" onClick={(e) => e.stopPropagation()}>
+          <span>{lead.phone}</span>
+          <a
+            href={`https://wa.me/${lead.phone.replace(/[^\d]/g, "")}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-up transition-transform hover:scale-110"
+            title="Chat on WhatsApp"
+            aria-label={`Chat with ${lead.name} on WhatsApp`}
+          >
+            <MessageCircle className="size-4" strokeWidth={1.75} aria-hidden="true" />
+          </a>
         </div>
       ),
     },
     {
       key: "capital",
-      header: "Capital",
-      render: (lead) => <span className="whitespace-nowrap text-xs font-medium text-ink-black">{lead.capital}</span>,
-    },
-    {
-      key: "state",
-      header: "State / Experience",
+      header: "Profile",
+      sortable: false,
       render: (lead) => (
-        <div className="text-xs">
-          <div className="whitespace-nowrap font-medium text-ink-black">{lead.state || "—"}</div>
-          <div className="whitespace-nowrap text-warm-gray">{lead.experience || "—"}</div>
+        <div className="min-w-32 text-xs">
+          <div className="font-medium text-ink-black">{lead.capital}</div>
+          <div className="text-warm-gray">{[`${lead.age} yrs`, lead.profession, lead.state].filter(Boolean).join(" · ")}</div>
         </div>
       ),
     },
     {
       key: "partnerName",
-      header: "Partner",
+      header: "Source",
+      sortable: false,
       render: (lead) => (
-        <Badge variant={lead.source === "partner-page" ? "accent" : "mute"}>
-          {lead.partnerName}
-        </Badge>
+        <div className="text-xs">
+          <div className="max-w-36 truncate font-medium text-ink-black">{lead.partnerName}</div>
+          {lead.utm_source && <div className="max-w-36 truncate text-warm-gray">via {lead.utm_source}</div>}
+        </div>
+      ),
+    },
+    {
+      key: "createdAt",
+      header: "Date",
+      sortable: false,
+      render: (lead) => (
+        <div className="whitespace-nowrap text-xs tabular-nums">
+          <div className="text-ink-black">{new Date(lead.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "2-digit" })}</div>
+          <div className="text-warm-gray">{new Date(lead.createdAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</div>
+        </div>
       ),
     },
     {
       key: "status",
       header: "Status",
+      sortable: false,
       render: (lead) => (
         <div onClick={(e) => e.stopPropagation()}>
           <select
             aria-label={`Status for ${lead.name}`}
             value={lead.status}
             onChange={(e) => handleStatusChange(lead._id, e.target.value as LeadStatus)}
-            className={`h-8 rounded-[6px] border px-2.5 text-xs font-medium outline-none ${statusSelectClass(lead.status)}`}
+            className={`h-8 rounded-[6px] border px-2 text-xs font-medium outline-none ${statusSelectClass(lead.status)}`}
           >
             <option value="new">New</option>
             <option value="contacted">Contacted</option>
@@ -677,39 +619,18 @@ export default function LeadsPage() {
       ),
     },
     {
-      key: "utm_source",
-      header: "UTM",
-      render: (lead) =>
-        lead.utm_source ? (
-          <span className="rounded border border-stone-border bg-stone-canvas px-1.5 py-0.5 font-mono text-[11px] text-warm-gray">
-            {lead.utm_source}
-          </span>
-        ) : (
-          <span className="text-ash-gray">—</span>
-        ),
-    },
-    {
       key: "actions",
-      header: "Actions",
+      header: "",
       align: "right",
       sortable: false,
       render: (lead) => (
-        <div className="inline-flex items-center gap-1 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-          <button
-            type="button"
-            onClick={() => openDetailDrawer(lead)}
-            className="inline-flex size-8 items-center justify-center rounded-full text-warm-gray transition hover:bg-stone-canvas hover:text-ink-black"
-            title="View lead details"
-            aria-label="View lead details"
-          >
-            <Eye className="size-4" strokeWidth={1.35} aria-hidden="true" />
-          </button>
+        <div onClick={(e) => e.stopPropagation()}>
           <button
             type="button"
             onClick={() => setDeleteTarget(lead)}
             className="inline-flex size-8 items-center justify-center rounded-full text-warm-gray transition hover:bg-down-bg hover:text-down"
             title="Delete lead"
-            aria-label="Delete lead"
+            aria-label={`Delete ${lead.name}`}
           >
             <Trash2 className="size-4" strokeWidth={1.35} aria-hidden="true" />
           </button>
@@ -719,11 +640,11 @@ export default function LeadsPage() {
   ];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       <PageHeader
         title="Captured"
         highlight="Leads"
-        description={`${totalLeads.toLocaleString()} total captured webinar registrations across all sources.`}
+        description={`${totalLeads.toLocaleString()} registrations. Click a row for full details.`}
       >
         <a href={getExportUrl()} download>
           <Button variant="soft" size="md" icon={<Download className="size-4" strokeWidth={1.35} aria-hidden="true" />}>
@@ -790,7 +711,7 @@ export default function LeadsPage() {
         {loading ? (
           Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-36 rounded-2xl" />)
         ) : error ? (
-          <ErrorState message={error} onRetry={() => void fetchLeads()} />
+          <ErrorState message={error} onRetry={() => void reload()} />
         ) : leads.length === 0 ? (
           <EmptyState
             title="No leads found"
@@ -926,7 +847,7 @@ export default function LeadsPage() {
           pageSize={limit}
           loading={loading}
           error={error}
-          onRetry={() => void fetchLeads()}
+          onRetry={() => void reload()}
           getRowId={(l) => l._id}
           selectedIds={Array.from(selectedIds)}
           onSelectionChange={(ids) => setSelectedIds(new Set(ids))}
@@ -947,8 +868,9 @@ export default function LeadsPage() {
         />
       </div>
 
-      {/* Lead Detail Drawer */}
+      {/* Lead details */}
       <Drawer
+        size="lg"
         isOpen={!!activeLead}
         onClose={() => setActiveLead(null)}
         title={activeLead ? `Lead: ${activeLead.name}` : "Lead Details"}

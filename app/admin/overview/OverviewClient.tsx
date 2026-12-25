@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { Card, CardHeader, EmptyState, PageHeader } from "@/components/admin/AdminPrimitives";
-import { api, FilterBar, Loading, rangeText, Shell, Stat, useFilters, useOptions } from "@/components/hub/kit";
+import { FilterBar, Loading, rangeText, Shell, Stat, useFilters, useOptions } from "@/components/hub/kit";
 import { PortalAreaChart } from "@/components/portal/PortalCharts";
 import { fmtDateTime, fmtDay } from "@/lib/app-time";
 import type { DayPoint, Period } from "@/lib/insights";
-import { useFetch } from "@/lib/use-async";
+import { useApi } from "@/lib/use-api";
 
 interface Overview {
   range: { from: string; to: string };
@@ -21,7 +21,7 @@ interface Overview {
 export function OverviewClient() {
   const { data: options } = useOptions();
   const { filters, set, query } = useFilters();
-  const { data, error, loading, reload } = useFetch(() => api<Overview>(`/api/admin/insights/overview?${query}`), [query]);
+  const { data, error, loading, reload } = useApi<Overview>(`/api/admin/insights/overview?${query}`);
   const followers = (data?.series ?? []).filter((d) => d.followers !== null);
   return (
     <Shell>

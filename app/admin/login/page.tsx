@@ -6,6 +6,7 @@ import { ArrowRight, ShieldCheck } from "lucide-react";
 import { Button, Field, HighlightText, Input } from "@/components/admin/AdminPrimitives";
 import { SiteLogo } from "@/components/ui/SiteLogo";
 import { PortalAuthLayout } from "@/components/portal/PortalAuthLayout";
+import { clearApiCache } from "@/lib/use-api";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -29,6 +30,7 @@ export default function AdminLoginPage() {
       const data = (await res.json()) as { ok?: boolean; message?: string; error?: string; redirect?: string };
 
       if (res.ok && data.ok) {
+        clearApiCache(); // a different account may have been signed in on this tab
         router.replace(data.redirect || "/admin");
         router.refresh();
       } else {

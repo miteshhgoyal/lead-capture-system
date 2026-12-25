@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { getQueryClient } from "@/lib/use-api";
 import {
   ChevronRight,
   ExternalLink,
@@ -130,6 +132,7 @@ export function PortalShell({
   };
 
   return (
+    <QueryClientProvider client={getQueryClient()}>
     <ToastProvider>
       <div className="portal-theme flex h-dvh overflow-hidden bg-stone-canvas font-sans text-ink-black antialiased">
         {mobileOpen && <div className="fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={() => setMobileOpen(false)} aria-hidden="true" />}
@@ -275,7 +278,7 @@ export function PortalShell({
           </header>
 
           <main className="flex-1 overflow-y-auto bg-stone-canvas">
-            <div className="mx-auto w-full max-w-[1280px] px-4 py-6 sm:px-6 lg:px-8">{children}</div>
+            <div className="mx-auto w-full max-w-[1360px] px-4 py-6 sm:px-6 lg:px-8">{children}</div>
           </main>
         </div>
       </div>
@@ -328,5 +331,6 @@ export function PortalShell({
         </div>
       </Modal>
     </ToastProvider>
+    </QueryClientProvider>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { type ReactNode } from "react";
+import { clearApiCache } from "@/lib/use-api";
 import {
   CreditCard,
   FileText,
@@ -104,6 +105,7 @@ export function AdminShell({
     } catch {
       // Ignore
     }
+    clearApiCache();
     router.replace("/admin/login");
   };
 

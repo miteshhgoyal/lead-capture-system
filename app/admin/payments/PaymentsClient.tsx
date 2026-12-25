@@ -1,8 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { AlertTriangle, CreditCard, Download, IndianRupee, Percent, RefreshCw, Users } from "lucide-react";
 import { RevenueRulesCard } from "./RevenueRulesCard";
 import {
@@ -14,6 +13,7 @@ import { DataTable, type Column } from "@/components/admin/DataTable";
 import { UnifiedFilterBar, type UnifiedFilterDef } from "@/components/ui/UnifiedFilterBar";
 import { compactINR, formatINR } from "@/lib/format";
 import type { PaymentRow, PaymentsSummary } from "@/lib/partner-payments";
+import { useApi } from "@/lib/use-api";
 
 interface ApiResponse {
   ok?: boolean;
@@ -31,23 +31,14 @@ const fmtDate = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "–";
 
 export function PaymentsClient() {
-  const router = useRouter();
-  const [rows, setRows] = useState<PaymentRow[]>([]);
-  const [summary, setSummary] = useState<PaymentsSummary | null>(null);
-  const [partners, setPartners] = useState<{ id: string; name: string; slug: string }[]>([]);
-  const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(25);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [unavailable, setUnavailable] = useState<string | null>(null);
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
 
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
   const [partner, setPartner] = useState("");
   const [product, setProduct] = useState("");
-  const [products, setProducts] = useState<string[]>([]);
   const [source, setSource] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -79,43 +70,25 @@ export function PaymentsClient() {
     return q;
   }, [debounced, partner, product, source, from, to, min, max, sortField, sortDir]);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const q = new URLSearchParams(filterQuery);
-      q.set("page", String(page));
-      q.set("limit", String(limit));
-      if (refreshKey > 0) q.set("fresh", "1");
-      const res = await fetch(`/api/admin/payments?${q.toString()}`, { cache: "no-store" });
-      if (res.status === 401) {
-        router.push("/admin/login");
-        return;
-      }
-      const data = (await res.json()) as ApiResponse;
-      if (!res.ok || !data.ok) throw new Error(data.error || "Failed to load payments");
-      setUnavailable(
-        data.available === false
-          ? data.reason === "not_configured"
-            ? "The Sales DB is not connected (set SALES_DB_URI)."
-            : "The Sales DB could not be reached right now."
-          : null
-      );
-      setRows(data.payments ?? []);
-      setSummary(data.summary ?? null);
-      setPartners(data.partners ?? []);
-      setProducts(data.products ?? []);
-      setTotal(data.pagination?.total ?? 0);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load payments");
-    } finally {
-      setLoading(false);
-    }
-  }, [filterQuery, page, limit, refreshKey, router]);
+  const { data, fetching, loading, error, reload } = useApi<ApiResponse>(`/api/admin/payments?${filterQuery.toString()}&page=${page}&limit=${limit}`);
+  const rows = data?.payments ?? [];
+  const summary = data?.summary ?? null;
+  const partners = data?.partners ?? [];
+  const products = data?.products ?? [];
+  const total = data?.pagination?.total ?? 0;
+  const unavailable =
+    data?.available !== false ? null : data.reason === "not_configured" ? "The Sales DB is not connected (set SALES_DB_URI)." : "The Sales DB could not be reached right now.";
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  /** Reads the Sales CRM again, then reloads the screen. */
+  const refreshSales = async () => {
+    setRefreshing(true);
+    try {
+      await fetch("/api/admin/payments?fresh=1&limit=1", { cache: "no-store" });
+      await reload();
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const hasFilters = Boolean(search || partner || product || source || from || to || min || max);
   const clear = () => {
@@ -248,11 +221,20 @@ export function PaymentsClient() {
             )}
           </div>
           <div className="font-mono text-xs text-mute">{r.leadPhone}</div>
-          <div className="truncate font-mono text-xs text-faint">{r.leadEmail}</div>
+          <div className="max-w-44 truncate font-mono text-xs text-faint" title={r.leadEmail}>{r.leadEmail}</div>
         </div>
       ),
     },
-    { key: "product", header: "Product", render: (r) => <span className="text-xs font-medium text-ink-body">{r.product}</span> },
+    {
+      key: "product",
+      header: "Product",
+      render: (r) => (
+        <div className="min-w-28 text-xs">
+          <div className="font-medium text-ink-body">{r.product}</div>
+          <div className="text-mute">{r.source === "payments" ? "Payments" : "Webhook"}{r.kind ? ` · ${r.kind}` : ""}</div>
+        </div>
+      ),
+    },
     { key: "amount", header: "Amount", sortable: true, align: "right", render: (r) => <span className="font-semibold tabular-nums text-up">{formatINR(r.amount)}</span> },
     {
       key: "share",
@@ -272,6 +254,7 @@ export function PaymentsClient() {
     {
       key: "txnId",
       header: "Transaction",
+      defaultVisible: false,
       render: (r) => (
         <div>
           <div className="max-w-[170px] truncate font-mono text-xs text-ink" title={r.txnId}>{r.txnId}</div>
@@ -279,12 +262,12 @@ export function PaymentsClient() {
         </div>
       ),
     },
-    { key: "leadCreatedAt", header: "Lead signed up", render: (r) => <span className="whitespace-nowrap text-xs text-mute tabular-nums">{fmtDate(r.leadCreatedAt)}</span> },
+    { key: "leadCreatedAt", header: "Lead signed up", defaultVisible: false, render: (r) => <span className="whitespace-nowrap text-xs text-mute tabular-nums">{fmtDate(r.leadCreatedAt)}</span> },
   ];
 
   return (
     <div className="space-y-6">
-      <RevenueRulesCard onSaved={() => setRefreshKey((k) => k + 1)} />
+      <RevenueRulesCard onSaved={() => void reload()} />
 
       {unavailable && (
         <div className="flex items-start gap-3 rounded-2xl border border-warn-border bg-warn-bg p-4 text-sm text-warn">
@@ -327,8 +310,9 @@ export function PaymentsClient() {
         page={page}
         pageSize={limit}
         loading={loading}
+        isFetching={fetching}
         error={error}
-        onRetry={() => void load()}
+        onRetry={() => void reload()}
         sortField={sortField}
         sortDir={sortDir}
         getRowId={(r) => r.id}
@@ -346,9 +330,9 @@ export function PaymentsClient() {
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => setRefreshKey((k) => k + 1)}
-              disabled={loading}
-              icon={<RefreshCw className={`size-3.5 ${loading ? "animate-spin" : ""}`} strokeWidth={1.5} aria-hidden="true" />}
+              onClick={() => void refreshSales()}
+              disabled={refreshing}
+              icon={<RefreshCw className={`size-3.5 ${refreshing ? "animate-spin" : ""}`} strokeWidth={1.5} aria-hidden="true" />}
             >
               Refresh
             </Button>

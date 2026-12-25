@@ -2,13 +2,14 @@
 
 import { LogoStylePicker } from "@/components/ui/LogoStylePicker";
 import { PROFILE_IMAGE, type LogoStyle } from "@/lib/logo-style";
-import { useEffect, useEffectEvent, useRef, useState, useTransition, useCallback, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useTransition, type ReactNode } from "react";
 import {
   ArrowRight,
   Check,
   Copy,
   ExternalLink,
   IndianRupee,
+  MoreHorizontal,
   Pencil,
   Percent,
   Plus,
@@ -24,6 +25,7 @@ import {
   Badge,
   Button,
   Card,
+  Dropdown,
   EmptyState,
   ErrorState,
   Field,
@@ -42,6 +44,7 @@ import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { ResetPasswordModal } from "@/components/admin/ResetPasswordModal";
 import { useToast } from "@/components/admin/Toast";
 import { UnifiedFilterBar, type UnifiedFilterDef } from "@/components/ui/UnifiedFilterBar";
+import { useApi } from "@/lib/use-api";
 import { slugify, isReservedSlug } from "@/lib/validation/partner";
 import { DEFAULT_LANDING_ACCENT, getReadableTextColor } from "@/lib/theme-utils";
 import { compactINR, formatINR } from "@/lib/format";
@@ -114,23 +117,30 @@ interface PartnerItem {
   createdAt: string;
 }
 
+interface PartnerList {
+  partners: PartnerItem[];
+  revenueAvailable?: boolean;
+  proEnabled?: boolean;
+  viewer?: { role: string };
+  creators?: { id: string; name: string; role: string }[];
+}
+
 export default function PartnersPage() {
   const { showToast } = useToast();
-  const [partners, setPartners] = useState<PartnerItem[]>([]);
-  const [revenueAvailable, setRevenueAvailable] = useState(true);
-  const [proEnabled, setProEnabled] = useState(false);
+  const { data: list, loading, error, reload, mutate } = useApi<PartnerList>("/api/admin/partners");
+  const partners = list?.partners ?? [];
+  const revenueAvailable = list?.revenueAvailable !== false;
+  const proEnabled = Boolean(list?.proEnabled);
+  const viewerRole = list?.viewer?.role ?? "admin";
+  const creators = list?.creators ?? [];
   const [sortBy, setSortBy] = useState<"newest" | "leads" | "revenue" | "share">("newest");
   const [partnerSearch, setPartnerSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
   // "all" | "self-signup" | "admin" | "by:<adminUserId>"
   const [sourceFilter, setSourceFilter] = useState<string>("all");
-  const [viewerRole, setViewerRole] = useState<string>("admin");
-  const [creators, setCreators] = useState<{ id: string; name: string; role: string }[]>([]);
   const isSub = viewerRole === "subadmin";
   const [partnerPage, setPartnerPage] = useState(1);
   const [partnerPageSize, setPartnerPageSize] = useState(25);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [tab, setTab] = useState<FormTab>("details");
   /** The design tab draws live previews, so it is built on the first visit. */
@@ -170,33 +180,6 @@ export default function PartnersPage() {
 
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [isSaving, startSaving] = useTransition();
-
-  const fetchPartners = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/admin/partners");
-      const json = await res.json();
-      if (!res.ok || !json.ok) {
-        throw new Error(json.error || "Failed to load partners");
-      }
-      setPartners(json.partners);
-      setRevenueAvailable(json.revenueAvailable !== false);
-      setProEnabled(Boolean(json.proEnabled));
-      setViewerRole(json.viewer?.role ?? "admin");
-      setCreators(Array.isArray(json.creators) ? json.creators : []);
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : "Failed to load partners";
-      setError(msg);
-      showToast(msg, "error");
-    } finally {
-      setLoading(false);
-    }
-  }, [showToast]);
-
-  useEffect(() => {
-    void fetchPartners();
-  }, [fetchPartners]);
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -368,9 +351,8 @@ export default function PartnersPage() {
         body: JSON.stringify({ isActive: !partner.isActive }),
       });
       if (res.ok) {
-        setPartners((prev) =>
-          prev.map((p) => (p._id === partner._id ? { ...p, isActive: !p.isActive } : p))
-        );
+        mutate((d) => ({ ...d, partners: d.partners.map((p) => (p._id === partner._id ? { ...p, isActive: !p.isActive } : p)) }));
+        void reload();
         showToast(`Partner is now ${!partner.isActive ? "Active" : "Inactive"}`, "success");
       }
     } catch {
@@ -385,7 +367,8 @@ export default function PartnersPage() {
         method: "DELETE",
       });
       if (res.ok) {
-        setPartners((prev) => prev.filter((p) => p._id !== deleteTarget._id));
+        mutate((d) => ({ ...d, partners: d.partners.filter((p) => p._id !== deleteTarget._id) }));
+        void reload();
         showToast("Partner deleted successfully", "success");
       } else {
         showToast("Failed to delete partner", "error");
@@ -404,6 +387,7 @@ export default function PartnersPage() {
       const json = await res.json();
       if (res.ok && json.ok) {
         showToast(`New page generated for ${regenTarget.name}`, "success");
+        void reload();
       } else {
         showToast(json.error || "Failed to regenerate page", "error");
       }
@@ -428,7 +412,7 @@ export default function PartnersPage() {
         showToast(newPassword ? "Portal login and password saved" : "Portal login saved", "success");
         setNewPassword("");
         setEditingPartner({ ...editingPartner, loginId: data.loginId ?? editingPartner.loginId });
-        await fetchPartners();
+        await reload();
       } else {
         showToast(data.error || "Failed to save login", "error");
       }
@@ -503,7 +487,7 @@ export default function PartnersPage() {
             "success"
           );
           setDrawerOpen(false);
-          await fetchPartners();
+          await reload();
 
           const origin = window.location.origin;
           setSavedSuccessUrl(`${origin}/${data.partner.slug}`);
@@ -591,144 +575,80 @@ export default function PartnersPage() {
     {
       key: "name",
       header: "Partner",
-      render: (partner) => {
-        const liveUrl = getLiveUrl(partner);
-        return (
-          <div className="flex items-center gap-3 whitespace-nowrap">
-            {renderAvatar(partner)}
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="truncate font-medium text-ink-black">{partner.name}</span>
-                {!partner.telegramLink && (
-                  <Badge variant="warn" className="shrink-0 whitespace-nowrap">
-                    No Telegram
-                  </Badge>
-                )}
-                {partner.createdBy === "self-signup" && (
-                  <Badge variant="accent" className="shrink-0 whitespace-nowrap">
-                    Self sign-up
-                  </Badge>
-                )}
-                {!isSub && partner.createdByName && (
-                  <Badge variant="info" className="shrink-0 whitespace-nowrap">
-                    By {partner.createdByName}
-                  </Badge>
-                )}
-              </div>
-              <div className="flex items-center gap-1.5 text-xs text-warm-gray">
-                <span className="font-mono">/{partner.slug}</span>
-                <button
-                  type="button"
-                  onClick={() => copyToClipboard(liveUrl)}
-                  title="Copy full URL"
-                  aria-label="Copy full URL"
-                  className="rounded p-0.5 text-warm-gray hover:bg-stone-canvas hover:text-ink-black"
-                >
-                  <Copy className="size-3" strokeWidth={1.5} aria-hidden="true" />
-                </button>
-                <span className="text-ash-gray">· {new Date(partner.createdAt).toLocaleDateString()}</span>
-              </div>
+      sortable: false,
+      render: (partner) => (
+        <div className="flex min-w-52 items-center gap-3">
+          {renderAvatar(partner)}
+          <div className="min-w-0">
+            <div className="max-w-56 truncate font-medium text-ink-black" title={partner.name}>{partner.name}</div>
+            <div className="max-w-56 truncate font-mono text-xs text-warm-gray">/{partner.slug}</div>
+            <div className="mt-1 flex flex-wrap gap-1 empty:hidden">
+              {!partner.telegramLink && <Badge variant="warn">No Telegram</Badge>}
+              {partner.createdBy === "self-signup" && <Badge variant="mute">Self sign-up</Badge>}
+              {!isSub && partner.createdByName && <Badge variant="mute">By {partner.createdByName}</Badge>}
             </div>
           </div>
-        );
-      },
+        </div>
+      ),
     },
     {
       key: "leadsCount",
       header: "Leads",
       numeric: true,
+      sortable: false,
       render: (partner) => (
         <div className="whitespace-nowrap">
-          <div className="text-sm font-medium text-ink-black tabular-nums">{partner.leadsCount.toLocaleString()}</div>
-          <div className="text-xs text-warm-gray tabular-nums">
-            {(partner.last7Days ?? 0).toLocaleString()} / 7d · {(partner.last30Days ?? 0).toLocaleString()} / 30d
+          <div className="font-medium text-ink-black">{partner.leadsCount.toLocaleString()}</div>
+          <div className="font-sans text-xs text-warm-gray">
+            {(partner.last30Days ?? 0).toLocaleString()} in 30d · {(partner.joinedCount ?? 0).toLocaleString()} joined
           </div>
         </div>
       ),
     },
     {
-      key: "joinedCount",
-      header: "Joined",
-      numeric: true,
-      render: (partner) => {
-        const conv = partner.leadsCount > 0 ? Math.round(((partner.joinedCount ?? 0) / partner.leadsCount) * 100) : 0;
-        return (
-          <div className="whitespace-nowrap tabular-nums">
-            <span className="font-medium text-up">{(partner.joinedCount ?? 0).toLocaleString()}</span>
-            <span className="ml-1 text-xs text-warm-gray">({conv}%)</span>
-          </div>
-        );
-      },
-    },
-    {
       key: "onboarding",
-      header: "Onboarding",
+      header: "Setup",
       sortable: false,
-      render: (partner) => renderOnboarding(partner, true),
+      render: (partner) => renderOnboarding(partner),
     },
     {
       key: "revenue",
       header: "Revenue",
       numeric: true,
+      sortable: false,
       render: (partner) => (
         <div className="whitespace-nowrap">
-          <div className="font-medium tabular-nums text-ink-black">{money(partner.revenue)}</div>
-          {revenueAvailable && (partner.payingCustomers ?? 0) > 0 && (
-            <div className="text-xs text-warm-gray tabular-nums">{partner.payingCustomers} paying</div>
-          )}
           <a
             href={`/admin/partners/${partner._id}/revenue`}
             onClick={(e) => e.stopPropagation()}
-            className="text-xs font-medium text-blue-edge hover:underline"
+            className="font-medium text-ink-black hover:text-blue-edge hover:underline"
+            title="Open revenue details"
           >
-            Details →
+            {money(partner.revenue)}
           </a>
+          <div className="font-sans text-xs text-warm-gray">
+            {partner.sharePercent ?? 0}% share · {money(partner.shareValue)}
+          </div>
         </div>
       ),
     },
     {
-      key: "sharePercent",
-      header: "Share %",
-      numeric: true,
-      render: (partner) => (
-        <button
-          type="button"
-          onClick={() => openEditModal(partner)}
-          title="Edit share"
-          className="rounded-[6px] px-2 py-1 text-sm font-medium tabular-nums text-ink-black hover:bg-stone-canvas"
-        >
-          {partner.sharePercent ?? 0}%
-        </button>
-      ),
-    },
-    {
-      key: "shareValue",
-      header: "Share value",
-      numeric: true,
-      render: (partner) => <span className="font-medium tabular-nums text-up">{money(partner.shareValue)}</span>,
-    },
-    {
       key: "isActive",
-      header: "Status",
+      header: "Active",
+      align: "center",
+      sortable: false,
       render: (partner) => (
-        <div className="flex items-center gap-2 whitespace-nowrap">
-          <Switch
-            checked={partner.isActive}
-            onChange={() => handleToggleActive(partner)}
-            ariaLabel={`${partner.name} active`}
-          />
-          <span className="text-xs font-normal text-warm-gray">
-            {partner.isActive ? "Active" : "Inactive"}
-          </span>
+        <div className="flex justify-center" onClick={(e) => e.stopPropagation()}>
+          <Switch checked={partner.isActive} onChange={() => handleToggleActive(partner)} ariaLabel={`${partner.name} active`} />
         </div>
       ),
     },
     {
       key: "actions",
-      header: "Actions",
+      header: "",
       align: "right",
       sortable: false,
-      render: (partner) => renderActions(partner),
+      render: (partner) => <div onClick={(e) => e.stopPropagation()}>{renderActions(partner)}</div>,
     },
   ];
 
@@ -759,119 +679,91 @@ export default function PartnersPage() {
       </div>
     );
 
-  const renderOnboarding = (partner: PartnerItem, singleLine = false): ReactNode => {
+  const renderOnboarding = (partner: PartnerItem): ReactNode => {
     const o = partner.onboarding;
     if (!o) return null;
-    const chip = (ok: boolean, label: string, title: string, warn = false) => (
-      <span title={title} className="shrink-0">
-        <Badge
-          variant={ok ? "up" : warn ? "warn" : "mute"}
-          className="shrink-0 whitespace-nowrap px-2 py-0.5 text-[11px]"
-        >
-          {ok && <Check className="size-3 shrink-0" strokeWidth={2} aria-hidden="true" />}
-          {label}
-        </Badge>
-      </span>
-    );
+    const steps: [string, boolean][] = [
+      ["Contact", o.contact],
+      ["Channel", o.telegram],
+      ["Bynix", o.bynix === "opened"],
+      ["Club", o.club === "opened"],
+      ["Leads", o.leads],
+    ];
+    const missing = steps.filter(([, ok]) => !ok).map(([label]) => label);
     const t = partner.telegram;
+    const detail = [
+      `Phone ${o.phoneVerified ? "verified" : "not verified"}, email ${o.emailVerified ? "verified" : "not verified"}`,
+      `Bynix: ${o.bynix.replace("_", " ")}`,
+      o.clubError ? `Club: ${o.clubError}` : `Club: ${o.club.replace("_", " ")}${o.clubAccountId ? ` (ID ${o.clubAccountId})` : ""}`,
+      t && t.channels > 0
+        ? `${t.channels} channel${t.channels === 1 ? "" : "s"}, ${t.sent} sent${t.lastSentAt ? `, last ${new Date(t.lastSentAt).toLocaleDateString()}` : ""}`
+        : "No channel connected",
+    ].join("\n");
     return (
-      <div className={singleLine ? "space-y-1 whitespace-nowrap" : "space-y-1.5"}>
-        <div className={singleLine ? "flex flex-nowrap items-center gap-1 whitespace-nowrap" : "flex flex-wrap gap-1"}>
-          {chip(
-            o.contact,
-            "Contact",
-            `Phone ${o.phoneVerified ? "verified" : "not verified"} · Email ${o.emailVerified ? "verified" : "not verified"}${o.contact ? "" : " · step not complete"}`
-          )}
-          {chip(o.telegram, "Channel", o.telegram ? `Landing page channel connected (${t?.channels ?? 0} total)` : "Landing page channel not connected")}
-          {chip(o.bynix === "opened", "Bynix", `Bynix: ${o.bynix.replace("_", " ")}`, o.bynix === "redirected")}
-          {chip(
-            o.club === "opened",
-            "Club",
-            o.club === "opened" ? `Club account opened${o.clubAccountId ? ` (ID ${o.clubAccountId})` : ""}` : o.clubError ? `Club: ${o.clubError}` : `Club: ${o.club.replace("_", " ")}`,
-            o.club === "pending" || o.club === "failed"
-          )}
-          {chip(o.leads, "Leads", o.leads ? "Has leads" : "No leads yet")}
+      <div className="w-40" title={detail}>
+        <div className="flex gap-1" aria-hidden="true">
+          {steps.map(([label, ok]) => (
+            <span key={label} className={`h-1.5 flex-1 rounded-full ${ok ? "bg-up" : "bg-stone-border"}`} />
+          ))}
         </div>
-        {t && t.channels > 0 && (
-          <div className="text-xs text-warm-gray">
-            {t.channels} channel{t.channels === 1 ? "" : "s"} · {t.sent} sent{t.lastSentAt ? ` · last ${new Date(t.lastSentAt).toLocaleDateString()}` : ""}
-          </div>
-        )}
+        <div className="mt-1.5 text-xs font-medium text-ink-black">
+          {steps.length - missing.length} of {steps.length} done
+        </div>
+        {missing.length > 0 && <div className="text-xs text-warm-gray">Missing: {missing.join(", ")}</div>}
       </div>
     );
   };
 
+  const menuItem = "flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-xs text-ink-black transition hover:bg-stone-canvas";
   const renderActions = (partner: PartnerItem): ReactNode => (
-    <div className="flex flex-nowrap items-center justify-end gap-1 whitespace-nowrap">
-      <a
-        href={`/${partner.slug}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="inline-flex size-8 items-center justify-center rounded-full text-warm-gray transition hover:bg-stone-canvas hover:text-ink-black"
-        title="Open live partner page"
-        aria-label="Open live partner page"
+    <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
+      <Button variant="secondary" size="sm" onClick={() => openEditModal(partner)} icon={<Pencil className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}>
+        Edit
+      </Button>
+      <Dropdown
+        trigger={
+          <button
+            type="button"
+            className="inline-flex size-8 items-center justify-center rounded-full text-warm-gray transition hover:bg-stone-canvas hover:text-ink-black"
+            aria-label={`More actions for ${partner.name}`}
+          >
+            <MoreHorizontal className="size-4" strokeWidth={1.5} aria-hidden="true" />
+          </button>
+        }
       >
-        <ExternalLink className="size-4" strokeWidth={1.35} aria-hidden="true" />
-      </a>
-
-      <a
-        href={`/admin/leads?partnerSlug=${partner.slug}`}
-        className="inline-flex h-8 items-center rounded-full px-2.5 text-xs font-medium text-blue-edge transition hover:bg-blue-wash/50"
-        title="View this partner's leads"
-      >
-        Leads
-      </a>
-
-      <button
-        type="button"
-        onClick={() => openEditModal(partner)}
-        className="inline-flex size-8 items-center justify-center rounded-full text-warm-gray transition hover:bg-stone-canvas hover:text-ink-black"
-        title="Edit partner"
-        aria-label="Edit partner"
-      >
-        <Pencil className="size-4" strokeWidth={1.35} aria-hidden="true" />
-      </button>
-
-      <button
-        type="button"
-        onClick={() => setResetTarget(partner)}
-        className="inline-flex size-8 items-center justify-center rounded-full text-warm-gray transition hover:bg-stone-canvas hover:text-ink-black"
-        title="Reset portal password"
-        aria-label={`Reset portal password for ${partner.name}`}
-      >
-        <KeyRound className="size-4" strokeWidth={1.35} aria-hidden="true" />
-      </button>
-
-      <button
-        type="button"
-        onClick={() => setRegenTarget(partner)}
-        className="inline-flex size-8 items-center justify-center rounded-full text-warm-gray transition hover:bg-stone-canvas hover:text-ink-black"
-        title="Regenerate page layout"
-        aria-label={`Regenerate page for ${partner.name}`}
-      >
-        <Shuffle className="size-4" strokeWidth={1.35} aria-hidden="true" />
-      </button>
-
-      {!isSub && (
-      <button
-        type="button"
-        onClick={() => setDeleteTarget(partner)}
-        className="inline-flex size-8 items-center justify-center rounded-full text-warm-gray transition hover:bg-down-bg hover:text-down"
-        title="Delete partner"
-        aria-label="Delete partner"
-      >
-        <Trash2 className="size-4" strokeWidth={1.35} aria-hidden="true" />
-      </button>
-      )}
+        <a href={`/${partner.slug}`} target="_blank" rel="noopener noreferrer" className={menuItem}>
+          <ExternalLink className="size-3.5 text-warm-gray" aria-hidden="true" /> Open page
+        </a>
+        <button type="button" onClick={() => copyToClipboard(getLiveUrl(partner))} className={menuItem}>
+          <Copy className="size-3.5 text-warm-gray" aria-hidden="true" /> Copy link
+        </button>
+        <a href={`/admin/leads?partnerSlug=${partner.slug}`} className={menuItem}>
+          <Users className="size-3.5 text-warm-gray" aria-hidden="true" /> View leads
+        </a>
+        <a href={`/admin/partners/${partner._id}/revenue`} className={menuItem}>
+          <IndianRupee className="size-3.5 text-warm-gray" aria-hidden="true" /> Revenue details
+        </a>
+        <button type="button" onClick={() => setResetTarget(partner)} className={menuItem}>
+          <KeyRound className="size-3.5 text-warm-gray" aria-hidden="true" /> Reset password
+        </button>
+        <button type="button" onClick={() => setRegenTarget(partner)} className={menuItem}>
+          <Shuffle className="size-3.5 text-warm-gray" aria-hidden="true" /> Regenerate page
+        </button>
+        {!isSub && (
+          <button type="button" onClick={() => setDeleteTarget(partner)} className={`${menuItem} !text-down hover:!bg-down-bg`}>
+            <Trash2 className="size-3.5" aria-hidden="true" /> Delete partner
+          </button>
+        )}
+      </Dropdown>
     </div>
   );
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       <PageHeader
         title="Partner"
         highlight="Directory"
-        description="Every partner in one place: pages, leads, revenue from their leads, and the business share you pay them."
+        description="Pages, leads, revenue and share for every partner. Click a row to edit."
       >
         <Button
           variant="secondary"
@@ -889,7 +781,7 @@ export default function PartnersPage() {
       </PageHeader>
 
       {/* Summary KPIs */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile
           label="Partners"
           value={partners.length.toLocaleString()}
@@ -982,7 +874,7 @@ export default function PartnersPage() {
         {loading ? (
           Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-44 rounded-2xl" />)
         ) : error ? (
-          <ErrorState message={error} onRetry={() => void fetchPartners()} />
+          <ErrorState message={error} onRetry={() => void reload()} />
         ) : partners.length === 0 ? (
           <EmptyState
             title="No partners yet"
@@ -1082,8 +974,9 @@ export default function PartnersPage() {
           pageSize={partnerPageSize}
           loading={loading}
           error={error}
-          onRetry={() => void fetchPartners()}
+          onRetry={() => void reload()}
           getRowId={(p) => p._id}
+          onRowClick={openEditModal}
           onPageChange={setPartnerPage}
           onPageSizeChange={(n) => {
             setPartnerPageSize(n);
@@ -1511,7 +1404,7 @@ export default function PartnersPage() {
               sectionHistory={editingPartner.sectionHistory}
               lockedSections={editingPartner.lockedSections}
               onUpdated={() => {
-                void fetchPartners();
+                void reload();
               }}
             />
           </div>
@@ -1531,7 +1424,7 @@ export default function PartnersPage() {
         onCancel={() => setDiscardOpen(false)}
       />
 
-      <BulkPartnersDrawer isOpen={bulkOpen} onClose={() => setBulkOpen(false)} onCreated={() => void fetchPartners()} />
+      <BulkPartnersDrawer isOpen={bulkOpen} onClose={() => setBulkOpen(false)} onCreated={() => void reload()} />
 
       <ResetPasswordModal
         isOpen={resetTarget !== null}
@@ -1549,7 +1442,7 @@ export default function PartnersPage() {
           });
           const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
           if (!res.ok || !data.ok) return data.error || `Could not reset the password (${res.status}).`;
-          void fetchPartners();
+          void reload();
           return null;
         }}
       />

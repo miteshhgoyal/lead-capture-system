@@ -49,7 +49,7 @@ export const GET = scoped(async ({ sp, scope }) => {
       columns: [["Name", (r) => r.name], ["Own link", (r) => r.ownUrl], ["Admin override", (r) => r.overrideUrl], ["Link in use", (r) => r.effectiveUrl], ["Taken from", (r) => r.from], ["Clicks", (r) => r.clicks], ["Unique clicks", (r) => r.uniqueClicks], ["Attributed sign-ups", (r) => r.signups]],
     },
   }, { self: scope.selfId ? row(scope.selfId, "") : null, domains: bynixDomains(adminUrl) });
-});
+}, { cacheSeconds: 30 });
 
 const Body = z.object({ id: z.string().regex(/^[a-f0-9]{24}$/i), url: z.string().max(600), override: z.boolean().default(false) });
 

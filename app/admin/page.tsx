@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import {
   Activity,
@@ -18,13 +18,13 @@ import {
   CardHeader,
   EmptyState,
   ErrorState,
-  MultiSegmentProgress,
   PageHeader,
   SegmentedControl,
   Skeleton,
   StatTile,
 } from "@/components/admin/AdminPrimitives";
 import { PortalAreaChart } from "@/components/portal/PortalCharts";
+import { useApi } from "@/lib/use-api";
 
 interface StatsData {
   metrics: {
@@ -52,42 +52,14 @@ const RANGE_OPTIONS = [
 ] as const;
 
 export default function AdminOverviewPage() {
-  const [data, setData] = useState<StatsData | null>(null);
   const [range, setRange] = useState("30d");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const fetchStats = useCallback(async (r: string) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch(`/api/admin/stats?range=${r}`);
-      const json = await res.json();
-      if (!res.ok || !json.ok) {
-        throw new Error(json.error || "Failed to load dashboard stats");
-      }
-      setData(json);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load dashboard stats");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void fetchStats(range);
-  }, [fetchStats, range]);
+  const { data, loading, error, reload } = useApi<StatsData>(`/api/admin/stats?range=${range}`);
 
   const chartData = (data?.overTime ?? []).map((d) => ({
     label: d.date.slice(5),
     fullLabel: d.date,
     value: d.count,
   }));
-
-  const capitalItems = data?.capitalBreakdown ?? [];
-  const capitalTotal = capitalItems.reduce((sum, c) => sum + c.count, 0) || 1;
-  const capitalTones = ["primary", "up", "primary-light", "warn", "mute"] as const;
-  const capitalDots = ["bg-blue-signal", "bg-soot", "bg-blue-wash", "bg-warm-gray", "bg-stone-muted"] as const;
 
   const total30 = data?.metrics.last30DaysLeads ?? 0;
   const weeklyPace = data?.metrics.last7DaysLeads ?? 0;
@@ -96,7 +68,7 @@ export default function AdminOverviewPage() {
   const deltaPct = weeklyPace > 0 ? Math.round(((todayCount - dailyAvg7) / Math.max(1, dailyAvg7)) * 100) : null;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       <PageHeader
         title="Dashboard"
         highlight="Overview"
@@ -116,7 +88,7 @@ export default function AdminOverviewPage() {
       </PageHeader>
 
       {error && !loading && (
-        <ErrorState message={error} onRetry={() => void fetchStats(range)} />
+        <ErrorState message={error} onRetry={() => void reload()} />
       )}
 
       {/* Row 1: KPI strip */}
@@ -172,13 +144,6 @@ export default function AdminOverviewPage() {
             <CardHeader
               title="Leads Over Time"
               description={`Daily registrations across all partners (${range.toUpperCase()})`}
-              action={
-                <SegmentedControl
-                  value={range}
-                  onChange={setRange}
-                  items={RANGE_OPTIONS}
-                />
-              }
             />
             <div className="mt-5">
               {loading ? (
@@ -251,90 +216,13 @@ export default function AdminOverviewPage() {
 
       {/* Row 3: audience mix */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <div className="md:col-span-2 xl:col-span-1">
-          <Card className="flex h-full flex-col justify-between">
-            <div>
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex size-8 shrink-0 items-center justify-center portal-icon-chip rounded-lg">
-                    <Wallet className="size-4" strokeWidth={1.35} aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0">
-                    <h3 className="text-[15px] font-semibold text-ink-black">Trading Capital</h3>
-                    <p className="text-xs text-warm-gray">Declared investment range ({range.toUpperCase()})</p>
-                  </div>
-                </div>
-                <Link
-                  href="/admin/leads"
-                  className="inline-flex shrink-0 items-center gap-1 rounded-full border border-stone-border px-3 py-1 text-xs font-normal text-ink-black transition-colors hover:bg-stone-canvas"
-                >
-                  <span>Leads</span>
-                </Link>
-              </div>
-
-              {loading ? (
-                <div className="mt-6 space-y-4">
-                  <Skeleton className="h-3 w-full rounded-full" />
-                  <Skeleton className="h-10 w-full" />
-                  <Skeleton className="h-10 w-full" />
-                  <Skeleton className="h-10 w-full" />
-                </div>
-              ) : capitalItems.length === 0 ? (
-                <div className="mt-4">
-                  <EmptyState
-                    title="No capital data yet"
-                    description="Declared capital ranges appear once leads submit in this window."
-                    icon={<Wallet className="size-5" strokeWidth={1.5} aria-hidden="true" />}
-                    bare
-                  />
-                </div>
-              ) : (
-                <div className="mt-5 space-y-5">
-                  <MultiSegmentProgress
-                    segments={capitalItems.map((c, idx) => ({
-                      label: c.capital,
-                      value: c.count,
-                      tone: capitalTones[idx % capitalTones.length],
-                    }))}
-                  />
-
-                  <div className="space-y-3">
-                    {capitalItems.map((c, idx) => {
-                      const pct = Math.round((c.count / capitalTotal) * 100);
-                      const dotClass = capitalDots[idx % capitalDots.length];
-                      return (
-                        <div key={c.capital} className="space-y-1.5">
-                          <div className="flex items-center justify-between gap-2 text-xs">
-                            <span className="inline-flex min-w-0 items-center gap-2 font-medium text-ink">
-                              <span className={`size-2 shrink-0 rounded-full ${dotClass}`} aria-hidden="true" />
-                              <span className="truncate">{c.capital}</span>
-                            </span>
-                            <span className="shrink-0 font-semibold text-mute tabular-nums">
-                              {c.count.toLocaleString()} ({pct}%)
-                            </span>
-                          </div>
-                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-bg-alt">
-                            <div
-                              style={{ width: `${pct}%` }}
-                              className={`h-full rounded-full ${dotClass}`}
-                            />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="mt-5 flex items-center justify-between border-t border-hairline pt-3 text-xs text-mute">
-              <span>Range volume</span>
-              <span className="font-semibold text-ink tabular-nums">
-                {capitalItems.reduce((s, c) => s + c.count, 0).toLocaleString()} leads
-              </span>
-            </div>
-          </Card>
-        </div>
+        <BreakdownCard
+          title="Trading Capital"
+          subtitle="Declared investment range"
+          loading={loading}
+          icon={<Wallet className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+          items={(data?.capitalBreakdown ?? []).map((c) => ({ label: c.capital, count: c.count }))}
+        />
         <BreakdownCard
           title="Profession"
           subtitle="Declared background"

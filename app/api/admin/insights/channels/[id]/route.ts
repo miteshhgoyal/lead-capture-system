@@ -77,4 +77,4 @@ export const GET = scoped<{ id: string }>(async ({ sp, scope, params }) => {
       };
     }),
   });
-});
+}, { cacheSeconds: 30 });

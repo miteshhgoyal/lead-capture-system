@@ -1,14 +1,14 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Badge, Button, Card, Drawer, ErrorState, PageHeader, Skeleton, Tabs, type BadgeVariant } from "@/components/admin/AdminPrimitives";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import type { Column } from "@/components/admin/DataTable";
 import { useToast } from "@/components/admin/Toast";
 import { api, FilterBar, Loading, ServerTable, Shell, useFilters, useOptions } from "@/components/hub/kit";
 import { addDays, APP_TZ_LABEL, dayOf, fmtDateTime, fmtDay, fmtTime } from "@/lib/app-time";
-import { useFetch } from "@/lib/use-async";
+import { useApi, useRefreshApi } from "@/lib/use-api";
 import { Composer } from "./Composer";
 import { Connections } from "./Connections";
 
@@ -37,14 +37,10 @@ function MessageDrawer({ id, onClose, onChange }: { id: string; onClose: () => v
   const [page, setPage] = useState(1);
   const [busy, setBusy] = useState(false);
   const [ask, setAsk] = useState(false);
-  const { data, error, reload } = useFetch(() => api<Detail>(`/api/admin/messaging/messages/${id}?page=${page}`), [id, page]);
+  const { data, error, reload } = useApi<Detail>(`/api/admin/messaging/messages/${id}?page=${page}`, {
+    refetchInterval: (d) => (d?.message.status === "sending" ? 4000 : false),
+  });
   const m = data?.message;
-  const live = m?.status === "sending";
-  useEffect(() => {
-    if (!live) return;
-    const t = setInterval(reload, 4000);
-    return () => clearInterval(t);
-  }, [live, reload]);
   const act = async (action: "cancel" | "retry") => {
     setBusy(true);
     try {
@@ -84,7 +80,7 @@ function MessageDrawer({ id, onClose, onChange }: { id: string; onClose: () => v
   );
 }
 
-function CalendarView({ query, version, open }: { query: string; version: number; open: (id: string) => void }) {
+function CalendarView({ query, open }: { query: string; open: (id: string) => void }) {
   const today = dayOf(new Date());
   const [month, setMonth] = useState(today.slice(0, 7));
   const [day, setDay] = useState(today);
@@ -96,7 +92,7 @@ function CalendarView({ query, version, open }: { query: string; version: number
   p.set("from", first);
   p.set("to", last);
   p.set("view", "calendar");
-  const { data, error, loading, reload } = useFetch(() => api<{ calendar: { id: string; text: string; status: string; scheduledAt: string; total: number }[] }>(`/api/admin/messaging/messages?${p}`), [p.toString(), version]);
+  const { data, error, loading, reload } = useApi<{ calendar: { id: string; text: string; status: string; scheduledAt: string; total: number }[] }>(`/api/admin/messaging/messages?${p}`);
   const byDay = new Map<string, NonNullable<typeof data>["calendar"]>();
   for (const m of data?.calendar ?? []) byDay.set(dayOf(m.scheduledAt), [...(byDay.get(dayOf(m.scheduledAt)) ?? []), m]);
   const lead = (new Date(`${first}T00:00:00Z`).getUTCDay() + 6) % 7;
@@ -131,21 +127,21 @@ export function MessagesClient() {
   const options = useOptions();
   const { filters, set, query, tab } = useFilters();
   const [open, setOpen] = useState("");
-  const [version, setVersion] = useState(0);
+  const refresh = useRefreshApi();
   const view = ["calendar", "history", "connections"].includes(tab) ? tab : "compose";
   const statuses = Object.entries(STATUS).map(([value, s]) => ({ value, label: s.label }));
   return (
     <Shell>
       <PageHeader title="Messages" description="Send and schedule Telegram messages." />
       <Tabs value={view} onChange={(t) => set({ tab: t === "compose" ? "" : t })} items={[{ value: "compose", label: "New message" }, { value: "calendar", label: "Calendar" }, { value: "history", label: "History" }, { value: "connections", label: "Bots and channels" }]} />
-      {!options.data || options.error ? <Loading error={options.error} retry={options.reload} /> : view === "compose" ? <Composer options={options.data} onDone={() => { setVersion((v) => v + 1); set({ tab: "history" }); }} />
+      {!options.data || options.error ? <Loading error={options.error} retry={options.reload} /> : view === "compose" ? <Composer options={options.data} onDone={() => { void refresh(); set({ tab: "history" }); }} />
         : view === "connections" ? <Connections options={options.data} /> : (
           <>
             <FilterBar options={options.data} filters={filters} set={set} statuses={statuses} />
-            {view === "calendar" ? <CalendarView query={query} version={version} open={setOpen} /> : <ServerTable<Row> url="/api/admin/messaging/messages" query={query} columns={columns} defaultSort="scheduledAt" empty="No messages in this period." onRowClick={(r) => setOpen(r.id)} version={version} searchPlaceholder="Search messages" tools={<Button size="sm" variant="ghost" iconOnly aria-label="Refresh" icon={<RefreshCw className="size-4" />} onClick={() => setVersion((v) => v + 1)} />} />}
+            {view === "calendar" ? <CalendarView query={query} open={setOpen} /> : <ServerTable<Row> url="/api/admin/messaging/messages" query={query} columns={columns} defaultSort="scheduledAt" empty="No messages in this period." onRowClick={(r) => setOpen(r.id)} searchPlaceholder="Search messages" tools={<Button size="sm" variant="ghost" iconOnly aria-label="Refresh" icon={<RefreshCw className="size-4" />} onClick={() => void refresh()} />} />}
           </>
         )}
-      {open && <MessageDrawer key={open} id={open} onClose={() => setOpen("")} onChange={() => setVersion((v) => v + 1)} />}
+      {open && <MessageDrawer key={open} id={open} onClose={() => setOpen("")} onChange={() => void refresh()} />}
     </Shell>
   );
 }

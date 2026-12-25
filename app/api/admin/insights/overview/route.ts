@@ -23,4 +23,4 @@ export const GET = scoped(async ({ sp, scope }) => {
     now, before, series,
     upcoming: upcoming.map((m) => ({ id: String(m._id), text: m.text.slice(0, 160) || "(photo or video)", scheduledAt: m.scheduledAt.toISOString(), total: m.counts.total, createdBy: m.createdBy })),
   });
-});
+}, { cacheSeconds: 30 });

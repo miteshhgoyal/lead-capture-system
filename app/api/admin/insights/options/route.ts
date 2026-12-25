@@ -26,4 +26,4 @@ export const GET = scoped(async ({ scope, admin }) => {
     channels: sel.channels.map((c) => ({ id: String(c._id), title: c.title || c.chatId, partnerId: c.partnerId ? String(c.partnerId) : "", owner: c.ownerKey })),
     sources: scope.all ? [{ value: "subadmin", label: "From sub-admins" }, { value: "admin", label: "Admin's own" }, { value: "self", label: "Self-registered" }] : [{ value: "subadmin", label: "From sub-admins" }],
   });
-});
+}, { cacheSeconds: 30 });

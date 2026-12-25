@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { KeyRound, Lock, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { Badge, Button, Card, CardHeader, Drawer, ErrorState, Field, Input, NativeSelect, PageHeader, Skeleton, Switch } from "@/components/admin/AdminPrimitives";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
@@ -8,6 +8,7 @@ import { ResetPasswordModal } from "@/components/admin/ResetPasswordModal";
 import { useToast } from "@/components/admin/Toast";
 import { TeamTree, TreeTotalsRow } from "@/components/admin/TeamTree";
 import type { AdminTree, TreeNode } from "@/lib/admin-tree";
+import { useApi } from "@/lib/use-api";
 
 type Role = "subadmin" | "trader";
 interface Trader { adminId: string; name: string; email: string; phone: string; isActive: boolean; lastLoginAt: string | null }
@@ -20,35 +21,14 @@ const EMPTY: FormState = { role: "subadmin", id: null, name: "", email: "", phon
 
 export function UsersClient() {
   const { showToast } = useToast();
-  const [tree, setTree] = useState<AdminTree | null>(null);
-  const [traders, setTraders] = useState<Trader[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { data, loading, error, reload: load } = useApi<{ tree: AdminTree; traders: Trader[] }>("/api/admin/users");
+  const tree = data?.tree ?? null;
+  const traders = data?.traders ?? [];
   const [form, setForm] = useState<FormState | null>(null);
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Account | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [resetTarget, setResetTarget] = useState<Account | null>(null);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/admin/users", { cache: "no-store" });
-      const data = await res.json();
-      if (!res.ok || !data.ok) throw new Error(data.error || "Could not load users");
-      setTree(data.tree);
-      setTraders(data.traders);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load users");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   const save = async () => {
     if (!form) return;
@@ -145,7 +125,7 @@ export function UsersClient() {
       <PageHeader
         title="Sub-admins"
         highlight="and traders"
-        description="One admin, many sub-admins. Each sub-admin adds and manages their own partners. Traders only push AI broadcasts. See who created which partner and the leads and revenue each sub-admin's partners bring in. Anyone can still sign up as a partner on the home page."
+        description="Sub-admins manage their own partners. Traders only push AI broadcasts."
       >
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" onClick={() => void load()} icon={<RefreshCw className="size-4" strokeWidth={1.5} aria-hidden="true" />}>
@@ -265,6 +245,7 @@ export function UsersClient() {
           });
           const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
           if (!res.ok || !data.ok) return data.error || `Could not reset the password (${res.status}).`;
+          void load();
           return null;
         }}
       />

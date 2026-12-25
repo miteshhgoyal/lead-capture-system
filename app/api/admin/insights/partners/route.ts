@@ -25,4 +25,4 @@ export const GET = scoped(async ({ sp, scope }) => {
       ],
     },
   }, { range: { from: range.from, to: range.to }, previousRange: { from: previous.from, to: previous.to } });
-});
+}, { cacheSeconds: 30 });

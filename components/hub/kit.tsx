@@ -6,7 +6,7 @@ import { Download } from "lucide-react";
 import { Button, ErrorState, Input, NativeSelect, SegmentedControl, Skeleton, StatTile } from "@/components/admin/AdminPrimitives";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { APP_TZ_LABEL, dayOf, fmtDay, RANGE_PRESETS, type RangePreset } from "@/lib/app-time";
-import { useFetch } from "@/lib/use-async";
+import { useApi } from "@/lib/use-api";
 
 export async function api<T = Record<string, unknown>>(url: string, init?: { method?: string; body?: unknown }): Promise<T> {
   const res = await fetch(url, init ? { method: init.method ?? "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(init.body ?? {}) } : { cache: "no-store" });
@@ -22,7 +22,7 @@ export interface Options {
   channels: { id: string; title: string; partnerId: string; owner: string }[];
   sources: { value: string; label: string }[];
 }
-export const useOptions = () => useFetch(() => api<Options>("/api/admin/insights/options"), []);
+export const useOptions = () => useApi<Options>("/api/admin/insights/options");
 
 /** null is shown as "Not available", never as 0. */
 export const num = (v: number | null | undefined): string => (v === null || v === undefined ? "Not available" : v.toLocaleString("en-IN"));
@@ -99,8 +99,8 @@ export function FilterBar({ options, filters, set, show = ["subadmin", "partner"
 
 interface TableData<T> { rows: T[]; total: number; page: number; pageSize: number }
 /** Table with server search, sorting, paging and CSV export. */
-export function ServerTable<T extends { id: string | number }>({ url, query, columns, defaultSort, empty, onRowClick, version = 0, tools, searchPlaceholder }: {
-  url: string; query: string; columns: Column<T>[]; defaultSort: string; empty: string; onRowClick?: (r: T) => void; version?: number; tools?: ReactNode; searchPlaceholder?: string;
+export function ServerTable<T extends { id: string | number }>({ url, query, columns, defaultSort, empty, onRowClick, tools, searchPlaceholder }: {
+  url: string; query: string; columns: Column<T>[]; defaultSort: string; empty: string; onRowClick?: (r: T) => void; tools?: ReactNode; searchPlaceholder?: string;
 }) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
@@ -124,7 +124,7 @@ export function ServerTable<T extends { id: string | number }>({ url, query, col
   params.set("sort", sort.field);
   params.set("dir", sort.dir);
   const base = params.toString();
-  const { data, loading, error, reload } = useFetch(() => api<TableData<T>>(`${url}?${base}&page=${page}&pageSize=${pageSize}`), [url, base, page, pageSize, version]);
+  const { data, loading, error, reload } = useApi<TableData<T>>(`${url}?${base}&page=${page}&pageSize=${pageSize}`);
   return (
     <DataTable
       columns={columns} data={data?.rows ?? []} total={data?.total ?? 0} page={page} pageSize={pageSize} loading={loading && !data} isFetching={loading} error={error} onRetry={reload}

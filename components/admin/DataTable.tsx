@@ -282,7 +282,7 @@ export function DataTable<T>({
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const to = Math.min(page * pageSize, total);
   const showSkeleton = loading && data.length === 0;
-  const cellPad = density === "compact" ? "px-3 py-1.5 text-xs" : "px-3 py-2.5 text-sm";
+  const cellPad = density === "compact" ? "px-3 py-1.5 text-xs" : "px-3 py-3 text-sm";
   const stickyFirst = "first:sticky first:left-0 first:z-[1]";
 
   const columnsDropdown = !hideColumnsToggle ? (
@@ -377,15 +377,15 @@ export function DataTable<T>({
           onToggleDensity={hideDensityToggle ? undefined : toggleDensity}
           toolbar={toolbar}
           legend={legend}
-          className={flat ? "" : "rounded-t-[22px] px-4"}
+          className={flat ? "" : "rounded-t-xl px-4"}
         />
       )}
 
       {/* Scrollable Table Viewport */}
       <div
         ref={scrollRef}
-        className={`overflow-auto cursor-grab transition-opacity ${
-          flat ? "max-h-[60vh]" : `max-h-[70vh] ${hideToolbar ? "rounded-t-[22px]" : ""} ${!hasFooter ? "rounded-b-[22px]" : ""}`
+        className={`overflow-x-auto transition-opacity ${
+          flat ? "max-h-[60vh] overflow-y-auto" : `${hideToolbar ? "rounded-t-xl" : ""} ${!hasFooter ? "rounded-b-xl" : ""}`
         } ${(isFetching || (loading && data.length > 0)) && !showSkeleton ? "opacity-60" : ""}`}
         aria-busy={isFetching || loading}
       >
@@ -428,7 +428,7 @@ export function DataTable<T>({
                     <ArrowUp className="size-3 text-blue-signal" strokeWidth={2} />
                   )
                 ) : (
-                  <ArrowUpDown className="size-3 opacity-40" strokeWidth={1.5} />
+                  <ArrowUpDown className="size-3 opacity-0 transition-opacity group-hover/th:opacity-50" strokeWidth={1.5} />
                 );
 
                 return (
@@ -436,7 +436,7 @@ export function DataTable<T>({
                     key={col.key}
                     scope="col"
                     aria-sort={activeDir ? (activeDir === "desc" ? "descending" : "ascending") : undefined}
-                    className={`sticky top-0 z-[2] h-10 whitespace-nowrap border-b border-stone-border bg-stone-canvas px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-warm-gray ${
+                    className={`group/th sticky top-0 z-[2] h-10 whitespace-nowrap border-b border-stone-border bg-stone-canvas px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-warm-gray ${
                       pinFirst ? "left-0 z-[3]" : ""
                     } ${isRight ? "text-right" : isCenter ? "text-center" : "text-left"} ${col.headerClassName ?? ""}`}
                   >
@@ -485,12 +485,12 @@ export function DataTable<T>({
               Array.from({ length: Math.min(pageSize, 8) }).map((_, r) => (
                 <tr key={`sk-${r}`}>
                   {hasSelection && (
-                    <td className={`border-b border-stone-border bg-pure-white ${cellPad} text-nowrap`}>
+                    <td className={`border-b border-stone-border bg-pure-white ${cellPad}`}>
                       <Skeleton className="mx-auto size-4" />
                     </td>
                   )}
                   {activeColumns.map((col) => (
-                    <td key={col.key} className={`border-b border-stone-border bg-pure-white ${cellPad} text-nowrap`}>
+                    <td key={col.key} className={`border-b border-stone-border bg-pure-white ${cellPad}`}>
                       <Skeleton className="h-4 w-full max-w-36" />
                     </td>
                   ))}
@@ -498,13 +498,13 @@ export function DataTable<T>({
               ))
             ) : error ? (
               <tr>
-                <td colSpan={activeColumns.length + (hasSelection ? 1 : 0)} className="p-8 text-center text-nowrap">
+                <td colSpan={activeColumns.length + (hasSelection ? 1 : 0)} className="p-8 text-center">
                   <ErrorState message={error} onRetry={onRetry} bare />
                 </td>
               </tr>
             ) : orderedEntries.length === 0 ? (
               <tr>
-                <td colSpan={activeColumns.length + (hasSelection ? 1 : 0)} className="p-8 text-center text-nowrap">
+                <td colSpan={activeColumns.length + (hasSelection ? 1 : 0)} className="p-8 text-center">
                   <EmptyState title="No records" description={emptyMessage} bare />
                 </td>
               </tr>
@@ -527,7 +527,7 @@ export function DataTable<T>({
                   >
                     {hasSelection && (
                       <td
-                        className={`sticky left-0 z-[1] w-11 border-b border-stone-border px-3 text-center transition-colors text-nowrap ${
+                        className={`sticky left-0 z-[1] w-11 border-b border-stone-border px-3 text-center transition-colors ${
                           isSelected ? "bg-primary-50" : "bg-pure-white group-hover:bg-stone-canvas"
                         } ${cellPad}`}
                         onClick={(e) => e.stopPropagation()}
@@ -549,7 +549,7 @@ export function DataTable<T>({
                         <td
                           key={col.key}
                           data-col-id={col.key}
-                          className={`border-b border-stone-border text-ink-black transition-colors text-nowrap ${
+                          className={`border-b border-stone-border align-middle text-ink-black transition-colors ${
                             isSelected ? "bg-primary-50" : "bg-pure-white group-hover:bg-stone-canvas"
                           } ${pinFirst ? stickyFirst : ""} ${
                             isRight ? "text-right tabular-nums" : isCenter ? "text-center" : "text-left"
@@ -577,7 +577,7 @@ export function DataTable<T>({
       {hasFooter && (
         <div
           className={`flex flex-wrap items-center justify-between gap-3 border-t border-stone-border bg-pure-white py-3 text-xs text-warm-gray ${
-            flat ? "" : "sticky bottom-0 rounded-b-[22px] px-4"
+            flat ? "" : "rounded-b-xl px-4"
           }`}
         >
           <div className="flex items-center gap-4">

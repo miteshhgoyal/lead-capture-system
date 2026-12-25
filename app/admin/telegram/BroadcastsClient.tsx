@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useDeferredValue, useEffect, useState } from "react";
 import { AlertTriangle, RefreshCw, Send, Trash2, Unlink } from "lucide-react";
 import {
   Badge,
@@ -29,6 +29,7 @@ import { UnifiedFilterBar, type UnifiedFilterDef } from "@/components/ui/Unified
 import { AttachmentPicker, MediaStrip, useAttachments } from "@/components/hub/attachments";
 import { MAX_CAPTION } from "@/lib/telegram/media-rules";
 import { BotPanel } from "@/bot/ui/BotPanel";
+import { useApi } from "@/lib/use-api";
 
 type Status = "generating" | "pending_approval" | "sending" | "sent" | "rejected" | "failed" | "expired" | "deleted";
 type Tab = "broadcasts" | "channels" | "log" | "bot";
@@ -154,7 +155,7 @@ export function BroadcastsClient({ trader }: { trader: boolean }) {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       <PageHeader
         title="Telegram"
         highlight="Broadcasts"
@@ -189,44 +190,20 @@ function BroadcastsTab({ trader, onOpenLog }: { trader: boolean; onOpenLog: (f: 
   const [scope, setScope] = useState<"all" | "primary">("all");
   const [confirming, setConfirming] = useState(false);
   const [sending, setSending] = useState(false);
-  const [rows, setRows] = useState<BroadcastRow[]>([]);
-  const [targets, setTargets] = useState({ groups: 0, partners: 0, primaryGroups: 0, primaryPartners: 0 });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
-  const [pages, setPages] = useState(1);
 
-  const load = useCallback(async () => {
-    setError(null);
-    try {
-      const params = new URLSearchParams({ page: String(page) });
-      if (query) params.set("q", query);
-      const res = await fetch(`/api/admin/telegram/broadcasts?${params}`, { cache: "no-store" });
-      const data = await res.json();
-      if (!res.ok || !data.ok) throw new Error(data.error || "Failed to load broadcasts");
-      setRows(data.broadcasts);
-      setTargets(data.targets);
-      setPages(data.pages);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load broadcasts");
-    } finally {
-      setLoading(false);
-    }
-  }, [page, query]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  const active = rows.some((r) => (r.counts.generating ?? 0) > 0 || (r.counts.sending ?? 0) > 0 || (r.counts.pending_approval ?? 0) > 0);
-  useEffect(() => {
-    if (!active) return;
-    const t = setInterval(() => void load(), 5000);
-    return () => clearInterval(t);
-  }, [active, load]);
+  const params = new URLSearchParams({ page: String(page) });
+  if (query) params.set("q", query);
+  const { data: list, loading, error, reload: load } = useApi<{ broadcasts: BroadcastRow[]; targets: { groups: number; partners: number; primaryGroups: number; primaryPartners: number }; pages: number }>(
+    `/api/admin/telegram/broadcasts?${params}`,
+    { refetchInterval: (d) => (d?.broadcasts.some((r) => (r.counts.generating ?? 0) > 0 || (r.counts.sending ?? 0) > 0 || (r.counts.pending_approval ?? 0) > 0) ? 5000 : false) }
+  );
+  const rows = list?.broadcasts ?? [];
+  const targets = list?.targets ?? { groups: 0, partners: 0, primaryGroups: 0, primaryPartners: 0 };
+  const pages = list?.pages ?? 1;
 
   const reach = scope === "primary" ? { groups: targets.primaryGroups, partners: targets.primaryPartners } : targets;
 
@@ -425,27 +402,13 @@ function BroadcastsTab({ trader, onOpenLog }: { trader: boolean; onOpenLog: (f: 
 
 function BroadcastDrawer({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => Promise<void> }) {
   const { showToast } = useToast();
-  const [data, setData] = useState<{ broadcast: { text: string; media: string[]; createdAt: string; autoSend: boolean }; deliveries: DeliveryRow[] } | null>(null);
   const [retrying, setRetrying] = useState(false);
   const [asking, setAsking] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  const load = useCallback(async () => {
-    const res = await fetch(`/api/admin/telegram/broadcasts/${id}`, { cache: "no-store" });
-    const json = await res.json();
-    if (res.ok && json.ok) setData(json);
-  }, [id]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  const active = data?.deliveries.some((d) => d.status === "generating" || d.status === "pending_approval" || d.status === "sending");
-  useEffect(() => {
-    if (!active) return;
-    const t = setInterval(() => void load(), 5000);
-    return () => clearInterval(t);
-  }, [active, load]);
+  const { data, reload: load } = useApi<{ broadcast: { text: string; media: string[]; createdAt: string; autoSend: boolean }; deliveries: DeliveryRow[] }>(`/api/admin/telegram/broadcasts/${id}`, {
+    refetchInterval: (d) => (d?.deliveries.some((x) => x.status === "generating" || x.status === "pending_approval" || x.status === "sending") ? 5000 : false),
+  });
 
   const failedRewrites = data?.deliveries.filter((d) => d.status === "failed" && d.failedStage === "generate").length ?? 0;
 
@@ -558,36 +521,16 @@ function ChannelsTab({ trader, onOpenLog }: { trader: boolean; onOpenLog: (f: { 
   const [toDisconnect, setToDisconnect] = useState<ChannelRow | null>(null);
   const [forceTarget, setForceTarget] = useState<ChannelRow | null>(null);
   const [disconnecting, setDisconnecting] = useState(false);
-  const [rows, setRows] = useState<ChannelRow[]>([]);
-  const [summary, setSummary] = useState<{ active: number; channels: number; legacyGroups: number; partnersWithPrimary: number; mismatched: number; lastSentAt: string | null } | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState("active");
   const [type, setType] = useState("all");
   const [q, setQ] = useState("");
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const params = new URLSearchParams({ status, type });
-      if (q.trim()) params.set("q", q.trim());
-      const res = await fetch(`/api/admin/telegram/channels?${params}`, { cache: "no-store" });
-      const data = await res.json();
-      if (!res.ok || !data.ok) throw new Error(data.error || "Failed to load channels");
-      setRows(data.channels);
-      setSummary(data.summary);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load channels");
-    } finally {
-      setLoading(false);
-    }
-  }, [status, type, q]);
-
-  useEffect(() => {
-    const t = setTimeout(() => void load(), 250);
-    return () => clearTimeout(t);
-  }, [load]);
+  const params = new URLSearchParams({ status, type });
+  if (q.trim()) params.set("q", q.trim());
+  const url = useDeferredValue(`/api/admin/telegram/channels?${params}`);
+  const { data, loading, error, reload: load } = useApi<{ channels: ChannelRow[]; summary: { active: number; channels: number; legacyGroups: number; partnersWithPrimary: number; mismatched: number; lastSentAt: string | null } }>(url);
+  const rows = data?.channels ?? [];
+  const summary = data?.summary ?? null;
 
   const channelColumns: Column<ChannelRow>[] = [
     {
@@ -813,11 +756,6 @@ function ChannelsTab({ trader, onOpenLog }: { trader: boolean; onOpenLog: (f: { 
 /* ───────────────────────── Message log ───────────────────────── */
 
 function LogTab({ initial }: { initial: { groupId?: string; partnerId?: string; broadcastId?: string } }) {
-  const [rows, setRows] = useState<LogRow[]>([]);
-  const [summary, setSummary] = useState<{ sent24h: number; failed24h: number; lastSentAt: string | null } | null>(null);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState("all");
   const [q, setQ] = useState("");
   const [query, setQuery] = useState("");
@@ -841,31 +779,18 @@ function LogTab({ initial }: { initial: { groupId?: string; partnerId?: string; 
     setPage(1);
   }, [initial]);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const params = new URLSearchParams({ status, page: String(page) });
-      if (query) params.set("q", query);
-      if (from) params.set("from", from);
-      if (to) params.set("to", to);
-      for (const [k, v] of Object.entries(scope)) if (v) params.set(k, v);
-      const res = await fetch(`/api/admin/telegram/deliveries?${params}`, { cache: "no-store" });
-      const data = await res.json();
-      if (!res.ok || !data.ok) throw new Error(data.error || "Failed to load message log");
-      setRows(data.deliveries);
-      setSummary(data.summary);
-      setTotal(data.total);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load message log");
-    } finally {
-      setLoading(false);
-    }
-  }, [status, page, query, from, to, scope]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const params = new URLSearchParams({ status, page: String(page) });
+  if (query) params.set("q", query);
+  if (from) params.set("from", from);
+  if (to) params.set("to", to);
+  for (const [k, v] of Object.entries(scope)) if (v) params.set(k, v);
+  const { data, loading, error, reload: load } = useApi<{ deliveries: LogRow[]; summary: { sent24h: number; failed24h: number; lastSentAt: string | null }; total: number }>(
+    `/api/admin/telegram/deliveries?${params}`,
+    { refetchInterval: (d) => (d?.deliveries.some((r) => r.status === "generating" || r.status === "sending") ? 6000 : false) }
+  );
+  const rows = data?.deliveries ?? [];
+  const summary = data?.summary ?? null;
+  const total = data?.total ?? 0;
 
   const removeSelected = async () => {
     setDeleting(true);
@@ -876,13 +801,6 @@ function LogTab({ initial }: { initial: { groupId?: string; partnerId?: string; 
     setSelected([]);
     await load();
   };
-
-  const busy = rows.some((r) => r.status === "generating" || r.status === "sending");
-  useEffect(() => {
-    if (!busy) return;
-    const t = setInterval(() => void load(), 6000);
-    return () => clearInterval(t);
-  }, [busy, load]);
 
   const scoped = Object.values(scope).some(Boolean);
   const scopeLabel = scope.groupId ? "one channel" : scope.partnerId ? "one partner" : scope.broadcastId ? "one broadcast" : "";

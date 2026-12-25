@@ -8,6 +8,7 @@ import {
   useState,
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
+  type CSSProperties,
   type ReactNode,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
@@ -303,11 +304,11 @@ export function PageHeader({
   children?: ReactNode;
 }) {
   return (
-    <header className="mb-6 flex flex-wrap items-start justify-between gap-3">
+    <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
         <h1 className="text-xl font-semibold tracking-tight text-ink-black">
           {title}
-          {highlight && <span className="text-blue-signal"> {highlight}</span>}
+          {highlight && <span> {highlight}</span>}
         </h1>
         {description && <p className="mt-1 max-w-2xl text-sm text-warm-gray">{description}</p>}
       </div>
@@ -360,7 +361,7 @@ export function StatTile({
   actionLabel?: string;
 }) {
   return (
-    <div className="rounded-xl border border-t-4 border-stone-border border-t-blue-signal/60 bg-pure-white p-4 shadow-seline-subtle">
+    <div className="min-w-0 rounded-xl border border-stone-border bg-pure-white p-4 shadow-seline-subtle">
       <div className="flex items-start justify-between gap-2">
         <p className="truncate text-sm font-medium text-warm-gray" title={tooltip}>
           {label}
@@ -1043,33 +1044,49 @@ export function Dropdown({
   children: ReactNode;
   align?: "left" | "right";
 }) {
-  const [open, setOpen] = useState(false);
+  // Placed with fixed coordinates, so a scrolling table around the trigger never clips the menu.
+  const [at, setAt] = useState<CSSProperties | null>(null);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (!at) return;
+    const close = () => setAt(null);
     const onOutside = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+      if (ref.current && !ref.current.contains(e.target as Node)) close();
     };
     const onEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") close();
     };
     document.addEventListener("mousedown", onOutside);
     window.addEventListener("keydown", onEsc);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
     return () => {
       document.removeEventListener("mousedown", onOutside);
       window.removeEventListener("keydown", onEsc);
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
     };
-  }, []);
+  }, [at]);
+
+  const toggle = () => {
+    const r = ref.current?.getBoundingClientRect();
+    if (at || !r) return setAt(null);
+    const up = window.innerHeight - r.bottom < 260 && r.top > window.innerHeight - r.bottom;
+    setAt({
+      ...(up ? { bottom: window.innerHeight - r.top + 6 } : { top: r.bottom + 6 }),
+      ...(align === "right" ? { right: window.innerWidth - r.right } : { left: r.left }),
+    });
+  };
 
   return (
     <div ref={ref} className="relative inline-block">
-      <div onClick={() => setOpen((o) => !o)}>{trigger}</div>
-      {open && (
+      <div onClick={toggle}>{trigger}</div>
+      {at && (
         <div
-          onClick={() => setOpen(false)}
-          className={`absolute top-full z-50 mt-1.5 min-w-48 portal-card rounded-xl border border-stone-border bg-pure-white p-1.5 shadow-seline-xl animate-[f-fadein_.15s_ease-out] ${
-            align === "right" ? "right-0" : "left-0"
-          }`}
+          onClick={() => setAt(null)}
+          style={at}
+          className="fixed z-50 min-w-48 portal-card rounded-xl border border-stone-border bg-pure-white p-1.5 text-left shadow-seline-xl animate-[f-fadein_.15s_ease-out]"
         >
           {children}
         </div>

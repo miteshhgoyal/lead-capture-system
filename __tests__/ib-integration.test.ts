@@ -165,4 +165,46 @@ describe("IB integration API (/api/integrations/ib/partners)", () => {
     assert.equal(patched.partner.telegramLink, "https://t.me/amantrader_public");
     assert.equal("passwordHash" in patched.partner, false);
   });
+
+  it("puts the partner under the chosen or email-matched sub-admin and can move it", async () => {
+    process.env.IB_INTEGRATION_SECRET = SECRET;
+    const { AdminUser } = await import("../lib/models/AdminUser");
+    const { GET: subadminsGet } = await import("../app/api/integrations/ib/subadmins/route");
+    const base = { passwordHash: "x", role: "subadmin" as const };
+    const lead = await AdminUser.create({ ...base, name: "Lead Sub", email: "lead.sub@example.com" });
+    const agent = await AdminUser.create({ ...base, name: "Agent Sub", email: "agent.sub@example.com" });
+    const off = await AdminUser.create({ ...base, name: "Off Sub", email: "off.sub@example.com", isActive: false });
+    const url = "http://fcl.test/api/integrations/ib/partners";
+
+    assert.equal((await subadminsGet(makeReq(url, "GET"))).status, 401);
+    const listed = await (await subadminsGet(makeReq(url, "GET", undefined, SECRET))).json();
+    assert.deepEqual(listed.subadmins.map((s: { name: string }) => s.name).sort(), ["Agent Sub", "Lead Sub"]);
+    assert.equal("passwordHash" in listed.subadmins[0], false);
+
+    let n = 0;
+    const create = async (extra: object) => {
+      n += 1;
+      const res = await partnersPost(
+        makeReq(url, "POST", { externalRef: `own-${n}`, name: `Owner Case ${n}`, email: `own${n}@example.com`, phoneNumber: "9876543210", telegramLink: "https://t.me/ownercase", ...extra }, SECRET)
+      );
+      return { status: res.status, body: await res.json() };
+    };
+    // Nearest person in the chain wins; inactive sub-admins are passed over.
+    const auto = await create({ ownerEmails: ["off.sub@example.com", "Agent.Sub@example.com", "lead.sub@example.com"] });
+    assert.equal(auto.body.partner.subadmin.id, String(agent._id));
+    assert.equal(String((await Partner.findById(auto.body.partner.id).lean())!.createdByAdminId), String(agent._id));
+    const chosen = await create({ subadminId: String(lead._id), ownerEmails: ["agent.sub@example.com"] });
+    assert.equal(chosen.body.partner.subadmin.id, String(lead._id));
+    assert.equal((await create({ ownerEmails: ["nobody@example.com"] })).body.partner.subadmin, null);
+    assert.equal((await create({ subadminId: String(off._id) })).status, 400);
+
+    const move = async (subadminId: string | null) => {
+      const id = auto.body.partner.id;
+      const res = await partnerPatch(makeReq(`${url}/${id}`, "PATCH", { subadminId }, SECRET), { params: Promise.resolve({ id }) });
+      return { status: res.status, body: await res.json() };
+    };
+    assert.equal((await move(String(lead._id))).body.partner.subadmin.name, "Lead Sub");
+    assert.equal((await move(String(off._id))).status, 400);
+    assert.equal((await move(null)).body.partner.subadmin, null);
+  });
 });

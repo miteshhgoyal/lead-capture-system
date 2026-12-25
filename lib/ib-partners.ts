@@ -1,8 +1,9 @@
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { isValidObjectId } from "mongoose";
+import { isValidObjectId, Types } from "mongoose";
 import { z } from "zod";
 import { hashPasswordAsync } from "./admin-auth";
+import { loadTeam, type TeamMember } from "./admin-scope";
 import { invalidateAdminTree } from "./admin-tree";
 import { dbConnect } from "./db";
 import { IPartner, Partner } from "./models/Partner";
@@ -33,6 +34,10 @@ export const IbCreatePartnerSchema = z.object({
   tagline: z.string().trim().max(200).optional(),
   themeColor: z.string().regex(HexColorRegex, "Invalid hex color").default("#3b36e0"),
   createPortalLogin: z.boolean().default(true),
+  /** Sub-admin picked in IB Experts. Wins over `ownerEmails`. */
+  subadminId: z.string().trim().min(1).max(64).nullish(),
+  /** Lead owner first, then their managers: the first active sub-admin with one of these emails gets the partner. */
+  ownerEmails: z.array(z.string().trim().toLowerCase().max(200)).max(10).default([]),
 });
 
 export const IbUpdatePartnerSchema = z.object({
@@ -43,7 +48,11 @@ export const IbUpdatePartnerSchema = z.object({
   youtube: optionalUrl,
   website: optionalUrl,
   isActive: z.boolean().optional(),
+  /** Moves the partner to this sub-admin; null = directly under the admin. */
+  subadminId: z.string().trim().min(1).max(64).nullable().optional(),
 });
+
+export type IbSubadminDto = { id: string; name: string; email: string };
 
 export type IbPartnerDto = {
   id: string;
@@ -54,16 +63,23 @@ export type IbPartnerDto = {
   loginId: string | null;
   telegramLink: string;
   isActive: boolean;
+  /** Sub-admin who owns the partner; null = directly under the admin. */
+  subadmin: { id: string; name: string } | null;
   createdAt: string;
   updatedAt: string;
 };
+
+export async function listIbSubadmins(): Promise<IbSubadminDto[]> {
+  return (await loadTeam()).filter((m) => m.isActive).map(({ id, name, email }) => ({ id, name, email }));
+}
 
 export function publicPartnerUrl(slug: string): string {
   const base = (process.env.NEXT_PUBLIC_SITE_URL || "https://freecourselink.com").replace(/\/+$/, "");
   return `${base}/${slug}`;
 }
 
-export function toIbPartnerDto(p: Pick<IPartner, "_id" | "externalRef" | "name" | "slug" | "loginId" | "telegramLink" | "isActive" | "createdAt" | "updatedAt">): IbPartnerDto {
+export function toIbPartnerDto(p: Pick<IPartner, "_id" | "externalRef" | "name" | "slug" | "loginId" | "telegramLink" | "isActive" | "createdByAdminId" | "createdAt" | "updatedAt">, team: TeamMember[]): IbPartnerDto {
+  const owner = team.find((m) => m.id === String(p.createdByAdminId ?? ""));
   return {
     id: String(p._id),
     externalRef: p.externalRef ?? null,
@@ -73,6 +89,7 @@ export function toIbPartnerDto(p: Pick<IPartner, "_id" | "externalRef" | "name" 
     loginId: p.loginId ?? null,
     telegramLink: p.telegramLink,
     isActive: p.isActive !== false,
+    subadmin: owner ? { id: owner.id, name: owner.name } : null,
     createdAt: p.createdAt instanceof Date ? p.createdAt.toISOString() : String(p.createdAt),
     updatedAt: p.updatedAt instanceof Date ? p.updatedAt.toISOString() : String(p.updatedAt),
   };
@@ -153,15 +170,22 @@ export async function createOrGetIbPartner(raw: unknown): Promise<
 
   // Idempotent replay by externalRef (never return plaintext password on existing records).
   const existing = await Partner.findOne({ externalRef: d.externalRef }).lean<IPartner | null>();
+  const team = await loadTeam();
   if (existing) {
     return {
       ok: true,
       status: 200,
       created: false,
-      partner: toIbPartnerDto(existing),
+      partner: toIbPartnerDto(existing, team),
       credentials: null,
     };
   }
+
+  const active = team.filter((m) => m.isActive);
+  const subadmin = d.subadminId
+    ? active.find((m) => m.id === d.subadminId)
+    : d.ownerEmails.map((email) => active.find((m) => m.email.toLowerCase() === email)).find(Boolean);
+  if (d.subadminId && !subadmin) return { ok: false, status: 400, error: "The chosen sub-admin does not exist or is inactive" };
 
   const slugCheck = await checkSlugAvailability({ slug: d.slug, name: d.name, email: d.email });
   const chosenSlug = d.slug ? (slugCheck.available ? slugCheck.slug : slugCheck.suggestedSlug) : slugCheck.suggestedSlug;
@@ -201,6 +225,7 @@ export async function createOrGetIbPartner(raw: unknown): Promise<
       loginId,
       passwordHash,
       createdBy: "ib-experts",
+      createdByAdminId: subadmin ? new Types.ObjectId(subadmin.id) : null,
       ...generatePartnerPage(
         { theme: { primaryColor: d.themeColor }, name: d.name, tagline: d.tagline },
         { pro: true, archetype: "webinar" }
@@ -219,7 +244,7 @@ export async function createOrGetIbPartner(raw: unknown): Promise<
       ok: true,
       status: 201,
       created: true,
-      partner: toIbPartnerDto(partner),
+      partner: toIbPartnerDto(partner, team),
       credentials: loginId && plainPassword ? { loginId, password: plainPassword } : null,
     };
   } catch (err) {
@@ -231,7 +256,7 @@ export async function createOrGetIbPartner(raw: unknown): Promise<
           ok: true,
           status: 200,
           created: false,
-          partner: toIbPartnerDto(replay),
+          partner: toIbPartnerDto(replay, team),
           credentials: null,
         };
       }
@@ -252,7 +277,7 @@ async function findByIdOrExternalRef(idOrRef: string) {
 
 export async function getIbPartner(idOrRef: string): Promise<IbPartnerDto | null> {
   const doc = await findByIdOrExternalRef(idOrRef);
-  return doc ? toIbPartnerDto(doc) : null;
+  return doc ? toIbPartnerDto(doc, await loadTeam()) : null;
 }
 
 export async function updateIbPartner(
@@ -271,6 +296,14 @@ export async function updateIbPartner(
 
   const doc = await findByIdOrExternalRef(idOrRef);
   if (!doc) return { ok: false, status: 404, error: "Partner not found" };
+
+  const team = await loadTeam();
+  if (d.subadminId !== undefined) {
+    if (d.subadminId && !team.some((m) => m.isActive && m.id === d.subadminId)) {
+      return { ok: false, status: 400, error: "The chosen sub-admin does not exist or is inactive" };
+    }
+    doc.createdByAdminId = d.subadminId ? new Types.ObjectId(d.subadminId) : null;
+  }
 
   const oldSlug = doc.slug;
   if (d.slug && d.slug !== oldSlug) {
@@ -301,5 +334,5 @@ export async function updateIbPartner(
   } catch {
     /* ignore revalidation outside Next runtime */
   }
-  return { ok: true, partner: toIbPartnerDto(doc) };
+  return { ok: true, partner: toIbPartnerDto(doc, team) };
 }

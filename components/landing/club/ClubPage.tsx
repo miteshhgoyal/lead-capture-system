@@ -74,13 +74,11 @@ function Heading({ n, eyebrow, title, subtitle }: { n: string; eyebrow: string; 
 /** The partner's logo or profile photo, with their name when the image is not already a wordmark. */
 function Brand({ ctx }: { ctx: ResolvedPage["ctx"] }) {
   if (ctx.logoUrl && ctx.logoStyle !== "profile") {
-    // eslint-disable-next-line @next/next/no-img-element
     return <img src={ctx.logoUrl} alt={ctx.brandName} className="h-8 w-auto max-w-[180px] object-contain" />;
   }
   return (
     <span className="flex min-w-0 items-center gap-2">
       {ctx.logoUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
         <img src={ctx.logoUrl} alt="" className={`size-9 ${PROFILE_IMAGE}`} />
       ) : null}
       <span className="truncate text-lg font-bold tracking-tight text-ink">{ctx.brandName}</span>
@@ -203,25 +201,15 @@ export function ClubPage({ resolved, extras: raw, vars, primaryColor, minimal = 
     </div>
   );
 
-  const fontLink = (
-    <link
-      rel="stylesheet"
-      precedence="default"
-      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&display=swap"
-    />
-  );
-
   if (minimal) {
     return (
       <div className="club min-h-screen bg-bg text-ink" style={style} data-page="minimal">
-        {fontLink}
-        {header}
+          {header}
         <main id="top">
           <section className="club-glow -mt-20 pb-14 pt-32">
             <Wrap className="grid items-start gap-10 lg:grid-cols-[1.05fr_0.95fr]">
               <div className="text-center lg:sticky lg:top-28 lg:text-left">
                 {ctx.logoUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={ctx.logoUrl}
                     alt={ctx.brandName}
@@ -261,7 +249,6 @@ export function ClubPage({ resolved, extras: raw, vars, primaryColor, minimal = 
 
   return (
     <div className="club min-h-screen bg-bg text-ink" style={style} data-page="club">
-      {fontLink}
       {header}
       <main id="top">
         {/* 01 · hero */}

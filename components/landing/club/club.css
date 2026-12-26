@@ -19,7 +19,8 @@ html:has(.club) {
 }
 
 .club-serif {
-  font-family: "Instrument Serif", ui-serif, Georgia, "Times New Roman", serif;
+  /* Loaded in app/[slug]/page.tsx. */
+  font-family: var(--font-club-serif, ui-serif), Georgia, "Times New Roman", serif;
   font-style: italic;
   font-weight: 400;
   letter-spacing: -0.01em;

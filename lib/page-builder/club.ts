@@ -244,7 +244,7 @@ function extras(rng: Rng, room: (typeof ROOM)[number]): ClubExtras {
 }
 
 /** A new club page. Same seed in, same page out. */
-export function generateClubPage(partner: GenerateSubject = {}, options: { seed?: number } = {}): PartnerPageConfig {
+export function generateClubPage(_partner: GenerateSubject = {}, options: { seed?: number } = {}): PartnerPageConfig {
   const seed = options.seed ?? randomSeed();
   const rng = mulberry32(seed);
   // The original page supplies the sections the club page does not draw, so every saved page stays complete.

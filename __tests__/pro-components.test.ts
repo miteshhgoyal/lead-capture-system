@@ -189,7 +189,7 @@ describe("Pro Group 5: every pro section variant & ProLeadForm SSR", () => {
 
   it("renders ProLeadForm cleanly on SSR as a single-step form", () => {
     const html = renderToString(createElement(ProLeadForm, { partnerSlug: "arjun" }));
-    assert.ok(html.includes("Reserve Your Free Seat"));
+    assert.ok(html.includes("Join The Room, Free"));
     assert.ok(html.includes("Your Name"));
     assert.ok(html.includes("WhatsApp Number"));
     assert.ok(html.includes("Email Address"));
@@ -197,7 +197,7 @@ describe("Pro Group 5: every pro section variant & ProLeadForm SSR", () => {
     assert.ok(html.includes("Age"));
     assert.ok(html.includes("Profession"));
     assert.ok(html.includes("Country"));
-    assert.ok(html.includes("Get Free Pass"));
+    assert.ok(html.includes("Join The Room Free"));
     assert.ok(!html.includes("STEP 1 OF 2"));
     assert.ok(!html.includes("Continue"));
     assert.ok(!html.includes("undefined"));

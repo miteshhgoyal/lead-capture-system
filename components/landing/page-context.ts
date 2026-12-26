@@ -44,7 +44,6 @@ export interface PagePlan {
   contentConfig: ContentConfig;
   themeConfig: ThemeConfig;
   sectionOrder: SectionKey[];
-  seed?: number | null;
   archetype?: Archetype;
   templateId?: string;
   artDirection?: ArtDirectionSpec;

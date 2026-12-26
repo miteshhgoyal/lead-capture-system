@@ -1,8 +1,6 @@
 import type { SiteSettingsData } from "@/lib/defaults";
-import { clubExtrasOf, generateClubPage, isClubPage } from "@/lib/page-builder/club";
 import { generatePartnerPage } from "@/lib/page-builder/generate";
 import { getProMotionPreset } from "@/lib/page-builder/motion-presets";
-import { ClubPage } from "./club/ClubPage";
 import { LandingPageClient } from "./LandingPageClient";
 import { resolvePage, type PagePlan, type PartnerView } from "./page-context";
 
@@ -30,24 +28,10 @@ export function LandingPage({
   preview = false,
   formMode = "lead",
 }: LandingPageProps) {
-  const plan = page ?? ORIGINAL_PAGE;
-
-  const minimal = isCustomPartner && partner?.pageStyle === "minimal";
-  if (formMode === "lead" && (minimal || isClubPage(plan))) {
-    // A partner with an older saved layout who picks "minimal" gets the club wording, derived on the fly.
-    const club: PagePlan = isClubPage(plan) ? plan : generateClubPage({ theme: partner?.theme }, { seed: plan.seed ?? 0 });
-    const resolved = resolvePage({ partner, settings, isCustomPartner, plan: club, preview, formMode });
-    return (
-      <ClubPage
-        resolved={resolved}
-        extras={clubExtrasOf(club.contentConfig)}
-        vars={resolved.vars}
-        primaryColor={(isCustomPartner ? partner?.theme?.primaryColor : settings.primaryColor) || undefined}
-        minimal={minimal}
-      />
-    );
-  }
-
+  const saved = page ?? ORIGINAL_PAGE;
+  // A minimal page is the same design with only the header, the hero (with its form) and the footer.
+  const minimal = isCustomPartner && formMode === "lead" && partner?.pageStyle === "minimal";
+  const plan: PagePlan = minimal ? { ...saved, sectionOrder: ["navbar", "hero", "footer"] } : saved;
   const resolved = resolvePage({ partner, settings, isCustomPartner, plan, preview, formMode });
   const proMotion = getProMotionPreset(plan.themeConfig.motionPreset);
   const animationStyle = proMotion ? proMotion.baseAnimationStyle : plan.themeConfig.animationStyle;

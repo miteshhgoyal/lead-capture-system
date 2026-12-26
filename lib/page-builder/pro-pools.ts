@@ -33,8 +33,8 @@ export const PRO_CONTENT_POOLS: PoolMap = {
       id: "pro_meta_trading",
       niches: ["trading", "general"],
       content: {
-        title: "Free Live Trading Class | {{partnerName}}",
-        description: "Join {{partnerName}} for a structured, beginner-friendly walkthrough of risk sizing and chart discipline.",
+        title: "{{brand}} | Free Private Gold Trading Room",
+        description: "Daily XAU/USD bias, key levels and live trade sessions with {{partnerName}}. Free to join."
       },
     },
     {
@@ -64,8 +64,38 @@ export const PRO_CONTENT_POOLS: PoolMap = {
   ],
   navbar: [
     {
+      id: "pro_nav_room",
+      niches: ["trading"],
+      content: {
+        ctaLabel: "Join Free",
+        links: {
+          features: "The Edge",
+          steps: "How It Works",
+          mentor: "Your Host",
+          offer: "The Room",
+          testimonials: "Voices",
+          faq: "FAQ"
+        }
+      },
+    },
+    {
+      id: "pro_nav_room_alt",
+      niches: ["trading"],
+      content: {
+        ctaLabel: "Join The Room",
+        links: {
+          features: "The Edge",
+          steps: "The Manifesto",
+          mentor: "Your Host",
+          offer: "Why Join",
+          testimonials: "Voices",
+          faq: "Questions"
+        }
+      },
+    },
+    {
       id: "pro_nav_clean",
-      niches: ["trading", "coding", "exams", "design", "creator", "general"],
+      niches: ["coding", "exams", "design", "creator", "general"],
       content: {
         ctaLabel: "Reserve Free Pass",
         links: {
@@ -80,7 +110,7 @@ export const PRO_CONTENT_POOLS: PoolMap = {
     },
     {
       id: "pro_nav_direct",
-      niches: ["trading", "coding", "exams", "design", "creator", "general"],
+      niches: ["coding", "exams", "design", "creator", "general"],
       content: {
         ctaLabel: "Join Free Class",
         links: {
@@ -99,17 +129,96 @@ export const PRO_CONTENT_POOLS: PoolMap = {
       id: "pro_hero_trading",
       niches: ["trading"],
       content: {
-        badge: "Free Live Session · Hosted by {{partnerName}}",
-        headline: "Learn Structured Chart Reading & Risk Control Live",
-        subheadline:
-          "Skip noisy indicator setups. Join {{partnerName}} for a practical walkthrough of market structure, predefined stop sizing, and repeatable review habits.",
-        mobileCta: "Claim Your Free Seat",
+        badge: "Private Trading Community · Free",
+        headline: "Trade Gold With A Sharper Edge",
+        subheadline: "One private Telegram room for XAU/USD: a daily bias, the key levels and live trade sessions, with the reasoning behind every call.",
+        mobileCta: "Join The Room Free",
         highlights: [
-          { icon: "chart", title: "Repeatable Chart Process", body: "Map key levels before every session" },
-          { icon: "shield", title: "Strict Risk Framing", body: "Pre-defined sizing before any entry" },
-          { icon: "candles", title: "Live Case Breakdown", body: "Real historical examples without hindsight" },
-          { icon: "video", title: "Open Mentor Q&A", body: "Bring your questions directly to {{partnerName}}" },
-        ],
+          {
+            icon: "chart",
+            title: "Daily Bias & Levels",
+            body: "Know the day's lean before the session opens"
+          },
+          {
+            icon: "video",
+            title: "Live Trade Sessions",
+            body: "Watch trades planned and managed in real time"
+          },
+          {
+            icon: "message",
+            title: "24/7 Trader Desk",
+            body: "Ask your question whenever it comes up"
+          },
+          {
+            icon: "target",
+            title: "Daily VIP Trades",
+            body: "Entry, target and stop-loss shared together"
+          }
+        ]
+      },
+    },
+    {
+      id: "pro_hero_trading_read",
+      niches: ["trading"],
+      content: {
+        badge: "Hosted by {{partnerName}} · Free To Join",
+        headline: "Read Gold Before It Moves",
+        subheadline: "Join {{partnerName}}'s private room for a daily gold plan: direction, key levels and live sessions, explained step by step.",
+        mobileCta: "Get Free Access",
+        highlights: [
+          {
+            icon: "trend",
+            title: "Market Bias",
+            body: "Bullish, bearish or sideways, with the why"
+          },
+          {
+            icon: "calendar",
+            title: "Major Event News",
+            body: "Only the releases that move gold"
+          },
+          {
+            icon: "candles",
+            title: "Daily Analysis",
+            body: "Structure and scenarios for the session ahead"
+          },
+          {
+            icon: "users",
+            title: "Weekend Live Talks",
+            body: "Saturday and Sunday review and Q&A"
+          }
+        ]
+      },
+    },
+    {
+      id: "pro_hero_trading_plan",
+      niches: ["trading"],
+      content: {
+        badge: "One Room · One Market",
+        headline: "One Market. A Plan Every Day.",
+        subheadline: "Stop guessing on gold. Get the day's bias, mapped levels and live sessions in one Telegram room.",
+        mobileCta: "Claim Your Free Place",
+        highlights: [
+          {
+            icon: "target",
+            title: "Planned Setups",
+            body: "Each one arrives with its invalidation level"
+          },
+          {
+            icon: "zap",
+            title: "6+ Business Exposure",
+            body: "Practical insight beyond the charts"
+          },
+          {
+            icon: "video",
+            title: "Live Desk",
+            body: "Sessions while the market is still moving"
+          },
+          {
+            icon: "shield",
+            title: "No Hype",
+            body: "No profit promises, only the plan and the reason"
+          }
+        ]
       },
     },
     {
@@ -186,15 +295,70 @@ export const PRO_CONTENT_POOLS: PoolMap = {
       id: "pro_feat_trading",
       niches: ["trading", "general"],
       content: {
-        eyebrow: "CURRICULUM",
-        title: "What We Cover Step By Step",
-        subtitle: "Four focused pillars built around clarity, position sizing, and structured review.",
+        eyebrow: "THE EDGE",
+        title: "What You Get Inside The Room",
+        subtitle: "Delivered on a daily rhythm, free for every member.",
         items: [
-          { icon: "candles", title: "Multi-Timeframe Context", visual: "area", body: "Read higher-timeframe structure first so lower-timeframe noise stays filtered." },
-          { icon: "shield", title: "Fixed-Risk Sizing", visual: "risk", body: "Calculate exact position limits prior to clicking any order button." },
-          { icon: "chart", title: "Invalidation Clarity", visual: "candles", body: "Define the exact price level where your hypothesis ends cleanly." },
-          { icon: "brain", title: "Post-Session Journaling", visual: "discipline", body: "Review rule adherence objectively instead of guessing after closes." },
-        ],
+          {
+            icon: "candles",
+            title: "Daily Market Analysis",
+            visual: "area",
+            body: "The day's setup laid out clearly, before the session opens."
+          },
+          {
+            icon: "trend",
+            title: "Market Bias",
+            visual: "risk",
+            body: "One daily view, bullish, bearish or sideways, with the reasoning written out."
+          },
+          {
+            icon: "chart",
+            title: "Daily VIP Trades",
+            visual: "candles",
+            body: "Planned setups with entry, target and stop-loss, and why each one exists."
+          },
+          {
+            icon: "video",
+            title: "Daily Live Trade Sessions",
+            visual: "discipline",
+            body: "Watch trades get planned and managed in real time."
+          }
+        ]
+      },
+    },
+    {
+      id: "pro_feat_trading_desk",
+      niches: ["trading"],
+      content: {
+        eyebrow: "INSIDE THE ROOM",
+        title: "A Structured Trading Day",
+        subtitle: "Everything you need around one market, in one place.",
+        items: [
+          {
+            icon: "candles",
+            title: "Morning Analysis",
+            visual: "area",
+            body: "Start knowing what gold did, and what it may test next."
+          },
+          {
+            icon: "shield",
+            title: "Daily Major Event News",
+            visual: "risk",
+            body: "The data and central bank moments to respect, flagged in advance."
+          },
+          {
+            icon: "chart",
+            title: "VIP Trade Plans",
+            visual: "candles",
+            body: "Entry, target and stop-loss shared together, never a bare signal."
+          },
+          {
+            icon: "brain",
+            title: "Sat and Sun Live Talks",
+            visual: "discipline",
+            body: "Strategy, mindset and your questions, taken live."
+          }
+        ]
       },
     },
     {
@@ -230,8 +394,54 @@ export const PRO_CONTENT_POOLS: PoolMap = {
   ],
   steps: [
     {
+      id: "pro_steps_room",
+      niches: ["trading"],
+      content: {
+        eyebrow: "HOW IT WORKS",
+        title: "From This Page To The Room",
+        subtitle: "Three short steps, no payment at any of them.",
+        items: [
+          {
+            title: "Fill The Short Form",
+            body: "Tell us where to reach you. It takes under a minute."
+          },
+          {
+            title: "Join The Telegram Room",
+            body: "Your join link appears as soon as the form is saved."
+          },
+          {
+            title: "Follow The Daily Plan",
+            body: "Read the bias and levels, then sit in on the live sessions."
+          }
+        ]
+      },
+    },
+    {
+      id: "pro_steps_manifesto",
+      niches: ["trading"],
+      content: {
+        eyebrow: "THE MANIFESTO",
+        title: "How We Work Differently",
+        subtitle: "No profit promises and no hype. Daily structure, and a room that shows up.",
+        items: [
+          {
+            title: "Preparation Comes First",
+            body: "Bias and key zones are set before the session, so decisions are made calmly."
+          },
+          {
+            title: "One Market, Full Attention",
+            body: "Gold has its own rhythm. Learning one well beats half learning many."
+          },
+          {
+            title: "Routine Adds Up",
+            body: "Daily sessions, weekend reviews and a desk that replies."
+          }
+        ]
+      },
+    },
+    {
       id: "pro_steps_standard",
-      niches: ["trading", "coding", "exams", "design", "creator", "general"],
+      niches: ["coding", "exams", "design", "creator", "general"],
       content: {
         eyebrow: "HOW THE PASS WORKS",
         title: "From Registration To Live Q&A",
@@ -245,7 +455,7 @@ export const PRO_CONTENT_POOLS: PoolMap = {
     },
     {
       id: "pro_steps_agenda",
-      niches: ["trading", "coding", "exams", "design", "creator", "general"],
+      niches: ["coding", "exams", "design", "creator", "general"],
       content: {
         eyebrow: "SESSION FLOW",
         title: "Three Stages Inside The Live Workshop",
@@ -260,8 +470,30 @@ export const PRO_CONTENT_POOLS: PoolMap = {
   ],
   mentor: [
     {
+      id: "pro_mentor_room",
+      niches: ["trading"],
+      content: {
+        role: "Room Host",
+        badge: "Private Room",
+        title: "Your Host, {{partnerName}}",
+        body: "{{partnerName}} runs a room built around one market: a written plan each day, live sessions, and the reason behind every call.",
+        ctaLabel: "Join The Room Free"
+      },
+    },
+    {
+      id: "pro_mentor_desk",
+      niches: ["trading"],
+      content: {
+        role: "Desk Lead",
+        badge: "Live Sessions",
+        title: "Meet {{partnerName}}",
+        body: "No scattered tips. {{partnerName}} sets the levels before the session, talks through them live and reviews them with the room afterwards.",
+        ctaLabel: "Get Free Access"
+      },
+    },
+    {
       id: "pro_mentor_general",
-      niches: ["trading", "coding", "exams", "design", "creator", "general"],
+      niches: ["coding", "exams", "design", "creator", "general"],
       content: {
         role: "Session Host",
         badge: "Live Mentor",
@@ -272,7 +504,7 @@ export const PRO_CONTENT_POOLS: PoolMap = {
     },
     {
       id: "pro_mentor_practical",
-      niches: ["trading", "coding", "exams", "design", "creator", "general"],
+      niches: ["coding", "exams", "design", "creator", "general"],
       content: {
         role: "Workshop Instructor",
         badge: "Practical Teaching",
@@ -284,8 +516,56 @@ export const PRO_CONTENT_POOLS: PoolMap = {
   ],
   stats: [
     {
+      id: "pro_stats_room",
+      niches: ["trading"],
+      content: {
+        items: [
+          {
+            text: "Daily",
+            label: "Bias and key levels"
+          },
+          {
+            text: "Live",
+            label: "Trade sessions"
+          },
+          {
+            text: "24/7",
+            label: "Trader desk"
+          },
+          {
+            text: "Free",
+            label: "To join"
+          }
+        ]
+      },
+    },
+    {
+      id: "pro_stats_room_alt",
+      niches: ["trading"],
+      content: {
+        items: [
+          {
+            text: "XAU/USD",
+            label: "And MCX gold"
+          },
+          {
+            text: "Daily",
+            label: "Market analysis"
+          },
+          {
+            text: "Sat–Sun",
+            label: "Live talks"
+          },
+          {
+            text: "Free",
+            label: "Membership"
+          }
+        ]
+      },
+    },
+    {
       id: "pro_stats_structure",
-      niches: ["trading", "coding", "exams", "design", "creator", "general"],
+      niches: ["coding", "exams", "design", "creator", "general"],
       content: {
         items: [
           { text: "4 Modules", label: "Core live curriculum" },
@@ -297,7 +577,7 @@ export const PRO_CONTENT_POOLS: PoolMap = {
     },
     {
       id: "pro_stats_format",
-      niches: ["trading", "coding", "exams", "design", "creator", "general"],
+      niches: ["coding", "exams", "design", "creator", "general"],
       content: {
         items: [
           { text: "90 Min", label: "Focused live walkthrough" },
@@ -310,8 +590,26 @@ export const PRO_CONTENT_POOLS: PoolMap = {
   ],
   testimonials: [
     {
+      id: "pro_test_room",
+      niches: ["trading"],
+      content: {
+        eyebrow: "VOICES",
+        title: "The Room Speaks For Itself",
+        subtitle: "Notes from members building a calmer trading routine with {{partnerName}}."
+      },
+    },
+    {
+      id: "pro_test_words",
+      niches: ["trading"],
+      content: {
+        eyebrow: "MEMBER NOTES",
+        title: "In Their Own Words",
+        subtitle: "What members say about trading with a plan."
+      },
+    },
+    {
       id: "pro_test_clean",
-      niches: ["trading", "coding", "exams", "design", "creator", "general"],
+      niches: ["coding", "exams", "design", "creator", "general"],
       content: {
         eyebrow: "PARTICIPANT NOTES",
         title: "Reflections From Past Attendees",
@@ -320,7 +618,7 @@ export const PRO_CONTENT_POOLS: PoolMap = {
     },
     {
       id: "pro_test_cohort",
-      niches: ["trading", "coding", "exams", "design", "creator", "general"],
+      niches: ["coding", "exams", "design", "creator", "general"],
       content: {
         eyebrow: "LEARNER FEEDBACK",
         title: "What Previous Attendees Took Away",
@@ -330,8 +628,44 @@ export const PRO_CONTENT_POOLS: PoolMap = {
   ],
   offer: [
     {
+      id: "pro_offer_room",
+      niches: ["trading"],
+      content: {
+        eyebrow: "THE ROOM",
+        title: "One Room. Full Focus.",
+        subtitle: "XAU/USD and MCX gold, studied properly. Seats are limited per room so quality stays high.",
+        priceLabel: "Free",
+        priceNote: "No card needed",
+        items: [
+          "Levels for the London and New York sessions",
+          "MCX gold mapped to Indian market hours",
+          "Dollar index and interest rate links, made simple",
+          "24/7 support and 6+ business exposure"
+        ],
+        ctaLabel: "Join The Room Free"
+      },
+    },
+    {
+      id: "pro_offer_focus",
+      niches: ["trading"],
+      content: {
+        eyebrow: "MEMBERSHIP",
+        title: "Just Gold. Done Properly.",
+        subtitle: "One market, one routine, and a plan for each trading day.",
+        priceLabel: "Free",
+        priceNote: "Join with the short form",
+        items: [
+          "Daily bias and key zones",
+          "Daily live trade sessions",
+          "Saturday and Sunday live talks",
+          "Major event news, explained plainly"
+        ],
+        ctaLabel: "Get Free Access"
+      },
+    },
+    {
       id: "pro_offer_pass",
-      niches: ["trading", "coding", "exams", "design", "creator", "general"],
+      niches: ["coding", "exams", "design", "creator", "general"],
       content: {
         eyebrow: "FREE WORKSHOP PASS",
         title: "Everything Included At Zero Cost",
@@ -349,7 +683,7 @@ export const PRO_CONTENT_POOLS: PoolMap = {
     },
     {
       id: "pro_offer_kit",
-      niches: ["trading", "coding", "exams", "design", "creator", "general"],
+      niches: ["coding", "exams", "design", "creator", "general"],
       content: {
         eyebrow: "SESSION SEAT & NOTES",
         title: "Attend Live And Leave With Clear Notes",
@@ -368,8 +702,35 @@ export const PRO_CONTENT_POOLS: PoolMap = {
   ],
   faq: [
     {
+      id: "pro_faq_room",
+      niches: ["trading"],
+      content: {
+        eyebrow: "QUESTIONS",
+        title: "Before You Join",
+        subtitle: "Straight answers about the room.",
+        items: [
+          {
+            q: "Is the room really free?",
+            a: "Yes. Joining costs nothing and no card is needed."
+          },
+          {
+            q: "Which market does the room cover?",
+            a: "Gold: XAU/USD and MCX gold, with the dollar index and rates read alongside."
+          },
+          {
+            q: "Where does it happen?",
+            a: "In a private Telegram room. The link appears after you fill the form."
+          },
+          {
+            q: "Are profits guaranteed?",
+            a: "No. Nobody can promise that. You get analysis and reasoning; trading carries risk and the decisions are yours."
+          }
+        ]
+      },
+    },
+    {
       id: "pro_faq_general",
-      niches: ["trading", "coding", "exams", "design", "creator", "general"],
+      niches: ["coding", "exams", "design", "creator", "general"],
       content: {
         eyebrow: "QUESTIONS",
         title: "Frequently Asked Questions",
@@ -384,7 +745,7 @@ export const PRO_CONTENT_POOLS: PoolMap = {
     },
     {
       id: "pro_faq_details",
-      niches: ["trading", "coding", "exams", "design", "creator", "general"],
+      niches: ["coding", "exams", "design", "creator", "general"],
       content: {
         eyebrow: "GOOD TO KNOW",
         title: "Before You Register",
@@ -400,8 +761,28 @@ export const PRO_CONTENT_POOLS: PoolMap = {
   ],
   cta: [
     {
+      id: "pro_cta_room",
+      niches: ["trading"],
+      content: {
+        eyebrow: "READY WHEN YOU ARE",
+        title: "Start Today. It Is Free.",
+        body: "Fill the short form and step into {{partnerName}}'s room for the next daily bias.",
+        button: "Join The Room Free"
+      },
+    },
+    {
+      id: "pro_cta_plan",
+      niches: ["trading"],
+      content: {
+        eyebrow: "SMALL ROOMS",
+        title: "Trade Tomorrow With A Plan",
+        body: "Seats are limited per room. When one fills, new members wait for the next window.",
+        button: "Claim Your Free Place"
+      },
+    },
+    {
       id: "pro_cta_general",
-      niches: ["trading", "coding", "exams", "design", "creator", "general"],
+      niches: ["coding", "exams", "design", "creator", "general"],
       content: {
         eyebrow: "NEXT LIVE COHORT",
         title: "Reserve Your Free Pass Today",
@@ -411,7 +792,7 @@ export const PRO_CONTENT_POOLS: PoolMap = {
     },
     {
       id: "pro_cta_clarity",
-      niches: ["trading", "coding", "exams", "design", "creator", "general"],
+      niches: ["coding", "exams", "design", "creator", "general"],
       content: {
         eyebrow: "FREE LIVE WALKTHROUGH",
         title: "Learn The Framework Live With {{partnerName}}",
@@ -422,15 +803,22 @@ export const PRO_CONTENT_POOLS: PoolMap = {
   ],
   footer: [
     {
+      id: "pro_footer_room",
+      niches: ["trading"],
+      content: {
+        tagline: "{{brand}} · Trade with a plan. Manage your risk."
+      },
+    },
+    {
       id: "pro_footer_general",
-      niches: ["trading", "coding", "exams", "design", "creator", "general"],
+      niches: ["coding", "exams", "design", "creator", "general"],
       content: {
         tagline: "Educational workshop hosted by {{partnerName}} · Learn with clarity and structure.",
       },
     },
     {
       id: "pro_footer_minimal",
-      niches: ["trading", "coding", "exams", "design", "creator", "general"],
+      niches: ["coding", "exams", "design", "creator", "general"],
       content: {
         tagline: "{{brand}} · Live educational walkthroughs & structured practice.",
       },

@@ -2,7 +2,7 @@
 
 import { LogoStylePicker } from "@/components/ui/LogoStylePicker";
 import { PageStylePicker } from "@/components/ui/PageStylePicker";
-import { CLUB_TEMPLATE_ID, type PageStyle } from "@/lib/page-style";
+import type { PageStyle } from "@/lib/page-style";
 import { PROFILE_IMAGE, type LogoStyle } from "@/lib/logo-style";
 import { useEffect, useEffectEvent, useRef, useState, useTransition, type ReactNode } from "react";
 import {
@@ -238,12 +238,7 @@ export default function PartnersPage() {
     setTab(t);
     if (t === "design") setDesignSeen(true);
   };
-  // The generated club page and the minimal page have one fixed layout: nothing to design.
-  const hasDesign =
-    !!editingPartner &&
-    pageStyle !== "minimal" &&
-    editingPartner.themeConfig?.templateId !== CLUB_TEMPLATE_ID &&
-    (proEnabled || !!editingPartner.themeConfig?.styleId);
+  const hasDesign = !!editingPartner && (proEnabled || !!editingPartner.themeConfig?.styleId);
   const formTabs: { value: FormTab; label: string }[] = [
     { value: "details", label: "Details" },
     { value: "content", label: "Page content" },

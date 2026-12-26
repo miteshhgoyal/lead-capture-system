@@ -1,8 +1,8 @@
-/** The club partner page, the minimal page, "Promote Broker" and the Telegram dashboard. */
+import { renderToString } from "react-dom/server";
+/** Partner page wording, the minimal page, "Promote Broker" and the Telegram dashboard. */
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { createElement } from "react";
-import { renderToString } from "react-dom/server";
 import mongoose, { Types } from "mongoose";
 
 // A throwaway database on this machine; never the one in .env. Skipped when no local MongoDB runs.
@@ -28,55 +28,57 @@ import { Delivery } from "@/lib/models/Delivery";
 import { Partner } from "@/lib/models/Partner";
 import { SiteSettings } from "@/lib/models/SiteSettings";
 import { TelegramGroup } from "@/lib/models/TelegramGroup";
-import { clubExtrasOf, generateClubPage, generateLandingPage, isClubPage } from "@/lib/page-builder/club";
 import { generatePartnerPage } from "@/lib/page-builder/generate";
-import { findPlaceholders, PLACEHOLDER_KEYS } from "@/lib/page-builder/resolve";
-import { hasPageConfig } from "@/lib/page-builder/validate";
+import { ensurePartnerPage } from "@/lib/page-builder/persist";
+import { RETIRED_TEMPLATE_ID } from "@/lib/page-style";
 import { telegramAnalytics } from "@/lib/telegram/analytics";
 import { brokerLinkFor, type BrokerTeam } from "@/lib/telegram/broker-link";
 import { brokerReach, createBroadcast, generateBroadcast } from "@/lib/telegram/deliveries";
 import { BROKER_TEMPLATES, insertLink, maskLink, restoreLink } from "@/lib/telegram/promo";
 
 const partner = { name: "Asha Trades", slug: "asha", logoUrl: "https://img.test/a.png", logoStyle: "profile" as const, theme: { primaryColor: "#0ea5e9" }, telegramLink: "https://t.me/asha" };
-const html = (page: ReturnType<typeof generateClubPage>, more: object = {}) =>
-  renderToString(createElement(LandingPage, { partner: { ...partner, ...more }, settings: DEFAULT_SETTINGS, isCustomPartner: true, page }));
+const shuffled = (seed: number) => generatePartnerPage(partner, { seed, pro: true, archetype: "webinar" });
+/** Layouts load lazily; outside Next they render a placeholder until loaded, so render until none is left. */
+const html = async (page: ReturnType<typeof shuffled>, more: object = {}) => {
+  const element = createElement(LandingPage, { partner: { ...partner, ...more }, settings: DEFAULT_SETTINGS, isCustomPartner: true, page });
+  let markup = renderToString(element);
+  for (let tries = 0; markup.includes("min-h-[420px]") && tries < 50; tries++) {
+    await new Promise((done) => setTimeout(done, 20));
+    markup = renderToString(element);
+  }
+  return markup;
+};
 const visible = (markup: string) => markup.replace(/<!--.*?-->/g, "").replace(/<[^>]+>/g, " ");
 
-test("club page: complete, free, partner branded, nothing of the reference brand", () => {
-  for (let seed = 1; seed <= 30; seed++) {
-    const page = generateClubPage(partner, { seed });
-    assert.ok(hasPageConfig(page), "every saved section is present");
-    assert.ok(isClubPage(page));
-    for (const key of findPlaceholders(page.contentConfig)) assert.ok((PLACEHOLDER_KEYS as readonly string[]).includes(key), key);
+test("full page: shuffled designs as before, with the trading room wording", () => {
+  const styles = new Set<string>();
+  const heroes = new Set<string>();
+  for (let seed = 1; seed <= 40; seed++) {
+    const page = shuffled(seed);
+    styles.add(page.themeConfig.styleId!);
+    heroes.add(page.layoutConfig.hero);
     const words = JSON.stringify(page.contentConfig);
-    assert.doesNotMatch(words, /₹|\b50\s?cr\b|50CR Club/i, "no price, no 50cr branding");
-    assert.equal(clubExtrasOf(page.contentConfig).form.button, "Join the room · Free");
+    assert.match(page.contentConfig.meta.title, /Free Private Gold Trading Room/);
+    assert.doesNotMatch(words, /₹|\b50\s?cr\b|webinar|Zoom/i, "free, no other brand, no webinar wording");
   }
-  assert.deepEqual(generateClubPage(partner, { seed: 5 }), generateClubPage(partner, { seed: 5 }));
-  assert.ok(isClubPage(generateLandingPage(partner, {})));
-  assert.ok(!isClubPage(generateLandingPage(partner, { archetype: "dev-tool" })), "other kinds of business keep the layout library");
-
-  const markup = html(generateClubPage(partner, { seed: 3 }));
-  const text = visible(markup);
-  for (const s of ["Asha Trades", "The Edge", "The Room", "Manifesto", "Join the room", "Demo feed", "Risk Disclaimer"]) {
-    assert.ok(text.includes(s), s);
-  }
-  assert.ok(!text.includes("{{"), "placeholders filled");
-  // The capital-range question in the lead form is the only place rupees appear; nothing has a price.
-  assert.doesNotMatch(text, /60,000|2,500|· ₹|First Month/);
-  assert.ok(!markup.includes("https://t.me/asha"), "the channel link stays behind the form");
-  assert.ok(!markup.includes('id="voices"'), "no testimonials, no Voices section");
-  assert.ok(html(generateClubPage(partner, { seed: 3 }), { testimonials: [{ name: "Ravi", quote: "Clear levels." }] }).includes('id="voices"'));
+  assert.ok(styles.size >= 4 && heroes.size >= 8, `styles ${styles.size}, heroes ${heroes.size}`);
 });
 
-test("minimal page: form and cards only, also over an older saved layout", () => {
-  for (const page of [generateClubPage(partner, { seed: 3 }), generatePartnerPage(partner, { seed: 11, pro: true })]) {
-    const markup = html(page as ReturnType<typeof generateClubPage>, { pageStyle: "minimal" });
-    assert.ok(markup.includes('data-page="minimal"'));
-    assert.ok(markup.includes('id="lead-form"'));
-    assert.ok(markup.includes(partner.logoUrl));
-    for (const id of ["edge", "room", "why", "manifesto"]) assert.ok(!markup.includes(`id="${id}"`), id);
+test("minimal page: header, hero with the form and footer, in every shuffled design", async () => {
+  const seen = new Set<string>();
+  for (let seed = 1; seed <= 40; seed++) {
+    const page = shuffled(seed);
+    seen.add(page.layoutConfig.hero);
+    const markup = await html(page, { pageStyle: "minimal" });
+    const full = await html(page);
+    assert.ok(markup.includes('id="lead-form"'), `form in ${page.layoutConfig.hero}`);
+    assert.ok(visible(markup).includes("Join The Room"), page.layoutConfig.hero);
+    assert.ok(markup.length < full.length);
+    for (const id of ["learn", "how", "mentor", "faq"]) assert.ok(!markup.includes(`id="${id}"`), `${id} on ${page.layoutConfig.hero}`);
+    for (const [, id] of markup.matchAll(/href="#([a-z][\w-]*)"/gi)) assert.ok(markup.includes(`id="${id}"`), `dead link #${id} on ${page.layoutConfig.hero}`);
+    assert.ok(!markup.includes("https://t.me/asha"), "the channel link stays behind the form");
   }
+  assert.ok(seen.size >= 8, "many hero layouts");
 });
 
 test("broker link: the partner's own, else ours, never another domain", () => {
@@ -178,4 +180,16 @@ dbTest("Telegram dashboard: audience carried forward, views matched to broadcast
   assert.equal(a.broadcasts.length, 1);
   assert.deepEqual([a.broadcasts[0].channels, a.broadcasts[0].measured, a.broadcasts[0].views], [2, 1, 40]);
   assert.equal(await ChannelPost.countDocuments({ views: null }), 1);
+});
+
+dbTest("a page saved in the withdrawn single design gets a shuffled one again", async () => {
+  const old = shuffled(5);
+  const _id = new Types.ObjectId();
+  await Partner.collection.insertOne({ _id, name: "Old", slug: "old", isActive: true, ...old, themeConfig: { ...old.themeConfig, styleId: undefined, templateId: RETIRED_TEMPLATE_ID }, templateId: RETIRED_TEMPLATE_ID } as never);
+  const page = await ensurePartnerPage((await Partner.findById(_id).lean())!);
+  assert.notEqual(page.themeConfig.templateId, RETIRED_TEMPLATE_ID);
+  assert.ok(page.themeConfig.styleId);
+  const saved = (await Partner.findById(_id).lean())!;
+  assert.equal(saved.themeConfig!.styleId, page.themeConfig.styleId);
+  assert.deepEqual(await ensurePartnerPage(saved), saved, "and only once");
 });

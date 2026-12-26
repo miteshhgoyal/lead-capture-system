@@ -4,7 +4,7 @@ import { Partner } from "@/lib/models/Partner";
 import { PartnerSignupSchema } from "@/lib/validation/partner-portal";
 import { hashPasswordAsync } from "@/lib/admin-auth";
 import { createPartnerSession, primePartnerSessionCache } from "@/lib/partner-auth";
-import { generateLandingPage } from "@/lib/page-builder/club";
+import { generatePartnerPage } from "@/lib/page-builder/generate";
 import { checkMobile } from "@/lib/validation/contact";
 
 export type SignupResult = { ok: true; slug: string } | { ok: false; status: number; error: string };
@@ -42,10 +42,11 @@ export async function signupPartner(body: unknown): Promise<SignupResult> {
       loginId: resolvedLoginId,
       passwordHash,
       createdBy: "self-signup",
-      // The page is built once here, like admin-created partners.
-      ...generateLandingPage(
+      // Layout, copy, theme and section order are randomised once here, like admin-created partners.
+      ...generatePartnerPage(
         { theme: { primaryColor }, name: rest.name, tagline: rest.tagline },
         {
+          pro: true,
           archetype: archetype ?? brief?.archetype ?? "webinar",
           brief,
         }

@@ -5,7 +5,7 @@ import { Partner } from "@/lib/models/Partner";
 import { adminOr401 } from "@/lib/admin-auth";
 import { creatorAdminId } from "@/lib/admin-scope";
 import { invalidateAdminTree } from "@/lib/admin-tree";
-import { generateLandingPage } from "@/lib/page-builder/club";
+import { generatePartnerPage } from "@/lib/page-builder/generate";
 import { DEFAULT_LANDING_ACCENT } from "@/lib/theme-utils";
 import { allocateSlug, parseBulkPartners, type BulkResultRow, type BulkRow } from "@/lib/partner-bulk";
 
@@ -60,7 +60,7 @@ export async function POST(req: Request): Promise<Response> {
             isActive: true,
             createdBy: admin.email,
             createdByAdminId: creatorAdminId(admin),
-            ...generateLandingPage({ theme, name: row.name }),
+            ...generatePartnerPage({ theme, name: row.name }, { pro: true, archetype: "webinar" }),
           });
           return { ...base, status: "created", slug, url: `${site}/${slug}`, telegramMissing: !row.telegramLink };
         } catch (e) {

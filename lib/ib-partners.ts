@@ -7,7 +7,7 @@ import { loadTeam, type TeamMember } from "./admin-scope";
 import { invalidateAdminTree } from "./admin-tree";
 import { dbConnect } from "./db";
 import { IPartner, Partner } from "./models/Partner";
-import { generateLandingPage } from "./page-builder/club";
+import { generatePartnerPage } from "./page-builder/generate";
 import { allocateSlug } from "./partner-bulk";
 import { invalidatePartnerCache } from "./partner-auth";
 import { parseTelegramLink } from "./telegram/links";
@@ -226,7 +226,7 @@ export async function createOrGetIbPartner(raw: unknown): Promise<
       passwordHash,
       createdBy: "ib-experts",
       createdByAdminId: subadmin ? new Types.ObjectId(subadmin.id) : null,
-      ...generateLandingPage(
+      ...generatePartnerPage(
         { theme: { primaryColor: d.themeColor }, name: d.name, tagline: d.tagline },
         { pro: true, archetype: "webinar" }
       ),

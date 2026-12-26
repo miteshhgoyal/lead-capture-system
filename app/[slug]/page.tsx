@@ -1,7 +1,6 @@
 import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Instrument_Serif } from "next/font/google";
 import { dbConnect } from "@/lib/db";
 import { Partner, type IPartner } from "@/lib/models/Partner";
 import { getSettings } from "@/lib/settings";
@@ -10,15 +9,11 @@ import { ensurePartnerPage } from "@/lib/page-builder/persist";
 import { resolvePage, type PartnerView } from "@/components/landing/page-context";
 import { LandingPage } from "@/components/landing/LandingPage";
 import "@/components/landing/sections/hero-image.css";
-import "@/components/landing/club/club.css";
 import { FontPairingShell } from "@/components/landing/pro/fonts/FontPairingShell";
 import { resolveMeta } from "@/lib/page-builder/resolve";
 import { cacheWrap } from "@/lib/redis";
 
 export const dynamic = "force-dynamic";
-
-/** The italic accent of the club page. Not preloaded: older layouts never use it. */
-const clubSerif = Instrument_Serif({ weight: "400", style: "italic", subsets: ["latin"], variable: "--font-club-serif", display: "swap", preload: false });
 
 interface PartnerPageProps {
   params: Promise<{ slug: string }>;
@@ -111,9 +106,7 @@ export default async function PartnerPage(props: PartnerPageProps) {
 
   return (
     <FontPairingShell pairing={data.page.themeConfig.fontPairing}>
-      <div className={clubSerif.variable}>
-        <LandingPage partner={toPartnerView(data.partner)} settings={settings} isCustomPartner page={data.page} />
-      </div>
+      <LandingPage partner={toPartnerView(data.partner)} settings={settings} isCustomPartner page={data.page} />
     </FontPairingShell>
   );
 }

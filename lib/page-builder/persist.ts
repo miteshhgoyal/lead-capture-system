@@ -3,11 +3,11 @@ import { dbConnect } from "../db";
 import { Partner, type IPartner } from "../models/Partner";
 import { SiteSettings, type ISiteSettings } from "../models/SiteSettings";
 import { cacheDel, cacheWrap } from "../redis";
-import { generateLandingPage, isClubPage } from "./club";
-import type { GenerateOptions } from "./generate";
+import { generatePartnerPage, type GenerateOptions } from "./generate";
 import { preserveLockedSections } from "./section-ops";
 import type { PartnerPageConfig } from "./types";
 import { generateProgramPage } from "./program";
+import { RETIRED_TEMPLATE_ID } from "../page-style";
 import { hasPageConfig } from "./validate";
 
 function toUpdate(config: PartnerPageConfig) {
@@ -33,21 +33,23 @@ function toUpdate(config: PartnerPageConfig) {
  * whichever write lost simply reads the winner's config back.
  */
 export async function ensurePartnerPage(partner: IPartner): Promise<PartnerPageConfig> {
-  if (hasPageConfig(partner)) return partner;
+  const retired = (p: Partial<IPartner> | null) => p?.themeConfig?.templateId === RETIRED_TEMPLATE_ID;
+  if (hasPageConfig(partner) && !retired(partner)) return partner;
 
-  const generated = generateLandingPage(partner, {
+  const generated = generatePartnerPage(partner, {
+    pro: true,
     archetype: partner.archetype ?? partner.themeConfig?.archetype ?? undefined,
     brief: partner.brief ?? partner.themeConfig?.brief ?? undefined,
   });
   await dbConnect();
   const res = await Partner.updateOne(
-    { _id: partner._id, $or: [{ seed: null }, { seed: { $exists: false } }, { layoutConfig: null }, { contentConfig: null }] },
+    { _id: partner._id, $or: [{ seed: null }, { seed: { $exists: false } }, { layoutConfig: null }, { contentConfig: null }, { "themeConfig.templateId": RETIRED_TEMPLATE_ID }] },
     { $set: toUpdate(generated) }
   );
   if (res.modifiedCount > 0) return generated;
 
   const fresh = await Partner.findById(partner._id).lean<IPartner | null>();
-  return hasPageConfig(fresh) ? fresh : generated;
+  return hasPageConfig(fresh) && !retired(fresh) ? fresh : generated;
 }
 
 /** Admin action: draws a new seed and overwrites the saved page. Returns the new config. */
@@ -55,24 +57,19 @@ export async function regeneratePartnerPage(id: string | Types.ObjectId, options
   await dbConnect();
   const partner = await Partner.findById(id).lean<IPartner | null>();
   if (!partner) return null;
-  const raw = generateLandingPage(partner, {
+  const raw = generatePartnerPage(partner, {
     excludeStyleId: partner.themeConfig?.styleId ?? undefined,
     excludeLayoutConfig: partner.layoutConfig ?? undefined,
     archetype: options.archetype ?? partner.archetype ?? partner.themeConfig?.archetype ?? undefined,
     brief: options.brief ?? partner.brief ?? partner.themeConfig?.brief ?? undefined,
     ...options,
   });
-  // Section locks belong to the randomised layouts; the club page has one fixed layout.
-  const generated = isClubPage(raw)
-    ? raw
-    : preserveLockedSections(raw, {
-        layoutConfig: partner.layoutConfig,
-        lockedSections: partner.lockedSections,
-        primaryColor: partner.theme?.primaryColor,
-      });
-  // A club page has neither of these: clear what an earlier Pro page left behind.
-  const cleared = isClubPage(generated) ? { artDirection: null, variantConfig: null } : {};
-  await Partner.updateOne({ _id: partner._id }, { $set: { ...toUpdate(generated), ...cleared } });
+  const generated = preserveLockedSections(raw, {
+    layoutConfig: partner.layoutConfig,
+    lockedSections: partner.lockedSections,
+    primaryColor: partner.theme?.primaryColor,
+  });
+  await Partner.updateOne({ _id: partner._id }, { $set: toUpdate(generated) });
   await cacheDel(`partner:session:${String(partner._id)}`, `partner:page:${partner.slug}`);
   return generated;
 }

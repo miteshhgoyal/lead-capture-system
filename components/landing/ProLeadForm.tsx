@@ -260,14 +260,8 @@ export function ProLeadForm({
           <span className="flex size-14 items-center justify-center rounded-2xl bg-up/10 text-up">
             <Check className="size-7" strokeWidth={2.5} aria-hidden="true" />
           </span>
-          <h3 className="rt-h mt-4 text-2xl font-semibold text-ink">You&apos;re Registered, {name.split(" ")[0]}!</h3>
-          <p className="mt-2 text-sm text-mute">
-            Your joining pass has been sent to{" "}
-            <strong className="text-ink">
-              {phoneCountryCode} {phone}
-            </strong>{" "}
-            and <strong className="break-all text-ink">{email}</strong>.
-          </p>
+          <h3 className="rt-h mt-4 text-2xl font-semibold text-ink">You&apos;re In, {name.split(" ")[0]}!</h3>
+          <p className="mt-2 text-sm text-mute">Your details are saved. Join the room below to get the next daily bias and session alerts.</p>
 
           {(submittedTelegramLink || submittedWhatsappLink) && (
             <div className="mt-6 flex w-full flex-col gap-2.5">
@@ -309,14 +303,14 @@ export function ProLeadForm({
       <div className="mb-5 border-b border-hairline pb-4">
         <div className="flex items-center justify-between gap-2">
           <span className="pro-mono text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--accent-text, var(--accent))" }}>
-            01 · FREE PASS · LIVE WEBINAR
+            01 · PRIVATE ROOM · FREE
           </span>
           <span className="inline-flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-mute">
             <span className="size-1.5 rounded-full bg-up" aria-hidden="true" /> Open
           </span>
         </div>
         <h3 className="rt-h mt-1.5 text-xl font-semibold tracking-tight text-ink sm:text-2xl">
-          Reserve Your Free Seat
+          Join The Room, Free
         </h3>
       </div>
 
@@ -395,7 +389,7 @@ export function ProLeadForm({
 
         <div>
           <label htmlFor={fid("phone")} className="mb-1 block text-xs font-semibold text-ink">
-            WhatsApp Number <span className="font-normal text-mute">(for Zoom link)</span>{" "}
+            WhatsApp Number <span className="font-normal text-mute">(for room updates)</span>{" "}
             <span className="text-down" aria-hidden="true">*</span>
           </label>
           <div className="flex gap-2">
@@ -582,13 +576,13 @@ export function ProLeadForm({
             "Confirming..."
           ) : (
             <>
-              Get Free Pass <ArrowRight className="size-4" aria-hidden="true" />
+              Join The Room Free <ArrowRight className="size-4" aria-hidden="true" />
             </>
           )}
         </button>
 
         <p className="flex items-center justify-center gap-1.5 pt-1 text-center text-[11px] text-mute">
-          <Lock className="size-3" aria-hidden="true" /> Free Live Session · Instant Confirmation
+          <Lock className="size-3" aria-hidden="true" /> Free to join · No card needed
         </p>
       </form>
     </div>

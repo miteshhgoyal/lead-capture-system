@@ -49,10 +49,10 @@ const SUBADMIN_APIS = [
   /^\/api\/admin\/change-password$/,
 ];
 
-/** A trader only has the AI broadcast area. */
-const TRADER_PAGES = [/^\/admin\/telegram$/, /^\/admin\/login$/];
+/** A trader only has the AI broadcast area and its Telegram dashboard. */
+const TRADER_PAGES = [/^\/admin\/telegram$/, /^\/admin\/telegram-dashboard$/, /^\/admin\/login$/];
 const TRADER_APIS = [
-  /^\/api\/admin\/telegram\/(broadcasts|deliveries|channels)$/,
+  /^\/api\/admin\/telegram\/(broadcasts|deliveries|channels|analytics)$/,
   /^\/api\/admin\/telegram\/broadcasts\/.+$/,
   /^\/api\/admin\/telegram\/deliveries\/delete$/,
   /^\/api\/admin\/messaging\/media(\/[^/]+)?$/,

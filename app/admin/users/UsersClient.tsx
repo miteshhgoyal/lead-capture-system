@@ -185,7 +185,7 @@ export function UsersClient() {
       <Drawer
         isOpen={form !== null}
         title={`${form?.id ? "Edit" : "Add"} ${LABEL[form?.role ?? "subadmin"]}`}
-        description={form?.id ? "Changes apply right away. A deactivated user is signed out within 30 seconds." : form?.role === "trader" ? "They sign in at /admin/login and only get the AI broadcasts area." : "They sign in at /admin/login and only see themselves and the partners and sub-admins below them."}
+        description={form?.id ? "Changes apply right away. A deactivated user is signed out within 30 seconds." : form?.role === "trader" ? "They sign in at /admin/login and only get the AI broadcasts area and the Telegram dashboard." : "They sign in at /admin/login and only see themselves and the partners and sub-admins below them."}
         onClose={() => setForm(null)}
         footer={
           <div className="flex justify-end gap-2">

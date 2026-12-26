@@ -467,7 +467,7 @@ dbTest("the company bot is shared fairly: a big message does not hold up a small
 });
 
 test("a trader only reaches the AI broadcasts", () => {
-  for (const p of ["/admin/telegram", "/admin/login", "/api/admin/telegram/broadcasts", "/api/admin/telegram/broadcasts/x/retry", "/api/admin/telegram/deliveries", "/api/admin/telegram/deliveries/delete", "/api/admin/telegram/channels", "/api/admin/messaging/media", "/api/admin/messaging/media/x", "/api/admin/logout"]) assert.ok(traderMayAccess(p), p);
+  for (const p of ["/admin/telegram", "/admin/telegram-dashboard", "/api/admin/telegram/analytics", "/admin/login", "/api/admin/telegram/broadcasts", "/api/admin/telegram/broadcasts/x/retry", "/api/admin/telegram/deliveries", "/api/admin/telegram/deliveries/delete", "/api/admin/telegram/channels", "/api/admin/messaging/media", "/api/admin/messaging/media/x", "/api/admin/logout"]) assert.ok(traderMayAccess(p), p);
   for (const p of ["/admin", "/admin/partners", "/admin/users", "/admin/settings", "/admin/messages", "/admin/overview", "/api/admin/partners", "/api/admin/users", "/api/admin/leads", "/api/admin/payments", "/api/admin/settings", "/api/admin/messaging/messages", "/api/admin/messaging/bots", "/api/admin/insights/overview", "/api/admin/telegram/channels/x/disconnect", "/api/admin/change-password"]) assert.ok(!traderMayAccess(p), p);
   assert.ok(!subadminMayAccess("/admin/telegram") && !subadminMayAccess("/api/admin/telegram/broadcasts"));
   assert.equal(homeFor("trader"), "/admin/telegram");

@@ -9,7 +9,7 @@ import { isSubadmin, requireAdmin, type AdminClaims } from "@/lib/admin-auth";
 import { creatorAdminId, getScope, partnerScope } from "@/lib/admin-scope";
 import { invalidateAdminTree } from "@/lib/admin-tree";
 import { AdminUser } from "@/lib/models/AdminUser";
-import { generatePartnerPage } from "@/lib/page-builder/generate";
+import { generateLandingPage } from "@/lib/page-builder/club";
 import { isProLibraryEnabled } from "@/lib/page-builder/flags";
 import { getRevenueForPartners, shareOf } from "@/lib/partner-revenue";
 import { TelegramGroup } from "@/lib/models/TelegramGroup";
@@ -174,8 +174,7 @@ export async function POST(req: Request) {
       slug,
       createdBy: admin.email,
       createdByAdminId: creatorAdminId(admin),
-      ...generatePartnerPage(data, {
-        pro: true,
+      ...generateLandingPage(data, {
         archetype: data.archetype ?? data.brief?.archetype ?? "webinar",
         brief: data.brief,
       }),

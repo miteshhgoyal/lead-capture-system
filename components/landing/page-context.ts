@@ -1,4 +1,5 @@
 import type { LogoStyle } from "@/lib/logo-style";
+import type { PageStyle } from "@/lib/page-style";
 import type { SiteSettingsData } from "@/lib/defaults";
 import { getArchetypeWidgetBundle } from "@/lib/page-builder/archetype-data";
 import { fillString, resolveSectionContent, type PlaceholderVars } from "@/lib/page-builder/resolve";
@@ -29,6 +30,7 @@ export interface PartnerView {
   mentorBio?: string;
   logoUrl?: string;
   logoStyle?: LogoStyle;
+  pageStyle?: PageStyle;
   theme?: { primaryColor?: string };
   testimonials?: PartnerTestimonial[];
   introVideoUrl?: string;
@@ -42,6 +44,7 @@ export interface PagePlan {
   contentConfig: ContentConfig;
   themeConfig: ThemeConfig;
   sectionOrder: SectionKey[];
+  seed?: number | null;
   archetype?: Archetype;
   templateId?: string;
   artDirection?: ArtDirectionSpec;

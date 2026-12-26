@@ -1,6 +1,8 @@
 "use client";
 
 import { LogoStylePicker } from "@/components/ui/LogoStylePicker";
+import { PageStylePicker } from "@/components/ui/PageStylePicker";
+import type { PageStyle } from "@/lib/page-style";
 import { PROFILE_IMAGE, type LogoStyle } from "@/lib/logo-style";
 import { useEffect, useState, useTransition, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
@@ -37,6 +39,7 @@ export function PartnerSignupForm() {
   const [logoUrl, setLogoUrl] = useState("");
   const [logoStyle, setLogoStyle] = useState<LogoStyle>("logo");
   const [primaryColor, setPrimaryColor] = useState("#3b36e0");
+  const [pageStyle, setPageStyle] = useState<PageStyle>("full");
 
   const [hp, setHp] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -99,7 +102,7 @@ export function PartnerSignupForm() {
     startSubmit(async () => {
       try {
         // Server Action: creates the partner, sets the session and redirects to the portal in one response.
-        const res = await partnerSignupAction({ name, slug, loginId: normalizedEmail, password, email: normalizedEmail, phoneCountryCode, phoneNumber, telegramLink, whatsappGroupLink, tagline, mentorBio, logoUrl, logoStyle, primaryColor, hp_company: hp });
+        const res = await partnerSignupAction({ name, slug, loginId: normalizedEmail, password, email: normalizedEmail, phoneCountryCode, phoneNumber, telegramLink, whatsappGroupLink, tagline, mentorBio, logoUrl, logoStyle, primaryColor, pageStyle, hp_company: hp });
         if (res?.error) setError(res.error);
       } catch (err) {
         // redirect() is delivered as a navigation, not an error; anything else is a real failure.
@@ -177,6 +180,8 @@ export function PartnerSignupForm() {
             </div>
           </Field>
         </div>
+
+        <PageStylePicker value={pageStyle} onChange={setPageStyle} />
 
         <div className="flex items-center gap-3 rounded-2xl border border-hairline bg-bg p-3">
           {logoUrl ? (

@@ -1,6 +1,8 @@
 "use client";
 
 import { LogoStylePicker } from "@/components/ui/LogoStylePicker";
+import { PageStylePicker } from "@/components/ui/PageStylePicker";
+import { CLUB_TEMPLATE_ID, type PageStyle } from "@/lib/page-style";
 import { PROFILE_IMAGE, type LogoStyle } from "@/lib/logo-style";
 import { useEffect, useEffectEvent, useRef, useState, useTransition, type ReactNode } from "react";
 import {
@@ -93,6 +95,7 @@ interface PartnerItem {
   mentorBio?: string;
   logoUrl?: string;
   logoStyle?: LogoStyle;
+  pageStyle?: PageStyle;
   introVideoUrl?: string;
   socialLinks?: PartnerSocialLinks;
   testimonials?: TestimonialInput[];
@@ -171,6 +174,7 @@ export default function PartnersPage() {
   const [testimonials, setTestimonials] = useState<TestimonialInput[]>([]);
   const [logoUrl, setLogoUrl] = useState("");
   const [logoStyle, setLogoStyle] = useState<LogoStyle>("logo");
+  const [pageStyle, setPageStyle] = useState<PageStyle>("full");
   const [primaryColor, setPrimaryColor] = useState(DEFAULT_LANDING_ACCENT);
   const [isActive, setIsActive] = useState(true);
   const [sharePercent, setSharePercent] = useState("0");
@@ -217,7 +221,7 @@ export default function PartnersPage() {
   }, [slug, drawerOpen, editingPartner]);
 
   // What the form looked like when it opened: closing asks first only if something changed.
-  const formState = JSON.stringify([name, slug, email, phoneCountryCode, phoneNumber, telegramLink, whatsappLink, zoomLink, tagline, mentorBio, introVideoUrl, socialLinks, testimonials, logoUrl, logoStyle, primaryColor, isActive, sharePercent]);
+  const formState = JSON.stringify([name, slug, email, phoneCountryCode, phoneNumber, telegramLink, whatsappLink, zoomLink, tagline, mentorBio, introVideoUrl, socialLinks, testimonials, logoUrl, logoStyle, pageStyle, primaryColor, isActive, sharePercent]);
   const opened = useRef("");
   const remember = useEffectEvent(() => {
     opened.current = formState;
@@ -234,7 +238,12 @@ export default function PartnersPage() {
     setTab(t);
     if (t === "design") setDesignSeen(true);
   };
-  const hasDesign = !!editingPartner && (proEnabled || !!editingPartner.themeConfig?.styleId);
+  // The generated club page and the minimal page have one fixed layout: nothing to design.
+  const hasDesign =
+    !!editingPartner &&
+    pageStyle !== "minimal" &&
+    editingPartner.themeConfig?.templateId !== CLUB_TEMPLATE_ID &&
+    (proEnabled || !!editingPartner.themeConfig?.styleId);
   const formTabs: { value: FormTab; label: string }[] = [
     { value: "details", label: "Details" },
     { value: "content", label: "Page content" },
@@ -263,6 +272,7 @@ export default function PartnersPage() {
     setTestimonials([]);
     setLogoUrl("");
     setLogoStyle("logo");
+    setPageStyle("full");
     setPrimaryColor(DEFAULT_LANDING_ACCENT);
     setSharePercent("0");
     setIsActive(true);
@@ -290,6 +300,7 @@ export default function PartnersPage() {
     setTestimonials(partner.testimonials ?? []);
     setLogoUrl(partner.logoUrl || "");
     setLogoStyle(partner.logoStyle ?? "logo");
+    setPageStyle(partner.pageStyle ?? "full");
     setPrimaryColor(partner.theme?.primaryColor || DEFAULT_LANDING_ACCENT);
     setIsActive(partner.isActive);
     setSharePercent(String(partner.sharePercent ?? 0));
@@ -463,6 +474,7 @@ export default function PartnersPage() {
             .filter((t) => t.name && t.quote),
           logoUrl: logoUrl.trim(),
           logoStyle,
+          pageStyle,
           isActive,
           sharePercent: Math.min(100, Math.max(0, Number(sharePercent) || 0)),
           theme: { primaryColor },
@@ -1268,6 +1280,9 @@ export default function PartnersPage() {
           </div>
 
           <div data-tab="branding" hidden={tab !== "branding"}>
+            <FormSection title="Landing page" description="Both styles collect the same leads.">
+              <PageStylePicker value={pageStyle} onChange={setPageStyle} />
+            </FormSection>
             <FormSection title="Logo or profile picture" description="PNG, JPG, SVG or WebP, up to 2 MB.">
               <div className="flex items-center gap-4">
                 {logoUrl ? (

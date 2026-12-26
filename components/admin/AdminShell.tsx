@@ -59,6 +59,7 @@ const ADMIN_SECTIONS: PortalNavSection[] = [
       { href: "/admin/webhooks", label: "Webhooks", Icon: Link2, keywords: "api integrations endpoints" },
       { href: "/admin/autodm", label: "AutoDM", Icon: MessageCircle, keywords: "instagram facebook meta dm" },
       { href: "/admin/telegram", label: "AI broadcasts", Icon: Send, keywords: "telegram broadcasts channels" },
+      { href: "/admin/telegram-dashboard", label: "Telegram dashboard", Icon: ChartColumn, keywords: "telegram views audience analytics" },
     ],
   },
 ];
@@ -79,9 +80,15 @@ const SUBADMIN_SECTIONS: PortalNavSection[] = [
   },
 ];
 
-/** Traders only push messages to the partners' channels. */
+/** Traders push messages to the partners' channels and watch how they are seen. */
 const TRADER_SECTIONS: PortalNavSection[] = [
-  { title: "Trader", items: [{ href: "/admin/telegram", label: "AI broadcasts", Icon: Send, keywords: "telegram broadcasts channels trades" }] },
+  {
+    title: "Trader",
+    items: [
+      { href: "/admin/telegram", label: "AI broadcasts", Icon: Send, keywords: "telegram broadcasts channels trades" },
+      { href: "/admin/telegram-dashboard", label: "Dashboard", Icon: ChartColumn, keywords: "telegram views audience analytics" },
+    ],
+  },
 ];
 
 export function AdminShell({

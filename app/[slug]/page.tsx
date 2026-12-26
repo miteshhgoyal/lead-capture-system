@@ -9,6 +9,7 @@ import { ensurePartnerPage } from "@/lib/page-builder/persist";
 import { resolvePage, type PartnerView } from "@/components/landing/page-context";
 import { LandingPage } from "@/components/landing/LandingPage";
 import "@/components/landing/sections/hero-image.css";
+import "@/components/landing/club/club.css";
 import { FontPairingShell } from "@/components/landing/pro/fonts/FontPairingShell";
 import { resolveMeta } from "@/lib/page-builder/resolve";
 import { cacheWrap } from "@/lib/redis";
@@ -54,6 +55,7 @@ function toPartnerView(partner: IPartner): PartnerView {
     mentorBio: partner.mentorBio,
     logoUrl: partner.logoUrl,
     logoStyle: partner.logoStyle,
+    pageStyle: partner.pageStyle,
     theme: { primaryColor: partner.theme?.primaryColor },
     testimonials: (partner.testimonials ?? []).map((t) => ({ name: t.name, role: t.role, quote: t.quote })),
     introVideoUrl: partner.introVideoUrl,

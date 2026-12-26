@@ -24,6 +24,19 @@ interface LeadFormProps {
   phoneNumber?: string;
   ctaHref?: string;
   className?: string;
+  /** Wording of the webinar form. Omit for the original masterclass copy. */
+  copy?: LeadFormCopy;
+}
+
+export interface LeadFormCopy {
+  badge: string;
+  title: string;
+  subtitle: string;
+  button: string;
+  phoneHint: string;
+  successBadge: string;
+  successText: string;
+  trust: string;
 }
 
 /*
@@ -43,6 +56,7 @@ export function LeadForm({
   phoneNumber,
   ctaHref,
   className = "",
+  copy,
 }: LeadFormProps) {
   const mode = ctaMode ?? (archetype === "webinar" ? "form" : "button");
   if (archetype !== "webinar" || mode !== "form") {
@@ -66,6 +80,7 @@ export function LeadForm({
       telegramLink={telegramLink}
       whatsappLink={whatsappLink}
       className={className}
+      copy={copy}
     />
   );
 }
@@ -75,7 +90,8 @@ function WebinarLeadFormInner({
   telegramLink = "",
   whatsappLink = "",
   className = "",
-}: Pick<LeadFormProps, "partnerSlug" | "telegramLink" | "whatsappLink" | "className">) {
+  copy,
+}: Pick<LeadFormProps, "partnerSlug" | "telegramLink" | "whatsappLink" | "className" | "copy">) {
   const [name, setName] = useState("");
   // WhatsApp prefix is independent of the country of residence (keyed by ISO so +1 US/CA etc. stay distinct).
   const [phoneIso, setPhoneIso] = useState<string>("IN");
@@ -214,20 +230,24 @@ function WebinarLeadFormInner({
           </div>
 
           <span className="rounded-full bg-up/10 px-3 py-1 text-xs font-semibold text-up">
-            PASS CONFIRMED
+            {copy?.successBadge ?? "PASS CONFIRMED"}
           </span>
 
           <h3 className="mt-3 max-w-full break-words text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
             You&apos;re In, {name.split(" ")[0]}!
           </h3>
 
-          <p className="mt-2 max-w-full break-words text-sm text-mute">
-            We&apos;ve sent your exclusive Zoom link and webinar pass to{" "}
-            <span className="font-semibold text-ink">
-              {phoneCountryCode} {phone}
-            </span>{" "}
-            via WhatsApp and to <span className="break-all font-semibold text-ink">{email}</span>.
-          </p>
+          {copy ? (
+            <p className="mt-2 max-w-full break-words text-sm text-mute">{copy.successText}</p>
+          ) : (
+            <p className="mt-2 max-w-full break-words text-sm text-mute">
+              We&apos;ve sent your exclusive Zoom link and webinar pass to{" "}
+              <span className="font-semibold text-ink">
+                {phoneCountryCode} {phone}
+              </span>{" "}
+              via WhatsApp and to <span className="break-all font-semibold text-ink">{email}</span>.
+            </p>
+          )}
 
           {/* Community links: shown only here, after the lead is saved */}
           {(submittedTelegramLink || submittedWhatsappLink) && (
@@ -238,8 +258,9 @@ function WebinarLeadFormInner({
                   <div>
                     <h4 className="text-sm font-semibold text-ink">Immediate Next Step</h4>
                     <p className="mt-0.5 text-xs text-mute">
-                      Join our official community now to receive session resources, chart templates, and
-                      instant live reminders.
+                      {copy
+                        ? "Join the Telegram room now for the daily bias, key levels and session alerts."
+                        : "Join our official community now to receive session resources, chart templates, and instant live reminders."}
                     </p>
                   </div>
                 </div>
@@ -277,7 +298,7 @@ function WebinarLeadFormInner({
           )}
 
           <div className="mt-6 flex flex-wrap items-center justify-center gap-1.5 border-t border-hairline pt-4 text-xs text-mute">
-            <Lock className="size-3.5" aria-hidden /> 100% Free · Join 60,000+ Enrolled Students
+            <Lock className="size-3.5" aria-hidden /> {copy?.trust ?? "100% Free · Join 60,000+ Enrolled Students"}
           </div>
         </div>
       </div>
@@ -306,15 +327,19 @@ function WebinarLeadFormInner({
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-75" />
               <span className="relative inline-flex size-2 rounded-full bg-accent" />
             </span>
-            <span>
-              LIMITED SEATS AVAILABLE<span className="hidden sm:inline"> · LIVE WEBINAR</span>
-            </span>
+            {copy ? (
+              <span className="uppercase">{copy.badge}</span>
+            ) : (
+              <span>
+                LIMITED SEATS AVAILABLE<span className="hidden sm:inline"> · LIVE WEBINAR</span>
+              </span>
+            )}
           </div>
           <h3 className="mt-2.5 text-xl font-semibold tracking-tight text-ink sm:text-2xl">
-            Claim Your Free VIP Pass
+            {copy?.title ?? "Claim Your Free VIP Pass"}
           </h3>
           <p className="mt-1 text-xs text-mute sm:text-sm">
-            Fill the quick form below to receive the Zoom link & preparation kit.
+            {copy?.subtitle ?? "Fill the quick form below to receive the Zoom link & preparation kit."}
           </p>
         </div>
 
@@ -382,7 +407,7 @@ function WebinarLeadFormInner({
           {/* 2. WhatsApp Number (For Zoom Link) */}
           <div>
             <label htmlFor={fieldId("phone")} className="mb-1 block text-xs font-semibold text-ink">
-              WhatsApp Number <span className="font-normal text-mute">(For Zoom Link)</span>{" "}
+              WhatsApp Number <span className="font-normal text-mute">{copy?.phoneHint ?? "(For Zoom Link)"}</span>{" "}
               <span className="text-down" aria-hidden="true">*</span>
             </label>
             <div className="flex gap-2">
@@ -613,16 +638,16 @@ function WebinarLeadFormInner({
                     d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                   />
                 </svg>
-                Securing Your Seat...
+                {copy ? "Saving your details..." : "Securing Your Seat..."}
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5">Get Free Pass <ArrowRight className="size-4" aria-hidden /></span>
+              <span className="inline-flex items-center gap-1.5">{copy?.button ?? "Get Free Pass"} <ArrowRight className="size-4" aria-hidden /></span>
             )}
           </button>
 
           {/* 8. Footer Trust Line */}
           <p className="flex flex-wrap items-center justify-center gap-1.5 pt-1 text-center text-xs text-mute">
-            <Lock className="size-3.5" aria-hidden /> 100% Free · Join 60,000+ Enrolled Students
+            <Lock className="size-3.5" aria-hidden /> {copy?.trust ?? "100% Free · Join 60,000+ Enrolled Students"}
           </p>
         </form>
       </div>

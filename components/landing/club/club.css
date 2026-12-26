@@ -1,0 +1,54 @@
+/* The club partner page. Colour tokens come from the partner's one brand colour (see ClubPage.tsx). */
+html:has(.club) {
+  scroll-behavior: smooth;
+}
+
+.club {
+  --accent: var(--club-accent-light);
+  --accent-2: var(--club-accent2-light);
+  --accent-ink: var(--club-ink-light);
+  --accent-text: var(--club-text-light);
+  overflow-x: clip;
+}
+
+.dark .club {
+  --accent: var(--club-accent-dark);
+  --accent-2: var(--club-accent2-dark);
+  --accent-ink: var(--club-ink-dark);
+  --accent-text: var(--club-text-dark);
+}
+
+.club-serif {
+  font-family: "Instrument Serif", ui-serif, Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: var(--accent-text);
+}
+
+.club-kicker {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.club section {
+  scroll-margin-top: 6rem;
+}
+
+.club-glow {
+  background:
+    radial-gradient(60rem 34rem at 85% -5%, color-mix(in oklab, var(--accent) 16%, transparent), transparent 70%),
+    radial-gradient(40rem 26rem at -10% 20%, color-mix(in oklab, var(--accent-2) 12%, transparent), transparent 70%);
+}
+
+/* The market desk stays dark on both themes, so it uses the dark accent. */
+.club-desk {
+  --desk-accent: var(--club-accent-dark);
+  background: #12101b;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 40px 80px -36px color-mix(in oklab, var(--accent) 60%, transparent);
+}

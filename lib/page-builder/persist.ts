@@ -3,7 +3,8 @@ import { dbConnect } from "../db";
 import { Partner, type IPartner } from "../models/Partner";
 import { SiteSettings, type ISiteSettings } from "../models/SiteSettings";
 import { cacheDel, cacheWrap } from "../redis";
-import { generatePartnerPage, type GenerateOptions } from "./generate";
+import { generateLandingPage, isClubPage } from "./club";
+import type { GenerateOptions } from "./generate";
 import { preserveLockedSections } from "./section-ops";
 import type { PartnerPageConfig } from "./types";
 import { generateProgramPage } from "./program";
@@ -34,8 +35,7 @@ function toUpdate(config: PartnerPageConfig) {
 export async function ensurePartnerPage(partner: IPartner): Promise<PartnerPageConfig> {
   if (hasPageConfig(partner)) return partner;
 
-  const generated = generatePartnerPage(partner, {
-    pro: true,
+  const generated = generateLandingPage(partner, {
     archetype: partner.archetype ?? partner.themeConfig?.archetype ?? undefined,
     brief: partner.brief ?? partner.themeConfig?.brief ?? undefined,
   });
@@ -55,19 +55,24 @@ export async function regeneratePartnerPage(id: string | Types.ObjectId, options
   await dbConnect();
   const partner = await Partner.findById(id).lean<IPartner | null>();
   if (!partner) return null;
-  const raw = generatePartnerPage(partner, {
+  const raw = generateLandingPage(partner, {
     excludeStyleId: partner.themeConfig?.styleId ?? undefined,
     excludeLayoutConfig: partner.layoutConfig ?? undefined,
     archetype: options.archetype ?? partner.archetype ?? partner.themeConfig?.archetype ?? undefined,
     brief: options.brief ?? partner.brief ?? partner.themeConfig?.brief ?? undefined,
     ...options,
   });
-  const generated = preserveLockedSections(raw, {
-    layoutConfig: partner.layoutConfig,
-    lockedSections: partner.lockedSections,
-    primaryColor: partner.theme?.primaryColor,
-  });
-  await Partner.updateOne({ _id: partner._id }, { $set: toUpdate(generated) });
+  // Section locks belong to the randomised layouts; the club page has one fixed layout.
+  const generated = isClubPage(raw)
+    ? raw
+    : preserveLockedSections(raw, {
+        layoutConfig: partner.layoutConfig,
+        lockedSections: partner.lockedSections,
+        primaryColor: partner.theme?.primaryColor,
+      });
+  // A club page has neither of these: clear what an earlier Pro page left behind.
+  const cleared = isClubPage(generated) ? { artDirection: null, variantConfig: null } : {};
+  await Partner.updateOne({ _id: partner._id }, { $set: { ...toUpdate(generated), ...cleared } });
   await cacheDel(`partner:session:${String(partner._id)}`, `partner:page:${partner.slug}`);
   return generated;
 }

@@ -20,6 +20,8 @@ import { keepFiles, mediaSender } from "./media";
 import { MAX_CAPTION } from "./media-rules";
 import { DEFAULT_STYLE } from "./styles";
 import { personalize, replaceSenderNames } from "./personalize";
+import { brokerLinkFor, loadBrokerTeam } from "./broker-link";
+import { hasBrokerPlaceholder, insertLink, maskLink, restoreLink, variationNote } from "./promo";
 
 export const APPROVAL_WINDOW_MS = 24 * 3600 * 1000;
 /** A `generating` delivery untouched for this long was left behind by a process that died. */
@@ -41,10 +43,10 @@ export function rewriteDelayMs(): number {
 const approvalCutoff = () => new Date(Date.now() - APPROVAL_WINDOW_MS);
 const errCode = (e: unknown) => (e instanceof BotError ? e.code : e instanceof Error ? e.message : "unknown_error").slice(0, 200);
 
-async function rewriteWithRetry(text: string, style: string): Promise<{ text: string; unchanged: boolean }> {
+async function rewriteWithRetry(text: string, style: string, note?: string): Promise<{ text: string; unchanged: boolean }> {
   for (let attempt = 1; ; attempt++) {
     try {
-      const r = await rewrite(text, style);
+      const r = await rewrite(text, style, note);
       if (typeof r.text !== "string" || !r.text.trim()) throw new BotError(502, "empty_rewrite");
       return { text: r.text, unchanged: r.unchanged === true };
     } catch (e) {
@@ -55,14 +57,15 @@ async function rewriteWithRetry(text: string, style: string): Promise<{ text: st
 }
 
 /** Telegram's text limit is much lower next to a photo or video: ask for a shorter version, else use the original. */
-async function rewriteCaption(text: string, style: string): Promise<{ text: string; unchanged: boolean }> {
-  const r = await rewriteWithRetry(text, style);
+async function rewriteCaption(text: string, style: string, note?: string): Promise<{ text: string; unchanged: boolean }> {
+  const r = await rewriteWithRetry(text, style, note);
   if (r.text.length <= MAX_CAPTION) return r;
-  const short = await rewriteWithRetry(text, `Keep it under 800 characters. ${style}`);
+  const short = await rewriteWithRetry(text, `Keep it under 800 characters. ${style}`, note);
   return short.text.length <= MAX_CAPTION ? short : { text, unchanged: true };
 }
 
-type Claimed = Pick<IDelivery, "_id" | "broadcastId" | "partnerId" | "style" | "preview" | "pendingSince"> & { sourceText?: string | null };
+type Claimed = Pick<IDelivery, "_id" | "broadcastId" | "partnerId" | "style" | "preview" | "pendingSince"> &
+  Partial<Pick<IDelivery, "sourceText" | "promoLink" | "variant" | "regenerations">>;
 
 /** Names the admin uses in broadcasts: Settings list + the default mentor name. */
 export async function adminSenderNames(): Promise<string[]> {
@@ -84,10 +87,21 @@ async function runRewrite(d: Claimed): Promise<{ ok: true; preview: string } | {
     autoSend = b.autoSend === true;
     const source = d.sourceText || b.text;
     const files = b.media?.length ?? 0;
+    const link = d.promoLink || null;
+    const input = link ? maskLink(source, link) : source;
+    const hint = (d.variant ?? 0) + (d.regenerations ?? 0);
+    const run = (note?: string) => (files ? rewriteCaption : rewriteWithRetry)(input, d.style, note);
     // Only photos or videos: there is nothing to rewrite.
-    const r = !source.trim() && files ? { text: "", unchanged: true } : await (files ? rewriteCaption : rewriteWithRetry)(source, d.style);
+    let r = !source.trim() && files ? { text: "", unchanged: true } : await run(link ? variationNote(hint) : undefined);
+    // A promo must not read the same in two channels: try another angle, and hold it back if that fails too.
+    if (link && r.unchanged) r = await run(variationNote(hint + 1));
+    if (link && r.unchanged) throw new Error("rewrite_unchanged");
     // The model may put an admin name back: the partner's channel always speaks as the partner.
     if (partner?.name) r.text = replaceSenderNames(r.text, partner.name, await adminSenderNames());
+    if (link) {
+      r.text = restoreLink(r.text, link, input);
+      if (files && r.text.length > MAX_CAPTION) throw new Error("caption_too_long");
+    }
     const done = await Delivery.findOneAndUpdate(
       { _id: d._id, status: "generating" },
       {
@@ -148,6 +162,8 @@ export interface BroadcastOptions {
   scope?: BroadcastScope;
   /** Photos and videos to send with it, already checked (see checkMedia). */
   media?: IMediaFile[];
+  /** Broker promo: give every channel its own Bynix link. Implied by {broker_link} in the text. */
+  promo?: boolean;
 }
 
 /** Channels a new broadcast would reach (active chats of active partners). */
@@ -157,11 +173,31 @@ export async function broadcastTargets(scope: BroadcastScope = "all") {
     .select("_id partnerId")
     .lean();
   const partners = await Partner.find({ _id: { $in: groups.map((g) => g.partnerId ?? null) }, isActive: true })
-    .select("_id name slug telegramLink style")
+    .select("_id name slug telegramLink style bynixReferralLink createdByAdminId")
     .lean();
   const byId = new Map(partners.map((p) => [String(p._id), p]));
   const targets = groups.filter((g) => byId.has(String(g.partnerId)));
   return { targets, partners: byId };
+}
+
+/** For the compose screen: which link the channels would get in a broker promo. */
+export async function brokerReach(scope: BroadcastScope = "all") {
+  const [{ targets, partners }, team] = await Promise.all([broadcastTargets(scope), loadBrokerTeam()]);
+  let own = 0;
+  let ours = 0;
+  let none = 0;
+  let sample: { partner: string; link: string } | null = null;
+  for (const g of targets) {
+    const p = partners.get(String(g.partnerId))!;
+    const link = brokerLinkFor(p, team);
+    if (!link) none++;
+    else {
+      if (link.source === "partner") own++;
+      else ours++;
+      sample ??= { partner: p.name, link: link.block };
+    }
+  }
+  return { channels: targets.length, own, ours, none, sample };
 }
 
 /**
@@ -172,24 +208,39 @@ export async function createBroadcast(
   text: string,
   createdBy: string,
   opts: BroadcastOptions = {}
-): Promise<{ id: string; deliveries: number }> {
+): Promise<{ id: string; deliveries: number; skipped: number }> {
   const scope = opts.scope ?? "all";
-  const { targets, partners } = await broadcastTargets(scope);
+  const reached = await broadcastTargets(scope);
+  const { partners } = reached;
+  const promo = opts.promo === true || hasBrokerPlaceholder(text);
+  const links = new Map<string, string>();
+  if (promo && reached.targets.length) {
+    const team = await loadBrokerTeam();
+    for (const [pid, p] of partners) {
+      const link = brokerLinkFor(p, team);
+      if (link) links.set(pid, link.block);
+    }
+  }
+  // A promo without a link is pointless: those channels are left out.
+  const targets = promo ? reached.targets.filter((g) => links.has(String(g.partnerId))) : reached.targets;
   const senderNames = targets.length ? await adminSenderNames() : [];
 
   const media = (opts.media ?? []).map((m) => ({ fileId: String(m._id), kind: m.kind }));
   if (media.length) await keepFiles(media.map((m) => m.fileId), new Date(Date.now() + KEEP_MEDIA_MS));
-  const b = await Broadcast.create({ text, media, createdBy, deliveryCount: targets.length, autoSend: opts.autoSend === true, scope });
+  const b = await Broadcast.create({ text, media, createdBy, deliveryCount: targets.length, autoSend: opts.autoSend === true, scope, promo });
   if (targets.length) {
     const now = new Date();
     await Delivery.insertMany(
-      targets.map((g) => {
+      targets.map((g, i) => {
         const p = partners.get(String(g.partnerId))!;
+        const own = personalize(text, { name: p.name, slug: p.slug, telegramLink: p.telegramLink }, { senderNames, siteUrl: siteUrl() });
+        const link = links.get(String(g.partnerId));
         return {
           broadcastId: b._id,
           groupId: g._id,
           partnerId: g.partnerId,
-          sourceText: personalize(text, { name: p.name, slug: p.slug, telegramLink: p.telegramLink }, { senderNames, siteUrl: siteUrl() }),
+          sourceText: link ? insertLink(own, link) : own,
+          ...(link ? { promoLink: link, variant: i } : {}),
           style: p.style?.trim() || DEFAULT_STYLE,
           status: "generating",
           generatingSince: now,
@@ -197,7 +248,7 @@ export async function createBroadcast(
       })
     );
   }
-  return { id: String(b._id), deliveries: targets.length };
+  return { id: String(b._id), deliveries: targets.length, skipped: reached.targets.length - targets.length };
 }
 
 /** Puts a broadcast's failed rewrites back in the queue (send failures are left alone). */

@@ -18,6 +18,8 @@ export interface IBroadcast {
   autoSend: boolean;
   /** all = every connected channel · primary = only each partner's landing-page channel. */
   scope: BroadcastScope;
+  /** A broker promo: every channel gets its own Bynix link. */
+  promo?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -30,6 +32,7 @@ const broadcastSchema = new Schema<IBroadcast>(
     deliveryCount: { type: Number, default: 0 },
     autoSend: { type: Boolean, default: false },
     scope: { type: String, enum: BROADCAST_SCOPES, default: "all" },
+    promo: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

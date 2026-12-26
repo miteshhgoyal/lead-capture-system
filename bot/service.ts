@@ -33,12 +33,12 @@ function ensureConfigured(): void {
   if (!botConfigured()) throw new BotError(0, "bot_not_configured");
 }
 
-/** Rewrites a message in one style (partner preview and broadcast deliveries). */
-export async function rewrite(text: string, style: string): Promise<{ text: string; unchanged: boolean }> {
+/** Rewrites a message in one style (partner preview and broadcast deliveries). `note` adds a one-off instruction. */
+export async function rewrite(text: string, style: string, note?: string): Promise<{ text: string; unchanged: boolean }> {
   if (typeof text !== "string" || !text.trim() || text.length > 4000) throw new BotError(400, "bad_text");
   const t = text.trim();
   const s = style?.trim() ? style.trim().slice(0, 300) : DEFAULT_STYLES[0];
-  const r = await withRewriteSlot(() => buildVariants(t, [s], [{ chatId: "x" }]));
+  const r = await withRewriteSlot(() => buildVariants(t, [note ? `${s}. ${note}` : s], [{ chatId: "x" }]));
   if (r.failed) throw new BotError(502, "rewrite_failed");
   return { text: r.variants.x, unchanged: r.variants.x === t };
 }

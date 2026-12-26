@@ -9,6 +9,7 @@
  */
 import { dbConnect } from "../lib/db";
 import { Partner, type IPartner } from "../lib/models/Partner";
+import { generateLandingPage } from "../lib/page-builder/club";
 import { generatePartnerPage } from "../lib/page-builder/generate";
 import { pageConfigUpdate } from "../lib/page-builder/persist";
 import { hasPageConfig } from "../lib/page-builder/validate";
@@ -27,7 +28,7 @@ async function main() {
       skipped++;
       continue;
     }
-    const config = generatePartnerPage(partner, { legacy });
+    const config = legacy ? generatePartnerPage(partner, { legacy }) : generateLandingPage(partner);
     await Partner.updateOne({ _id: partner._id }, { $set: pageConfigUpdate(config) });
     updated++;
     console.log(`  /${partner.slug}  seed=${config.seed}  hero=${config.layoutConfig.hero}  order=${config.sectionOrder.length} sections`);

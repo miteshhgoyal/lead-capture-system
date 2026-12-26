@@ -1,7 +1,7 @@
 "use client";
 
 import { useDeferredValue, useEffect, useState } from "react";
-import { AlertTriangle, RefreshCw, Send, Trash2, Unlink } from "lucide-react";
+import { AlertTriangle, Megaphone, RefreshCw, Send, Trash2, Unlink } from "lucide-react";
 import {
   Badge,
   Button,
@@ -30,6 +30,8 @@ import { AttachmentPicker, MediaStrip, useAttachments } from "@/components/hub/a
 import { MAX_CAPTION } from "@/lib/telegram/media-rules";
 import { BotPanel } from "@/bot/ui/BotPanel";
 import { useApi } from "@/lib/use-api";
+import { BROKER_TEMPLATES } from "@/lib/telegram/promo";
+import { BrokerPromoPanel, type BrokerReach } from "./BrokerPromoPanel";
 
 type Status = "generating" | "pending_approval" | "sending" | "sent" | "rejected" | "failed" | "expired" | "deleted";
 type Tab = "broadcasts" | "channels" | "log" | "bot";
@@ -47,6 +49,7 @@ interface BroadcastRow {
   counts: Partial<Record<Status, number>>;
   autoApprovedCount: number;
   lastSentAt: string | null;
+  promo?: boolean;
 }
 
 interface DeliveryRow {
@@ -188,6 +191,8 @@ function BroadcastsTab({ trader, onOpenLog }: { trader: boolean; onOpenLog: (f: 
   const limit = att.files.length ? MAX_CAPTION : MAX;
   const [autoSend, setAutoSend] = useState(true);
   const [scope, setScope] = useState<"all" | "primary">("all");
+  // Broker promo mode: `draft` is what was in the box before, put back on cancel.
+  const [promo, setPromo] = useState<{ draft: string } | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [sending, setSending] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
@@ -206,6 +211,17 @@ function BroadcastsTab({ trader, onOpenLog }: { trader: boolean; onOpenLog: (f: 
   const pages = list?.pages ?? 1;
 
   const reach = scope === "primary" ? { groups: targets.primaryGroups, partners: targets.primaryPartners } : targets;
+  const { data: broker } = useApi<BrokerReach>(promo ? `/api/admin/telegram/broadcasts/promo?scope=${scope}` : null);
+  const noLink = Boolean(promo && broker && broker.channels > 0 && broker.none === broker.channels);
+
+  const startPromo = () => {
+    setPromo({ draft: text });
+    setText(BROKER_TEMPLATES[0].text);
+  };
+  const stopPromo = () => {
+    setText(promo?.draft ?? "");
+    setPromo(null);
+  };
 
   const create = async () => {
     setSending(true);
@@ -213,7 +229,7 @@ function BroadcastsTab({ trader, onOpenLog }: { trader: boolean; onOpenLog: (f: 
       const res = await fetch("/api/admin/telegram/broadcasts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, media: att.ids, autoSend, scope }),
+        body: JSON.stringify({ text, media: att.ids, autoSend, scope, promo: Boolean(promo) }),
       });
       const data = await res.json();
       if (res.ok && data.ok) {
@@ -226,6 +242,7 @@ function BroadcastsTab({ trader, onOpenLog }: { trader: boolean; onOpenLog: (f: 
           data.deliveries > 0 ? "success" : "info"
         );
         setText("");
+        setPromo(null);
         att.clear();
         setPage(1);
         await load();
@@ -242,6 +259,11 @@ function BroadcastsTab({ trader, onOpenLog }: { trader: boolean; onOpenLog: (f: 
     <div className="space-y-6">
       <Card className="space-y-4">
         <CardHeader title="Compose broadcast" description={trader ? "Write as yourself. The AI rewrites the text for each partner. Photos and videos are sent as they are." : "Write as yourself. Names in Settings → names to replace swap automatically. Photos and videos are sent as they are."} />
+        {!promo && (
+          <Button type="button" variant="secondary" size="sm" onClick={startPromo} icon={<Megaphone className="size-4" strokeWidth={1.5} aria-hidden="true" />}>
+            Promote Broker
+          </Button>
+        )}
         <div {...att.zone}>
           <Field label="Message" hint={`${text.length}/${limit}`} error={text.length > limit ? `Up to ${limit} characters${att.files.length ? " with photos or videos attached" : ""}` : undefined}>
             <Textarea rows={6} maxLength={MAX} value={text} onChange={(e) => setText(e.target.value)} placeholder="Write the message for all partners…" />
@@ -252,6 +274,8 @@ function BroadcastsTab({ trader, onOpenLog }: { trader: boolean; onOpenLog: (f: 
           Placeholders: <code className="font-mono">{"{name}"}</code> <code className="font-mono">{"{link}"}</code>{" "}
           <code className="font-mono">{"{telegram}"}</code>.
         </p>
+
+        {promo && <BrokerPromoPanel text={text} onPick={setText} onCancel={stopPromo} reach={broker ?? null} />}
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="rounded-[10px] border border-stone-border bg-stone-canvas p-4">
@@ -282,7 +306,7 @@ function BroadcastsTab({ trader, onOpenLog }: { trader: boolean; onOpenLog: (f: 
           </p>
           <Button
             onClick={() => setConfirming(true)}
-            disabled={(!text.trim() && !att.files.length) || text.length > limit || !!att.problem || sending || reach.groups === 0}
+            disabled={(!text.trim() && !att.files.length) || text.length > limit || !!att.problem || sending || reach.groups === 0 || noLink}
             loading={sending}
             icon={<Send className="size-4" strokeWidth={1.5} aria-hidden="true" />}
           >
@@ -356,6 +380,7 @@ function BroadcastsTab({ trader, onOpenLog }: { trader: boolean; onOpenLog: (f: 
                     <span>
                       {fmt(r.createdAt)} · {r.createdBy} · {r.deliveryCount} channels{r.scope === "primary" ? " (landing pages)" : ""}
                     </span>
+                    {r.promo && <Badge variant="accent">Broker promo</Badge>}
                     {r.media.length > 0 && r.text && <Badge variant="mute">{filesLabel(r.media)}</Badge>}
                     <Badge variant={r.autoSend ? "accent" : "mute"}>{r.autoSend ? "Auto-send" : "Partner approval"}</Badge>
                     {ORDER.filter((s) => r.counts[s]).map((s) => (
@@ -382,9 +407,11 @@ function BroadcastsTab({ trader, onOpenLog }: { trader: boolean; onOpenLog: (f: 
 
       <ConfirmDialog
         isOpen={confirming}
-        title={autoSend ? "Send to all channels?" : "Create previews for all partners?"}
+        title={promo ? (autoSend ? "Send the broker promo?" : "Create broker promo previews?") : autoSend ? "Send to all channels?" : "Create previews for all partners?"}
         message={
-          autoSend
+          promo
+            ? `Each channel gets its own wording and Bynix link. ${autoSend ? `Every version is posted to ${reach.groups - (broker?.none ?? 0)} channels as soon as it is ready. This cannot be undone.` : "Partners review each one before it is posted."}`
+            : autoSend
             ? `The message is rewritten for ${reach.groups} channels, a few seconds apart, and each version is posted as soon as it is ready. This cannot be undone.`
             : `A rewrite is generated for ${reach.groups} channels. Partners who have not turned on auto-approve must approve each one before it is posted.`
         }

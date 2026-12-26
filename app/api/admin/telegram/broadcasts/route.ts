@@ -9,7 +9,8 @@ import { ownerIdFor } from "@/lib/admin-scope";
 import { hit } from "@/lib/rate-limit";
 import { checkMedia } from "@/lib/telegram/broadcast-media";
 import { MAX_CAPTION, MAX_FILES } from "@/lib/telegram/media-rules";
-import { broadcastTargets, createBroadcast, generateBroadcast } from "@/lib/telegram/deliveries";
+import { broadcastTargets, brokerReach, createBroadcast, generateBroadcast } from "@/lib/telegram/deliveries";
+import { hasBrokerPlaceholder } from "@/lib/telegram/promo";
 
 // The preview generation runs after the response (see after() below) and needs time for N rewrites.
 export const maxDuration = 300;
@@ -19,6 +20,7 @@ const BodySchema = z.object({
   media: z.array(z.string().regex(/^[a-f0-9]{24}$/i)).max(MAX_FILES).default([]),
   autoSend: z.boolean().default(true),
   scope: z.enum(["all", "primary"]).default("all"),
+  promo: z.boolean().default(false),
 })
   .refine((b) => b.text || b.media.length, "Write a message or attach a file")
   .refine((b) => !b.media.length || b.text.length <= MAX_CAPTION, `With files attached, the text can be up to ${MAX_CAPTION} characters`);
@@ -85,6 +87,7 @@ export async function GET(req: Request): Promise<Response> {
       deliveryCount: b.deliveryCount,
       autoSend: b.autoSend ?? false,
       scope: b.scope ?? "all",
+      promo: b.promo ?? false,
       counts: byBroadcast.get(String(b._id))?.counts ?? {},
       autoApprovedCount: byBroadcast.get(String(b._id))?.autoApprovedCount ?? 0,
       lastSentAt: byBroadcast.get(String(b._id))?.lastSentAt?.toISOString() ?? null,
@@ -106,7 +109,13 @@ export async function POST(req: Request): Promise<Response> {
   const media = await checkMedia(parsed.data.media, ownerIdFor(admin));
   if (typeof media === "string") return fail(400, media);
 
-  const r = await createBroadcast(parsed.data.text, admin.email, { autoSend: parsed.data.autoSend, scope: parsed.data.scope, media });
+  const promo = parsed.data.promo || hasBrokerPlaceholder(parsed.data.text);
+  if (promo) {
+    const reach = await brokerReach(parsed.data.scope);
+    if (reach.channels > 0 && reach.none === reach.channels) return fail(400, "No Bynix link is set yet. An admin can add it in Settings → Bynix Club sign-up link.");
+  }
+
+  const r = await createBroadcast(parsed.data.text, admin.email, { autoSend: parsed.data.autoSend, scope: parsed.data.scope, media, promo });
   if (r.deliveries > 0) {
     after(() => generateBroadcast(r.id).catch((e) => console.error("[telegram] preview generation failed:", e)));
   }

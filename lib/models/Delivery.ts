@@ -22,6 +22,10 @@ export interface IDelivery {
   partnerId: Types.ObjectId;
   /** Broadcast text personalised for this partner (their name in place of the admin's). Rewrites start from this. */
   sourceText?: string | null;
+  /** Broker promo only: this channel's link text, kept out of the model's reach during the rewrite. */
+  promoLink?: string | null;
+  /** Broker promo only: which wording hint this channel starts from. */
+  variant?: number;
   /** Style snapshot used for the latest rewrite. */
   style: string;
   preview?: string | null;
@@ -58,6 +62,8 @@ const deliverySchema = new Schema<IDelivery>(
     groupId: { type: Schema.Types.ObjectId, ref: "TelegramGroup", required: true },
     partnerId: { type: Schema.Types.ObjectId, ref: "Partner", required: true },
     sourceText: { type: String, default: null },
+    promoLink: { type: String, default: null },
+    variant: { type: Number, default: 0 },
     style: { type: String, required: true },
     preview: { type: String, default: null },
     unchanged: { type: Boolean, default: false },

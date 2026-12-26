@@ -1,4 +1,5 @@
 import { LOGO_STYLES, type LogoStyle } from "@/lib/logo-style";
+import { PAGE_STYLES, type PageStyle } from "@/lib/page-style";
 import { Schema, type Model, type Types } from "mongoose";
 import { defineModel } from "./define";
 import type { HeroMedia } from "../page-builder/image-heroes";
@@ -96,6 +97,8 @@ export interface IPartner {
   logoUrl?: string;
   /** "profile" shows the image in a circle. Missing = "logo". */
   logoStyle?: LogoStyle;
+  /** "minimal" = hero with the lead form and a few cards. Missing = "full". */
+  pageStyle?: PageStyle;
   faviconUrl?: string;
   theme: IPartnerTheme;
   testimonials?: PartnerTestimonial[];
@@ -210,6 +213,7 @@ const partnerSchema = new Schema<IPartner>(
     mentorBio: { type: String, trim: true },
     logoUrl: { type: String, trim: true },
     logoStyle: { type: String, enum: LOGO_STYLES, default: "logo" },
+    pageStyle: { type: String, enum: PAGE_STYLES, default: "full" },
     faviconUrl: { type: String, trim: true },
     theme: { type: partnerThemeSchema, default: () => ({}) },
     testimonials: { type: [testimonialSchema], default: [] },

@@ -136,6 +136,11 @@ Every partner gets their own randomized landing page, generated **once** and sav
 - **Testimonials**: the section renders only a partner's own testimonials (add them in the partner form). It is skipped while the list is empty. No testimonial copy is invented.
 - **Animations**: CSS + IntersectionObserver (`components/landing/motion`), selected by `themeConfig.animationStyle` through `useAnimationPreset()`: `soft-fade`, `bold-slide`, `typewriter`, `blur-stagger` (`none` for legacy pages). `prefers-reduced-motion` disables all motion.
 
+## IB CRM Lead Onboarding
+`POST /api/integrations/ib/onboarding` (Bearer `IB_INTEGRATION_SECRET`) sets up a lead the IB CRM has converted: their Telegram channel (their own, checked, or a new one), a minimal page, and a partner login (ID: the email, password `FirstName@123`, which must be changed on first login). An email that already has an account is left as it is. Each step is stored in `onboardings`, so repeating the call only runs what is not done. `GET ?externalRef=…&check=1` returns the state and makes the lead an admin if they have joined; the scheduler and `/api/telegram/cron` do the same.
+
+New channels need `TELEGRAM_API_ID`, `TELEGRAM_API_HASH`, `APP_ENCRYPTION_KEY` and a Telegram account signed in under Admin → Messages → Connections (the oldest admin one, or `TELEGRAM_CHANNEL_ACCOUNT`). Only FCL holds that session. Telegram limits how many public channels one account can have (about 10, or 20 with Premium).
+
 ## Partner Telegram Message Preview
 
 In the partner portal's Telegram settings, partners can enter a sample message and preview it in their selected message style before saving that style. These previews are temporary: the sample and result are not saved or sent to a Telegram group. Preview generation is limited to 10 requests per partner per hour.

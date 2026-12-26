@@ -59,10 +59,12 @@ export async function clearPartnerSession(): Promise<void> {
 }
 
 /**
- * The signed-in partner, or null. Deduplicated per request via React `cache()` and backed by
- * L1 + Redis cache (invalidated immediately on password/profile/status changes).
+ * The signed-in partner, including one who still has to change the default password. Only the sign-in
+ * and change-password screens use this: everything else goes through getPartnerSession().
+ * Deduplicated per request via React `cache()` and backed by L1 + Redis cache (invalidated
+ * immediately on password/profile/status changes).
  */
-export const getPartnerSession = cache(async (): Promise<IPartner | null> => {
+export const getSignedInPartner = cache(async (): Promise<IPartner | null> => {
   const token = (await cookies()).get(PARTNER_COOKIE)?.value;
   if (!token) return null;
   try {
@@ -99,6 +101,12 @@ function revivePartner(raw: IPartner): IPartner {
   } catch {
     return raw;
   }
+}
+
+/** The partner who may use the portal, or null. A default password that was never changed counts as null. */
+export async function getPartnerSession(): Promise<IPartner | null> {
+  const partner = await getSignedInPartner();
+  return partner?.mustChangePassword ? null : partner;
 }
 
 export async function partnerOr401(): Promise<IPartner | Response> {

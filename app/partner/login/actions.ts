@@ -41,5 +41,5 @@ export async function partnerLoginAction(_prev: PartnerLoginState, formData: For
   if (!partner.isActive) return { error: "This partner account is inactive. Please contact the admin.", loginId };
 
   await Promise.all([createPartnerSession(partner), primePartnerSessionCache(partner)]);
-  redirect("/partner/portal");
+  redirect(partner.mustChangePassword ? "/partner/change-password" : "/partner/portal");
 }

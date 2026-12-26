@@ -34,5 +34,5 @@ export async function POST(req: Request): Promise<Response> {
   if (!partner.isActive) return fail(403, "This partner account is inactive. Please contact the admin.");
 
   await Promise.all([createPartnerSession(partner), primePartnerSessionCache(partner)]);
-  return json({ ok: true });
+  return json({ ok: true, mustChangePassword: Boolean(partner.mustChangePassword) });
 }

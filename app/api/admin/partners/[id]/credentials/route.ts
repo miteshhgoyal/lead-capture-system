@@ -34,7 +34,8 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
     // Targeted update: saving the whole document would re-validate unrelated (possibly legacy) fields
     // and fail the reset for partners with an old/incomplete profile.
     const set: Record<string, unknown> = { loginId };
-    if (password) set.passwordHash = await hashPasswordAsync(password);
+    // A password the admin chose replaces the default one, so there is nothing left to force.
+    if (password) Object.assign(set, { passwordHash: await hashPasswordAsync(password), mustChangePassword: false });
     await Partner.updateOne({ _id: id }, { $set: set }, { runValidators: false });
     await invalidatePartnerCache(id, partner.slug);
     return json({ ok: true, loginId, passwordChanged: Boolean(password) });

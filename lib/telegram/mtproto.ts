@@ -16,6 +16,7 @@ export const MTPROTO_MISSING = "Channel statistics are not set up on the server 
 
 // Loaded on demand: the library is only needed by the few requests that talk to Telegram this way.
 const lib = () => import("teleproto");
+export const telegramLib = lib;
 
 async function connect(session: string): Promise<Client> {
   const { TelegramClient, sessions, Logger } = await lib();
@@ -28,7 +29,9 @@ async function connect(session: string): Promise<Client> {
 }
 const sessionOf = (c: Client): string => c.session.save() as unknown as string;
 const close = (c: Client | null) => c?.destroy().catch(() => undefined);
-const codeOf = (e: unknown): string => String((e as { errorMessage?: string })?.errorMessage ?? (e instanceof Error ? e.message : ""));
+/** A client signed in with a stored (encrypted) session. The caller destroys it. */
+export const connectStored = (sessionEnc: string): Promise<Client> => connect(unseal(sessionEnc));
+export const codeOf = (e: unknown): string => String((e as { errorMessage?: string })?.errorMessage ?? (e instanceof Error ? e.message : ""));
 
 const FRIENDLY: [RegExp, string][] = [
   [/PHONE_NUMBER_INVALID/, "Telegram does not know this phone number. Include the country code, like +91…"],

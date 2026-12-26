@@ -133,6 +133,8 @@ export interface IPartner {
   telegramAutoApprove?: boolean;
   /** scrypt hash (salt:key). Never selected by default: use `.select("+passwordHash")`. */
   passwordHash?: string;
+  /** Set on accounts created with the default password: the portal stays closed until it is changed. */
+  mustChangePassword?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -249,6 +251,7 @@ const partnerSchema = new Schema<IPartner>(
     style: { type: String, trim: true, maxlength: 300, default: "Hinglish casual" },
     telegramAutoApprove: { type: Boolean, default: false },
     passwordHash: { type: String, select: false },
+    mustChangePassword: { type: Boolean, default: false },
   },
   {
     timestamps: true,

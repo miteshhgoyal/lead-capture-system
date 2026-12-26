@@ -23,6 +23,8 @@ export interface ITelegramSession {
   expiresAt?: Date | null;
   lastSyncAt?: Date | null;
   lastError?: string | null;
+  /** Held while IB onboarding creates channels or sends messages with this account. */
+  onboardingLockUntil?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -41,6 +43,7 @@ const sessionSchema = new Schema<ITelegramSession>(
     expiresAt: { type: Date, default: null },
     lastSyncAt: { type: Date, default: null },
     lastError: { type: String, default: null },
+    onboardingLockUntil: { type: Date, default: null },
   },
   { timestamps: true }
 );

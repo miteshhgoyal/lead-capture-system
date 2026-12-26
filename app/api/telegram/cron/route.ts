@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { fail, json } from "@/lib/http";
+import { checkPendingInvites } from "@/lib/ib-onboarding";
 import { expireStale, resumeStuckGeneration } from "@/lib/telegram/deliveries";
 import { runDueMessages } from "@/lib/telegram/messages";
 import { syncDueStats } from "@/lib/telegram/stats-sync";
@@ -31,7 +32,8 @@ async function run(req: Request): Promise<Response> {
   const messages = await runDueMessages({ budgetMs: 15_000 }).catch(() => 0);
   const stats = await syncDueStats(20_000).catch(() => null);
   const resumed = await resumeStuckGeneration({ max: 3, budgetMs: 10_000 });
-  return json({ ok: true, messages, stats, expired, resumed, connected, dropped });
+  const invites = await checkPendingInvites(3).catch(() => 0);
+  return json({ ok: true, messages, stats, expired, resumed, connected, dropped, invites });
 }
 
 export const GET = run;

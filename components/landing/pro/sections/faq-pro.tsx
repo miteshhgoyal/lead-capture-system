@@ -83,9 +83,9 @@ export function FaqPro3({ content, ctx }: FaqProps) {
             <ProBandHeader align="left" eyebrow={content.eyebrow} title={content.title} subtitle={content.subtitle} />
             <div className={`${CARD} max-w-md p-6`}>
               <h3 className="rt-h text-base font-semibold text-ink">Still have a question?</h3>
-              <p className="mt-2 text-sm leading-relaxed text-mute">Register and ask {ctx.mentorName} directly in the live Q&amp;A.</p>
+              <p className="mt-2 text-sm leading-relaxed text-mute">{ctx.archetype === "webinar" ? "Join the room and ask" : "Register and ask"} {ctx.mentorName} directly{ctx.archetype === "webinar" ? "." : " in the live Q&A."}</p>
               <CtaButton className="mt-4 min-h-[44px] px-5 text-sm">
-                Save my seat <ArrowRight className="size-4" aria-hidden="true" />
+                {ctx.archetype === "webinar" ? "Join the room" : "Save my seat"} <ArrowRight className="size-4" aria-hidden="true" />
               </CtaButton>
             </div>
           </div>

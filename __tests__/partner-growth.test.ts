@@ -1,8 +1,8 @@
-import { renderToString } from "react-dom/server";
 /** Partner page wording, the minimal page, "Promote Broker" and the Telegram dashboard. */
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { createElement } from "react";
+import { renderToString } from "react-dom/server";
 import mongoose, { Types } from "mongoose";
 
 // A throwaway database on this machine; never the one in .env. Skipped when no local MongoDB runs.

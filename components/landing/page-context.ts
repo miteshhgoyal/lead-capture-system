@@ -101,9 +101,13 @@ export function resolvePage({
     archetype === "webinar" ? settings.headline : plan.contentConfig.hero.headline;
   const defaultSubheadline =
     archetype === "webinar" ? settings.subheadline : plan.contentConfig.hero.subheadline;
+  // A partner's trading page speaks for the partner: the platform's own student counts and bio stay off it.
+  const isPartnerRoom = !!isCustomPartner && !!plan.themeConfig.styleId && isTradingWebinar;
   const defaultTrustLine =
     brief?.proof?.[0] ||
-    (archetype === "webinar"
+    (isPartnerRoom
+      ? "Free to join · no card needed"
+      : archetype === "webinar"
       ? settings.trustLine || bundle.trustLine
       : bundle.trustLine);
 
@@ -159,7 +163,7 @@ export function resolvePage({
     mentorName: vars.partnerName,
     mentorBio:
       partner?.mentorBio ||
-      (archetype === "webinar"
+      (archetype === "webinar" && !isPartnerRoom
         ? settings.defaultMentorBio
         : fillString(plan.contentConfig.mentor.body, vars)),
     telegramLink: (isCustomPartner ? partner?.telegramLink : "") || settings.defaultTelegramLink || "",

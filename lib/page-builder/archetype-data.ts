@@ -247,13 +247,13 @@ const BUNDLES: Record<Archetype, ArchetypeWidgetBundle> = {
     heroMetaRight: "FORMAT · LIVE INTERACTIVE",
     scrollExpandBadge: "LIVE SESSION PREVIEW",
     scrollExpandTags: ["Live Walkthrough", "Open Q&A", "Free Entry"],
-    ticketHeader: "ADMIT ONE · LIVE WORKSHOP",
+    ticketHeader: "ADMIT ONE · PRIVATE ROOM",
     ticketSubtitlePrefix: "Hosted live by",
     ticketCta: "Free Pass",
     ticketSpecs: [
       { label: "Live Stream", kind: "a" },
       { label: "Open Q&A", kind: "b" },
-      { label: "Free Seat", kind: "c" },
+      { label: "Free To Join", kind: "c" },
     ],
     stickers: [
       { text: "100% Free Entry", tilt: "-2deg" },

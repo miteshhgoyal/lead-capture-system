@@ -32,7 +32,7 @@
 | `app/page.tsx` | Public landing page server component (loads settings, renders `LandingClient`) | Next.js router (`/`) | 6 | **ACTIVE** |
 | `app/globals.css` | Global Tailwind CSS v4 styling rules | `app/layout.tsx:4` | 505 | **ACTIVE** |
 | `app/robots.ts` | Dynamic `robots.txt` generator | Next.js search crawlers | 14 | **ACTIVE** |
-| `app/favicon.ico` | Application favicon icon | Browser | 18 | **ACTIVE** |
+| `app/favicon.png` | Application favicon icon | Browser | 18 | **ACTIVE** |
 | `app/u/[userId]/page.tsx` | Public user profile & share card preview page | Direct URL route `/u/[userId]` | 65 | **ACTIVE** |
 | `app/admin/layout.tsx` | Admin area shell wrapper, loads branding and settings | `/admin/*` routes | 68 | **ACTIVE** |
 | `app/admin/page.tsx` | Admin overview dashboard (metrics, charts, sync health, trigger buttons) | Nav `/admin` | 814 | **ACTIVE** |

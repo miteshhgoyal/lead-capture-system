@@ -28,7 +28,7 @@ export const RESERVED_SLUGS = new Set([
   "static",
   "assets",
   "favicon",
-  "favicon.ico",
+  "favicon.png",
   "robots",
   "robots.txt",
   "sitemap",

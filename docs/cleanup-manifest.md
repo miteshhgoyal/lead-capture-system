@@ -8,7 +8,7 @@
 
 | Path | Bytes | Reason |
 | --- | ---: | --- |
-| app/favicon.ico | 15,086 | Next.js App Router favicon special file |
+| app/favicon.png | 15,086 | Next.js App Router favicon special file |
 | public/logo-dark.png | 232,569 | Referenced in components/ui/SiteLogo.tsx |
 | public/logo-light.png | 172,616 | Referenced in SiteLogo.tsx, defaults.ts, PartnerJoinPage, page-context.ts |
 | samples.txt | 417,677 | Explicitly preserved source reference for UI primitives |

@@ -7,8 +7,8 @@ import { defineModel } from "./define";
 
 export type StepStatus = "pending" | "done" | "failed";
 /**
- * sent     the invitation message reached the lead
- * manual   Telegram would not let us message them: the invite link is sent by hand
+ * sent     older rows: an invitation message reached the lead
+ * manual   the invite link is ready and staff send it by hand
  * joined   they joined, but making them admin has not worked yet
  * admin    they are an admin of the channel
  */
@@ -23,6 +23,7 @@ export interface IOnboarding {
   color: string;
   channelMode: "own" | "ours";
   channelInput: string;
+  preferredUsername: string;
   ownerEmails: string[];
   partnerId?: Types.ObjectId | null;
   /** True when this flow set the default password on the account. */
@@ -45,6 +46,8 @@ export interface IOnboarding {
     status: InviteStatus;
     error: string | null;
     link: string | null;
+    /** False on links made when they were good for one person only. */
+    reusable: boolean;
     userId: string | null;
     userAccessHash: string | null;
     joinedName: string | null;
@@ -67,6 +70,7 @@ const schema = new Schema<IOnboarding>(
     color: { type: String, required: true },
     channelMode: { type: String, enum: ["own", "ours"], required: true },
     channelInput: { type: String, default: "" },
+    preferredUsername: { type: String, default: "" },
     ownerEmails: { type: [String], default: [] },
     partnerId: { type: Schema.Types.ObjectId, ref: "Partner", default: null },
     accountCreated: { type: Boolean, default: false },
@@ -86,6 +90,7 @@ const schema = new Schema<IOnboarding>(
       status: { type: String, enum: ["pending", "sent", "manual", "joined", "admin", "failed"], default: "pending" },
       error: text,
       link: text,
+      reusable: { type: Boolean, default: false },
       userId: text,
       userAccessHash: text,
       joinedName: text,

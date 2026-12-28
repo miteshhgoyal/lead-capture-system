@@ -26,8 +26,6 @@ export interface ChannelGateway {
   inspect(link: { username: string } | { inviteHash: string }): Promise<{ ok: true; title: string } | { ok: false; reason: string }>;
   exportInvite(channel: ChannelRef): Promise<string>;
   findUserByPhone(phone: string, name: string): Promise<UserRef | null>;
-  /** `blocked` = Telegram does not allow this message; the link has to be sent by hand. */
-  sendMessage(user: UserRef, message: string): Promise<{ sent: true } | { sent: false; blocked: string }>;
   isMember(channel: ChannelRef, user: UserRef): Promise<boolean>;
   inviteJoiners(channel: ChannelRef, link: string): Promise<UserRef[]>;
   promote(channel: ChannelRef, user: UserRef): Promise<void>;
@@ -56,15 +54,6 @@ export function explain(e: unknown): string {
   if (wait) return `Telegram asks to wait ${Math.ceil(Number(wait) / 60)} minute(s) before trying again.`;
   return FRIENDLY.find(([re]) => re.test(code))?.[1] ?? `Telegram did not complete this (${/^[A-Z0-9_]+$/.test(code) ? code : "no reply"}). Please retry.`;
 }
-
-/** Errors after which the person has to be invited by hand. */
-const BLOCKED: [RegExp, string][] = [
-  [/USER_PRIVACY_RESTRICTED|PRIVACY_PREMIUM_REQUIRED|ALLOW_PAYMENT_REQUIRED/, "Their Telegram privacy settings block the invitation."],
-  [/USER_IS_BLOCKED|YOU_BLOCKED_USER/, "They have blocked the connected account."],
-  [/PEER_FLOOD/, "Telegram has temporarily limited the connected account from messaging new people."],
-  [/INPUT_USER_DEACTIVATED/, "Their Telegram account is deleted."],
-  [/CHAT_WRITE_FORBIDDEN/, "Telegram does not allow a message to them."],
-];
 
 async function openReal(sessionEnc: string): Promise<ChannelGateway> {
   if (!mtprotoReady()) throw new TelegramError(MTPROTO_MISSING.replace("Channel statistics are", "Telegram is"));
@@ -101,7 +90,7 @@ async function openReal(sessionEnc: string): Promise<ChannelGateway> {
       const found: ChannelRef[] = [];
       for await (const d of client.iterDialogs({ limit: 200 })) {
         const c = d.entity;
-        if (c instanceof Api.Channel && c.broadcast && c.creator && c.title === title && c.date * 1000 >= since.getTime()) found.push(channelFrom(c));
+        if (c instanceof Api.Channel && c.broadcast && c.creator && c.title.toLowerCase() === title.toLowerCase() && c.date * 1000 >= since.getTime()) found.push(channelFrom(c));
       }
       return found;
     },
@@ -139,7 +128,7 @@ async function openReal(sessionEnc: string): Promise<ChannelGateway> {
       }
     },
     async exportInvite(channel) {
-      const r = await client.invoke(new Api.messages.ExportChatInvite({ peer: channelPeer(channel), usageLimit: 1, title: "Channel owner" }));
+      const r = await client.invoke(new Api.messages.ExportChatInvite({ peer: channelPeer(channel), title: "Partner invite" }));
       if (!(r instanceof Api.ChatInviteExported)) throw new TelegramError("Telegram did not return an invite link. Please retry.");
       return r.link;
     },
@@ -150,16 +139,6 @@ async function openReal(sessionEnc: string): Promise<ChannelGateway> {
       const id = String(r.imported[0]?.userId ?? "");
       const user = r.users.find((u): u is ApiNs.User => u instanceof Api.User && String(u.id) === id);
       return user ? refOf(user) : null;
-    },
-    async sendMessage(user, message) {
-      try {
-        await client.sendMessage(userPeer(user), { message, linkPreview: false });
-        return { sent: true };
-      } catch (e) {
-        const blocked = BLOCKED.find(([re]) => re.test(codeOf(e)))?.[1];
-        if (blocked) return { sent: false, blocked };
-        throw e;
-      }
     },
     async isMember(channel, user) {
       try {
@@ -185,7 +164,7 @@ async function openReal(sessionEnc: string): Promise<ChannelGateway> {
           changeInfo: true, postMessages: true, editMessages: true, deleteMessages: true, inviteUsers: true,
           addAdmins: true, manageCall: true, pinMessages: true,
         }),
-        rank: "Owner",
+        rank: "Admin",
       }));
     },
     close: async () => void (await client.destroy().catch(() => undefined)),

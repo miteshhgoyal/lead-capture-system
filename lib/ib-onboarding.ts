@@ -19,7 +19,7 @@ import { generatePartnerPage } from "./page-builder/generate";
 import { allocateSlug, normalizeTelegram, parsePhone } from "./partner-bulk";
 import { invalidatePartnerCache } from "./partner-auth";
 import { channelUsername } from "./telegram/links";
-import { explain, openChannelGateway, TelegramError, type ChannelGateway } from "./telegram/channel-gateway";
+import { explain, openChannelGateway, TelegramError, type ChannelGateway, type UserRef } from "./telegram/channel-gateway";
 import { emailSchema } from "./validation/contact";
 
 export const OnboardingSchema = z.object({
@@ -31,6 +31,8 @@ export const OnboardingSchema = z.object({
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Choose a colour"),
   channelMode: z.enum(["own", "ours"], { message: "Choose the Telegram channel" }),
   channelInput: z.string().trim().max(200).default(""),
+  /** Wanted username for a channel we create. */
+  preferredUsername: z.string().trim().max(64).default(""),
   /** A page the CRM has already linked to this lead. */
   partnerId: z.string().refine(isValidObjectId, "Invalid page id").nullish(),
   /** Lead owner first, then their leader: the first matching sub-admin gets the partner. */
@@ -45,6 +47,7 @@ export interface OnboardingDto {
   color: string;
   channelMode: "own" | "ours";
   channelInput: string;
+  preferredUsername: string;
   channel: { status: string; error: string | null; link: string | null; title: string | null };
   page: { status: string; error: string | null; id: string | null; url: string | null; existed: boolean };
   invitation: { status: string; error: string | null; inviteLink: string | null; joinedName: string | null } | null;
@@ -65,15 +68,39 @@ export function defaultPassword(name: string): string {
   return `${first.charAt(0).toUpperCase()}${first.slice(1)}@123`;
 }
 
-/** Telegram usernames: 5-32 of a-z, 0-9 and _, starting with a letter. Closest to the name first. */
-export function usernameCandidates(name: string, email: string): string[] {
-  const clean = (s: string) =>
-    s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "").replace(/^\d+/, "").slice(0, 22);
-  const words = name.split(/\s+/).filter((w) => !HONORIFIC.test(w)).join("");
-  const base = [clean(words), clean(email.split("@")[0])].find((s) => s.length >= 2) ?? "trader";
-  const suffixes = ["", "_trading", "_fx", "_official", "_trades", "_markets"];
-  const numbered = Array.from({ length: 4 }, () => `${base}_${randomInt(100, 10000)}`);
-  return [...new Set([...suffixes.map((s) => base + s), ...numbered])].filter((u) => u.length >= 5 && u.length <= 32);
+/** First letter of every word capital; the rest stays as typed ("IB", "McKay"). */
+export const titleCase = (s: string) =>
+  s.trim().replace(/\s+/g, " ").replace(/(^|[\s._(-])(\p{Ll})/gu, (_, before: string, letter: string) => before + letter.toUpperCase());
+
+const usernameOf = (s: string) =>
+  titleCase(s.normalize("NFKD").replace(/[\u0300-\u036f]/g, ""))
+    .replace(/[^A-Za-z0-9_]+/g, "")
+    .replace(/_{2,}/g, "_")
+    .replace(/^[^A-Za-z]+/, "")
+    .slice(0, 32)
+    .replace(/_+$/, "");
+
+const WORDS = ["Trading", "Trades", "Trader", "FX", "Forex", "Markets", "Signals", "Capital", "Official"];
+/** How many random endings to try with 1 digit, then 2, then 3 and so on. */
+const DIGIT_TRIES = [9, 6, 5, 4, 4, 4];
+
+/**
+ * Telegram usernames: 5-32 letters, digits and _, starting with a letter.
+ * The preferred one (else the name) as it is, then with a trading word, and digits only as a last resort.
+ */
+export function usernameCandidates(name: string, email: string, preferred = ""): string[] {
+  const asked = usernameOf(preferred.trim().replace(/^(?:https?:\/\/)?(?:t\.me\/|telegram\.me\/|@)/i, ""));
+  const words = name.split(/\s+/).filter((w) => !HONORIFIC.test(w)).join(" ");
+  const base = [asked, usernameOf(words), usernameOf(email.split("@")[0])].find((s) => s.length >= 2) ?? "Trader";
+  const fit = (tail: string) => base.slice(0, 32 - tail.length).replace(/_+$/, "") + tail;
+  const worded = WORDS.filter((w) => !base.toLowerCase().includes(w.toLowerCase())).map((w) => fit(`_${w}`));
+  const numbered = DIGIT_TRIES.flatMap((tries, i) => {
+    const low = i ? 10 ** i : 1;
+    const picked = new Set<number>();
+    while (picked.size < tries) picked.add(randomInt(low, 10 ** (i + 1)));
+    return [...picked].map((n) => fit(String(n)));
+  });
+  return [...new Set([base, ...worded, ...numbered])].filter((u) => u.length >= 5);
 }
 
 /** A public username or an invite link from whatever was typed, or null. */
@@ -142,9 +169,9 @@ async function ownChannelStep(job: IOnboardingDoc): Promise<void> {
 }
 
 async function newChannelStep(job: IOnboardingDoc): Promise<void> {
-  const title = job.name.slice(0, 128);
+  const title = titleCase(job.name).slice(0, 128);
   await withTelegram(job, async (tg, sessionId) => {
-    let candidates = usernameCandidates(job.name, job.email);
+    let candidates = usernameCandidates(job.name, job.email, job.preferredUsername);
 
     if (!job.channel.chatId && job.channel.startedAt) {
       // An earlier try asked Telegram for a channel and never heard back: take that one over.
@@ -269,25 +296,19 @@ async function inviteStep(job: IOnboardingDoc): Promise<void> {
   await withTelegram(job, async (tg) => {
     if (!job.invite.link) {
       job.invite.link = await tg.exportInvite(channel);
-      await job.save();
+      job.invite.reusable = true;
     }
+    // Nothing is sent from our Telegram account: staff send the link themselves.
+    job.invite.status = "manual";
+    job.invite.error = null;
+    await job.save();
+    // Knowing who they are by phone lets them be made admin however they join.
     const phone = parsePhone(job.phone);
-    const user = phone.ok ? await tg.findUserByPhone(`${phone.code}${phone.number}`, job.name) : null;
-    if (!user) {
-      job.invite.status = "manual";
-      job.invite.error = phone.ok
-        ? "Their number is not on Telegram, or their privacy settings hide it."
-        : "The lead has no usable phone number.";
-      return;
+    const user = phone.ok ? await tg.findUserByPhone(`${phone.code}${phone.number}`, titleCase(job.name)).catch(() => null) : null;
+    if (user) {
+      job.invite.userId = user.id;
+      job.invite.userAccessHash = user.accessHash;
     }
-    job.invite.userId = user.id;
-    job.invite.userAccessHash = user.accessHash;
-    const sent = await tg.sendMessage(
-      user,
-      `Hi ${job.name}, your Telegram channel is ready: ${job.channel.link}\n\nPlease join with this link so we can make you admin:\n${job.invite.link}`
-    );
-    job.invite.status = sent.sent ? "sent" : "manual";
-    job.invite.error = sent.sent ? null : sent.blocked;
   });
 }
 
@@ -299,16 +320,27 @@ async function promoteStep(job: IOnboardingDoc): Promise<void> {
   const channel = { id: job.channel.chatId!, accessHash: job.channel.accessHash! };
   job.invite.checkedAt = new Date();
   await withTelegram(job, async (tg) => {
-    let user = job.invite.userId ? { id: job.invite.userId, accessHash: job.invite.userAccessHash!, name: undefined as string | undefined } : null;
-    if (user) {
-      if (!(await tg.isMember(channel, user))) return;
-    } else {
-      // We could not look them up by phone: whoever used the single-use link we made for them.
-      const joined = (await tg.inviteJoiners(channel, job.invite.link!))[0];
-      if (!joined) return;
-      user = { id: joined.id, accessHash: joined.accessHash, name: joined.name };
-      job.invite.userId = joined.id;
-      job.invite.userAccessHash = joined.accessHash;
+    job.invite.error = null;
+    let user: UserRef | null = job.invite.userId ? { id: job.invite.userId, accessHash: job.invite.userAccessHash! } : null;
+    if (user && !(await tg.isMember(channel, user))) user = null;
+    if (!user) {
+      // Not found by phone (hidden, or they use another number): whoever joined with their link.
+      const joiners = await tg.inviteJoiners(channel, job.invite.link!);
+      if (joiners.length > 1) {
+        job.invite.error = "Several people joined with the invite link, so none was made admin. Make the right one admin in Telegram.";
+        return;
+      }
+      if (!joiners.length) {
+        // Links made before were good for one person only: swap in one that does not run out.
+        if (!job.invite.reusable) {
+          job.invite.link = await tg.exportInvite(channel);
+          job.invite.reusable = true;
+        }
+        return;
+      }
+      user = joiners[0];
+      job.invite.userId = user.id;
+      job.invite.userAccessHash = user.accessHash;
     }
     job.invite.status = "joined";
     job.invite.joinedName = user.name ?? job.invite.joinedName;
@@ -350,6 +382,7 @@ function applyInput(job: IOnboardingDoc, input: Input): void {
       job.channelMode = input.channelMode;
     }
     job.channelInput = input.channelInput;
+    job.preferredUsername = input.preferredUsername;
   }
 }
 
@@ -461,12 +494,12 @@ function messageFor(d: OnboardingDto): string | null {
   if (d.channelMode === "own") {
     lines.push("Please log in to the partner portal and complete the remaining onboarding steps.");
   } else {
-    lines.push(`Channel: ${d.channel.link}`);
     const invite = d.invitation!;
-    if (invite.status === "sent") lines.push("We have sent you a Telegram invitation. Please join so we can make you admin.");
-    else if (invite.status === "admin") lines.push("You are now an admin of your channel.");
-    else if (invite.status === "joined") lines.push("Thank you for joining. We will make you admin shortly.");
-    else if (invite.inviteLink) lines.push(`Please join with this invite link so we can make you admin: ${invite.inviteLink}`);
+    if (invite.status === "admin") lines.push(`Channel: ${d.channel.link}`, "You are now an admin of your channel.");
+    else if (invite.status === "joined") lines.push(`Channel: ${d.channel.link}`, "Thank you for joining. We will make you admin shortly.");
+    // Only the invite link here: joining through it is how we know who to make admin.
+    else if (invite.inviteLink) lines.push(`Please join your channel with this link so we can make you admin: ${invite.inviteLink}`);
+    else lines.push(`Channel: ${d.channel.link}`);
   }
   return lines.join("\n");
 }
@@ -482,6 +515,7 @@ async function toDto(job: IOnboarding | IOnboardingDoc): Promise<OnboardingDto> 
     color: job.color,
     channelMode: job.channelMode,
     channelInput: job.channelInput,
+    preferredUsername: job.preferredUsername ?? "",
     channel: { status: job.channel.status, error: job.channel.error, link: job.channel.link, title: job.channel.title },
     page: {
       status: partner ? job.page.status : job.page.status === "done" ? "failed" : job.page.status,

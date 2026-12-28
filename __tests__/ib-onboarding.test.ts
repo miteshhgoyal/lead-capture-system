@@ -15,12 +15,11 @@ function fakeTelegram() {
   const state = {
     created: [] as { id: string; title: string; username: string | null }[],
     takenNames: new Set<string>(),
-    messages: [] as string[],
+    exported: 0,
     admins: [] as string[],
     members: new Set<string>(),
     joiners: [] as { id: string; accessHash: string; name: string }[],
     hasPhone: true,
-    privacyBlocked: false,
     fail: {} as Partial<Record<keyof ChannelGateway, string>>,
   };
   let TelegramError: typeof import("../lib/telegram/channel-gateway").TelegramError;
@@ -46,14 +45,8 @@ function fakeTelegram() {
     },
     inspect: async (link) =>
       "username" in link && link.username === "missing_one" ? { ok: false, reason: "No Telegram channel has that username." } : { ok: true, title: "Their Channel" },
-    exportInvite: async (c) => (boom("exportInvite"), `https://t.me/+invite${c.id}`),
+    exportInvite: async (c) => (boom("exportInvite"), `https://t.me/+invite${c.id}${state.exported++ ? `-${state.exported}` : ""}`),
     findUserByPhone: async () => (boom("findUserByPhone"), state.hasPhone ? { id: "77", accessHash: "2" } : null),
-    sendMessage: async (_u, m) => {
-      boom("sendMessage");
-      if (state.privacyBlocked) return { sent: false, blocked: "Their Telegram privacy settings block the invitation." };
-      state.messages.push(m);
-      return { sent: true };
-    },
     isMember: async (_c, u) => state.members.has(u.id),
     inviteJoiners: async () => state.joiners,
     promote: async (_c, u) => {
@@ -111,15 +104,14 @@ describe("IB lead onboarding", () => {
     await conn.disconnect().catch(() => {});
   });
 
-  it("creates the channel, a minimal page and a login, and sends the invitation", async () => {
+  it("creates the channel, a minimal page and a login, with an invite link to send by hand", async () => {
     const d = await run();
-    assert.equal(d.channel.link, "https://t.me/rahulsharma");
+    assert.equal(d.channel.link, "https://t.me/RahulSharma");
     assert.equal(d.page.url, "https://fcl.test/rahul-sharma");
-    assert.equal(d.invitation!.status, "sent");
+    assert.equal(d.invitation!.status, "manual");
     assert.equal(d.account!.loginId, "rahul@example.com");
     assert.equal(d.account!.defaultPassword, "Rahul@123");
     assert.equal(d.account!.loginUrl, "fcl.test/partner/login");
-    assert.match(tg.state.messages[0], /t\.me\/\+invite1000/);
     assert.equal(
       d.message,
       [
@@ -127,14 +119,13 @@ describe("IB lead onboarding", () => {
         "Partner login: fcl.test/partner/login",
         "ID: rahul@example.com",
         "Password: Rahul@123",
-        "Channel: https://t.me/rahulsharma",
-        "We have sent you a Telegram invitation. Please join so we can make you admin.",
+        "Please join your channel with this link so we can make you admin: https://t.me/+invite1000",
       ].join("\n")
     );
     const p = await Partner.findOne({ loginId: "rahul@example.com" }).lean();
     assert.equal(p!.pageStyle, "minimal");
     assert.equal(p!.theme.primaryColor, "#0f766e");
-    assert.equal(p!.telegramLink, "https://t.me/rahulsharma");
+    assert.equal(p!.telegramLink, "https://t.me/RahulSharma");
     assert.equal(p!.phoneNumber, "9876543210");
     assert.equal(p!.mustChangePassword, true);
   });
@@ -143,7 +134,7 @@ describe("IB lead onboarding", () => {
     await run();
     const again = await run({ color: "#be123c", name: "Someone Else" });
     assert.equal(tg.state.created.length, 1);
-    assert.equal(tg.state.messages.length, 1);
+    assert.equal(tg.state.exported, 1);
     assert.equal(await Partner.countDocuments(), 1);
     assert.equal(again.name, "Rahul Sharma");
     assert.equal(again.color, "#0f766e");
@@ -157,8 +148,8 @@ describe("IB lead onboarding", () => {
   });
 
   it("tries a close variation when the username is taken", async () => {
-    tg.state.takenNames.add("rahulsharma");
-    assert.equal((await run()).channel.link, "https://t.me/rahulsharma_trading");
+    tg.state.takenNames.add("RahulSharma");
+    assert.equal((await run()).channel.link, "https://t.me/RahulSharma_Trading");
   });
 
   it("keeps the page when the channel fails, and a retry only creates the channel", async () => {
@@ -175,7 +166,7 @@ describe("IB lead onboarding", () => {
     assert.equal(second.channel.status, "done");
     assert.equal(second.page.url, first.page.url);
     assert.equal(await Partner.countDocuments(), 1);
-    assert.equal((await Partner.findOne().lean())!.telegramLink, "https://t.me/rahulsharma");
+    assert.equal((await Partner.findOne().lean())!.telegramLink, "https://t.me/RahulSharma");
   });
 
   it("finishes the same channel when only the username failed", async () => {
@@ -198,12 +189,22 @@ describe("IB lead onboarding", () => {
     assert.equal(tg.state.created.length, 1);
   });
 
-  it("shows the invite link when privacy blocks the invitation, then promotes whoever used it", async () => {
+  it("capitalises the channel title and username", async () => {
+    await run({ name: "rahul sharma" });
+    assert.equal(tg.state.created[0].title, "Rahul Sharma");
+    assert.equal(tg.state.created[0].username, "RahulSharma");
+  });
+
+  it("uses the preferred username, with a trading word when it is taken", async () => {
+    tg.state.takenNames.add("Gold_Room");
+    assert.equal((await run({ preferredUsername: "@gold_room" })).channel.link, "https://t.me/Gold_Room_Trading");
+  });
+
+  it("shows the invite link when the phone is hidden, then promotes whoever used it", async () => {
     tg.state.hasPhone = false;
     const d = await run();
     assert.equal(d.invitation!.status, "manual");
     assert.equal(d.invitation!.inviteLink, "https://t.me/+invite1000");
-    assert.match(d.message!, /Please join with this invite link so we can make you admin: https:\/\/t\.me\/\+invite1000/);
 
     tg.state.joiners = [{ id: "88", accessHash: "3", name: "Rahul S" }];
     const checked = await lib.getOnboardingJob("ib-experts:lead:1", true);
@@ -212,12 +213,35 @@ describe("IB lead onboarding", () => {
     assert.deepEqual(tg.state.admins, ["88"]);
   });
 
-  it("treats a blocked message as manual, and makes them admin once they join", async () => {
-    tg.state.privacyBlocked = true;
-    assert.equal((await run()).invitation!.status, "manual");
-    assert.equal((await lib.getOnboardingJob("ib-experts:lead:1", true))!.invitation!.status, "manual");
+  it("makes them admin by phone however they joined, or by the link with another account", async () => {
+    await run();
     tg.state.members.add("77");
     assert.equal((await lib.getOnboardingJob("ib-experts:lead:1", true))!.invitation!.status, "admin");
+
+    tg.state.members.clear();
+    await run({ externalRef: "ib-experts:lead:2", email: "two@example.com" });
+    tg.state.joiners = [{ id: "88", accessHash: "3", name: "Rahul S" }];
+    assert.equal((await lib.getOnboardingJob("ib-experts:lead:2", true))!.invitation!.status, "admin");
+    assert.deepEqual(tg.state.admins, ["77", "88"]);
+  });
+
+  it("does not guess when several people used the link", async () => {
+    tg.state.hasPhone = false;
+    await run();
+    tg.state.joiners = [{ id: "88", accessHash: "3", name: "A" }, { id: "89", accessHash: "3", name: "B" }];
+    const d = await lib.getOnboardingJob("ib-experts:lead:1", true);
+    assert.equal(d!.invitation!.status, "manual");
+    assert.match(d!.invitation!.error!, /Several people/);
+    assert.deepEqual(tg.state.admins, []);
+  });
+
+  it("replaces an old single-use link once, if nobody has joined with it", async () => {
+    await run();
+    await Onboarding.updateMany({}, { $set: { "invite.reusable": false, "invite.status": "sent" } });
+    const d = await lib.getOnboardingJob("ib-experts:lead:1", true);
+    assert.equal(d!.invitation!.inviteLink, "https://t.me/+invite1000-2");
+    await lib.getOnboardingJob("ib-experts:lead:1", true);
+    assert.equal(tg.state.exported, 2);
   });
 
   it("retries a failed promotion from the scheduler", async () => {
@@ -237,7 +261,7 @@ describe("IB lead onboarding", () => {
     assert.equal(d.channel.link, "https://t.me/rahul_calls");
     assert.equal(d.invitation, null);
     assert.equal(tg.state.created.length, 0);
-    assert.equal(tg.state.messages.length, 0);
+    assert.equal(tg.state.exported, 0);
     assert.match(d.message!, /Please log in to the partner portal and complete the remaining onboarding steps\.$/);
     assert.doesNotMatch(d.message!, /Channel:/);
   });
@@ -288,9 +312,13 @@ describe("IB lead onboarding", () => {
 
   it("derives usernames and default passwords from the name", () => {
     assert.equal(lib.defaultPassword("dr. anil kumar"), "Anil@123");
-    assert.equal(lib.usernameCandidates("José Peña", "x@y.com")[0], "josepena");
-    assert.equal(lib.usernameCandidates("राहुल", "trader.raj@y.com")[0], "traderraj");
-    for (const u of lib.usernameCandidates("Om", "om@y.com")) assert.match(u, /^[a-z][a-z0-9_]{4,31}$/);
+    assert.equal(lib.usernameCandidates("José Peña", "x@y.com")[0], "JosePena");
+    assert.equal(lib.usernameCandidates("राहुल", "trader.raj@y.com")[0], "TraderRaj");
+    for (const u of lib.usernameCandidates("Om", "om@y.com")) assert.match(u, /^[A-Z][A-Za-z0-9_]{4,31}$/);
+    // Digits come last, one digit first, then two, and so on.
+    const digits = lib.usernameCandidates("Rahul Sharma", "x@y.com").flatMap((u) => /^RahulSharma(\d+)$/.exec(u)?.[1].length ?? []);
+    assert.deepEqual(digits, [...digits].sort((a, b) => a - b));
+    assert.equal(digits.filter((n) => n === 1).length, 9);
   });
 
   it("is closed without the shared secret", async () => {

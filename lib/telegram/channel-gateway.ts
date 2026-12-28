@@ -28,6 +28,8 @@ export interface ChannelGateway {
   exportInvite(channel: ChannelRef, options?: { once?: boolean }): Promise<string>;
   findUserByPhone(phone: string, name: string): Promise<UserRef | null>;
   isMember(channel: ChannelRef, user: UserRef): Promise<boolean>;
+  /** Plain subscribers, newest first: no bots, admins or ourselves. */
+  listMembers(channel: ChannelRef): Promise<UserRef[]>;
   inviteJoiners(channel: ChannelRef, link: string): Promise<UserRef[]>;
   promote(channel: ChannelRef, user: UserRef): Promise<void>;
   /** Makes a bot an admin who can post, edit and delete. */
@@ -152,6 +154,12 @@ async function openReal(sessionEnc: string): Promise<ChannelGateway> {
         if (/USER_NOT_PARTICIPANT/.test(codeOf(e))) return false;
         throw e;
       }
+    },
+    async listMembers(channel) {
+      const r = await client.invoke(new Api.channels.GetParticipants({ channel: channelOf(channel), filter: new Api.ChannelParticipantsRecent(), offset: 0, limit: 50, hash: big("0") }));
+      if (!(r instanceof Api.channels.ChannelParticipants)) return [];
+      const plain = new Set(r.participants.map((p) => (p instanceof Api.ChannelParticipant ? String(p.userId) : "")));
+      return r.users.filter((u): u is ApiNs.User => u instanceof Api.User && plain.has(String(u.id)) && !u.bot && !u.deleted).map(refOf);
     },
     async inviteJoiners(channel, link) {
       const r = await client.invoke(new Api.messages.GetChatInviteImporters({

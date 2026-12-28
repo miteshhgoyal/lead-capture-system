@@ -90,6 +90,49 @@ function TeamConnect({ onConnected }: { onConnected: () => void }) {
   );
 }
 
+/** A link to send to anyone who should connect their own channels. It lasts until a new one is made. */
+function ShareLink() {
+  const { showToast } = useToast();
+  const url = `${M}/channels/link`;
+  const link = useApi<{ url: string | null; people: number }>(url);
+  const [busy, setBusy] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+
+  const make = async () => {
+    setBusy(true);
+    try {
+      await api(url, { body: {} });
+      link.reload();
+      setConfirm(false);
+      showToast("New link ready", "success");
+    } catch (e) {
+      showToast((e as Error).message, "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const copy = () => navigator.clipboard.writeText(link.data!.url!).then(() => showToast("Link copied", "success"), () => showToast("Could not copy. Select the link and copy it.", "error"));
+
+  if (!link.data) return link.error ? <p className="mb-3 text-sm text-warm-gray">The share link is not available right now.</p> : null;
+  return (
+    <div className="mb-3 space-y-2 rounded-lg border border-stone-border p-3 text-sm">
+      <p className="font-medium text-ink-black">Share a connect link</p>
+      <p className="text-xs text-warm-gray">Whoever you send it to taps Start, then adds the bot to their channel. It works for any number of people and channels, does not expire, and the channels connect to your account.</p>
+      {link.data.url ? (
+        <>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Input readOnly aria-label="Connect link" value={link.data.url} onFocus={(e) => e.target.select()} />
+            <Button size="sm" onClick={copy}>Copy</Button>
+            <Button size="sm" variant="secondary" onClick={() => setConfirm(true)}>Regenerate</Button>
+          </div>
+          <p className="text-xs text-warm-gray">{link.data.people} {link.data.people === 1 ? "person has" : "people have"} used this link.</p>
+        </>
+      ) : <Button size="sm" variant="secondary" loading={busy} onClick={make}>Create link</Button>}
+      <ConfirmDialog isOpen={confirm} title="Make a new link?" message="The old link stops working, also for people who already used it. Channels already connected stay." loading={busy} onCancel={() => setConfirm(false)} onConfirm={() => void make()} />
+    </div>
+  );
+}
+
 export function Connections({ options }: { options: Options }) {
   const { showToast } = useToast();
   const bots = useApi<{ bots: Bot[]; encryptionReady: boolean }>(`${M}/bots`);
@@ -174,6 +217,7 @@ export function Connections({ options }: { options: Options }) {
       <Card className="lg:col-span-2">
         <CardHeader title="Channels" description="Press Connect a channel, tap Start in Telegram, then choose your channel. Each channel has one owner and one bot." />
         <TeamConnect onConnected={() => { channels.reload(); showToast("Channel connected", "success"); }} />
+        <ShareLink />
         {state(channels) ?? (channels.data!.channels.length ? (
           <ul className="divide-y divide-stone-border">
             {channels.data!.channels.map((c) => (

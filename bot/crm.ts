@@ -8,9 +8,11 @@
  * updated()  title / @username changed
  * Tests swap the implementation with setCrm().
  */
+import { randomBytes } from "node:crypto";
 import type { Types } from "mongoose";
 import { dbConnect } from "@/lib/db";
 import { ChannelReservation } from "@/lib/models/ChannelReservation";
+import { ConnectLink } from "@/lib/models/ConnectLink";
 import { ConnectToken } from "@/lib/models/ConnectToken";
 import { Partner } from "@/lib/models/Partner";
 import { TelegramGroup, type TelegramChatType } from "@/lib/models/TelegramGroup";
@@ -37,7 +39,7 @@ export interface Crm {
   isLinked(chatId: string): Promise<boolean>;
   connect(input: ConnectInput): Promise<ConnectResult>;
   /** "/start connect_TOKEN" in a private chat: ties a Connect request to this Telegram account. */
-  bind?(token: string, user: { id: number }): Promise<{ ok: true; name: string } | { ok: false }>;
+  bind?(token: string, user: { id: number }): Promise<{ ok: true; name: string; lasting?: boolean } | { ok: false }>;
   removed(chatId: string, reason: string): Promise<void>;
   migrated(oldId: string, newId: string): Promise<void>;
   updated(chatId: string, info: { title?: string; username?: string | null }): Promise<void>;
@@ -123,6 +125,13 @@ async function connect(input: ConnectInput): Promise<ConnectResult> {
   }
 
   if (!partner) {
+    // They started the bot from someone's lasting link: the channel is that owner's.
+    const link = addedBy ? await ConnectLink.findOne({ users: addedBy }).sort({ updatedAt: -1 }).lean() : null;
+    if (link) {
+      const s = await ConnectToken.create({ token: randomBytes(16).toString("base64url"), kind: "team", ownerAdminId: link.ownerAdminId, telegramUserId: addedBy, expiresAt: new Date(now.getTime() + 60_000) });
+      const r = await attachTeamChannel(s, chat);
+      return r.ok ? { ok: true, partnerName: "their own account", message: r.message, tell: true } : { ok: false, error: r.error, message: r.message, tell: true };
+    }
     return { ok: false, error: "no_session", message: "Press Connect in your dashboard first, tap Start in this chat, then add the bot again." };
   }
   const r = await attachChannel(partner, session, chat);
@@ -144,7 +153,14 @@ export const mongoCrm: Crm = {
       { $set: { telegramUserId: String(user.id), boundAt: now } },
       { returnDocument: "after" }
     ).lean();
-    if (!s) return { ok: false };
+    if (!s) {
+      const link = await ConnectLink.findOneAndUpdate({ code: token }, { $addToSet: { users: String(user.id) } }, { returnDocument: "after" }).lean();
+      if (!link) return { ok: false };
+      // Their latest link wins.
+      await ConnectLink.updateMany({ _id: { $ne: link._id } }, { $pull: { users: String(user.id) } });
+      const owner = link.ownerAdminId ? await AdminUser.findById(link.ownerAdminId).select("name email").lean() : null;
+      return { ok: true, lasting: true, name: link.ownerAdminId ? owner?.name || owner?.email || "our team" : "the admin" };
+    }
     if (s.kind !== "team") return { ok: true, name: (await Partner.findById(s.partnerId).select("name").lean())?.name ?? "your" };
     const a = s.ownerAdminId ? await AdminUser.findById(s.ownerAdminId).select("name email").lean() : null;
     return { ok: true, name: a ? a.name || a.email : "the admin" };

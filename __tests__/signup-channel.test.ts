@@ -18,7 +18,7 @@ describe("instant channel on sign-up", () => {
   let dbConnect: typeof import("../lib/db").dbConnect;
   let ChannelReservation: typeof import("../lib/models/ChannelReservation").ChannelReservation;
   const realFetch = globalThis.fetch;
-  const state = { created: 0, bots: [] as string[], botFails: false, joiners: [] as { id: string; accessHash: string }[], admins: [] as string[], onceLinks: 0 };
+  const state = { created: 0, bots: [] as string[], botFails: false, joiners: [] as { id: string; accessHash: string }[], admins: [] as string[], onceLinks: 0, members: [] as { id: string; accessHash: string; name: string }[] };
   const gateway = {
     createChannel: async () => ({ id: String(500 + state.created++), accessHash: "9" }),
     findCreated: async () => [],
@@ -28,6 +28,7 @@ describe("instant channel on sign-up", () => {
     inviteJoiners: async () => state.joiners,
     isMember: async () => true,
     findUserByPhone: async () => null,
+    listMembers: async () => state.members,
     promote: async (_c: unknown, u: { id: string }) => void state.admins.push(u.id),
     addBot: async (_c: unknown, username: string) => {
       if (state.botFails) throw new Error("FRESH_CHANGE_ADMINS_FORBIDDEN");
@@ -51,7 +52,7 @@ describe("instant channel on sign-up", () => {
     const { seal } = await import("../lib/secret-box");
     await TelegramSession.create({ status: "active", sessionEnc: seal("fake"), ownerAdminId: null });
     (await import("../lib/telegram/channel-gateway")).setChannelGateway(async () => gateway);
-    Object.assign(state, { created: 0, bots: [], botFails: false, joiners: [], admins: [], onceLinks: 0 });
+    Object.assign(state, { created: 0, bots: [], botFails: false, joiners: [], admins: [], onceLinks: 0, members: [] });
   });
 
   after(async () => {
@@ -104,7 +105,12 @@ describe("instant channel on sign-up", () => {
 
     const invite = "https://t.me/+owner1";
     assert.deepEqual(await lib.makeOwnerAdmin(partner, false), { admin: false, invite });
-    assert.deepEqual(await lib.makeOwnerAdmin(partner, true), { admin: false, invite });
+    assert.deepEqual(await lib.makeOwnerAdmin(partner, true), { admin: false, invite, members: [] });
+    // Another number, joined through the lead link: they pick themselves, and only a subscriber can be picked.
+    state.members = [{ id: "88", accessHash: "3", name: "Rahul (@rahul2)" }];
+    assert.deepEqual(await lib.makeOwnerAdmin(partner, true), { admin: false, invite, members: [{ id: "88", name: "Rahul (@rahul2)" }] });
+    assert.equal((await lib.makeOwnerAdmin(partner, true, "999"))!.admin, false);
+    assert.deepEqual(state.admins, []);
     state.joiners = [{ id: "77", accessHash: "2" }];
     assert.deepEqual(await lib.makeOwnerAdmin(partner, true), { admin: true, invite: null });
     assert.deepEqual(state.admins, ["77"]);

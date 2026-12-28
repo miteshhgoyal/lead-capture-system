@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, ExternalLink, Send } from "lucide-react";
 import { Button, Card } from "@/components/admin/AdminPrimitives";
 
-const NOT_YET = "We can't see you in the channel yet. Join with the link, then press again. Already a member? Leave the channel and join again with this link.";
+const NOBODY = "Nobody has joined the channel yet. Open the link, press Join in Telegram, then try again.";
+const PICK = "We couldn't tell which account is yours. Pick it below.";
 
 /** For a channel we made: the partner joins with their own invite link and is made admin. */
 export function ChannelAdminCard({ title, initialInvite }: { title: string; initialInvite: string | null }) {
@@ -12,20 +13,22 @@ export function ChannelAdminCard({ title, initialInvite }: { title: string; init
   const [admin, setAdmin] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
+  const [members, setMembers] = useState<{ id: string; name: string }[]>([]);
   /** They opened the link: look once when they come back to this tab. */
   const opened = useRef(false);
   const asked = useRef(false);
 
-  const ask = useCallback(async (check: boolean) => {
+  const ask = useCallback(async (check: boolean, userId?: string) => {
     setBusy(true);
     setNote("");
     try {
-      const res = await fetch("/api/partner/channel-admin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ check }) });
-      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; admin?: boolean; invite?: string | null; error?: string };
+      const res = await fetch("/api/partner/channel-admin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ check, userId }) });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; admin?: boolean; invite?: string | null; members?: { id: string; name: string }[]; error?: string };
       if (!res.ok || !data.ok) return setNote(data.error ?? "Something went wrong. Please try again.");
       if (data.admin) return setAdmin(true);
       setInvite(data.invite ?? null);
-      if (check) setNote(NOT_YET);
+      setMembers(data.members ?? []);
+      if (check) setNote(data.members?.length ? PICK : NOBODY);
     } catch {
       setNote("Network error. Please try again.");
     } finally {
@@ -78,6 +81,16 @@ export function ChannelAdminCard({ title, initialInvite }: { title: string; init
             </Button>
           </div>
           {note && <p role="alert" className="text-xs font-medium text-warn">{note}</p>}
+          {members.length > 0 && (
+            <ul className="max-h-60 divide-y divide-stone-border overflow-auto rounded-lg border border-stone-border">
+              {members.map((m) => (
+                <li key={m.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm text-ink-black">
+                  <span className="min-w-0 truncate">{m.name}</span>
+                  <Button size="sm" variant="secondary" disabled={busy} onClick={() => ask(true, m.id)}>This is me</Button>
+                </li>
+              ))}
+            </ul>
+          )}
         </>
       )}
     </Card>

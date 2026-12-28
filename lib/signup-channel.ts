@@ -112,11 +112,19 @@ export async function ownerChannel(partner: Pick<Owner, "_id" | "telegramLink">)
   return r?.chatId ? { id: String(r._id), title: r.title, invite: r.ownerInvite ?? null } : null;
 }
 
+export interface OwnerAdminResult {
+  admin: boolean;
+  invite: string | null;
+  /** Subscribers to pick yourself from, when we could not tell which one is the partner. */
+  members?: { id: string; name: string }[];
+}
+
 /**
  * Gives the partner their invite link and, with `check`, makes them admin once they are in: whoever joined with
- * that link, else the account of their phone number (they may have joined through the lead link first).
+ * that link, else the account of their phone number. Otherwise (another number, or they joined through the lead
+ * link) they pick themselves from the subscribers and come back with `userId`.
  */
-export async function makeOwnerAdmin(partner: Owner, check: boolean): Promise<{ admin: boolean; invite: string | null } | null> {
+export async function makeOwnerAdmin(partner: Owner, check: boolean, userId?: string): Promise<OwnerAdminResult | null> {
   const open = await ownerChannel(partner);
   if (!open) return null;
   const sessionId = (await ChannelReservation.findById(open.id).select("sessionId").lean())?.sessionId ?? null;
@@ -130,17 +138,21 @@ export async function makeOwnerAdmin(partner: Owner, check: boolean): Promise<{ 
     if (!job.ownerInvite) await newInvite();
     if (!check) return { admin: false, invite: job.ownerInvite! };
 
-    const joiners = await tg.inviteJoiners(channel, job.ownerInvite!);
     let user: UserRef | null = null;
-    for (const joiner of joiners) if (!user && (await tg.isMember(channel, joiner))) user = joiner;
-    if (!user && partner.phoneNumber) {
-      const found = await tg.findUserByPhone(`${partner.phoneCountryCode ?? ""}${partner.phoneNumber}`, partner.name).catch(() => null);
-      if (found && (await tg.isMember(channel, found))) user = found;
+    if (userId) user = (await tg.listMembers(channel)).find((m) => m.id === userId) ?? null;
+    else {
+      const joiners = await tg.inviteJoiners(channel, job.ownerInvite!);
+      for (const joiner of joiners) if (!user && (await tg.isMember(channel, joiner))) user = joiner;
+      if (!user && partner.phoneNumber) {
+        const found = await tg.findUserByPhone(`${partner.phoneCountryCode ?? ""}${partner.phoneNumber}`, partner.name).catch(() => null);
+        if (found && (await tg.isMember(channel, found))) user = found;
+      }
+      // The one-person link is used up and they are gone again: give them another.
+      if (!user && joiners.length) await newInvite();
     }
     if (!user) {
-      // The one-person link is used up and they are gone again: give them another.
-      if (joiners.length) await newInvite();
-      return { admin: false, invite: job.ownerInvite! };
+      const members = (await tg.listMembers(channel)).map((m) => ({ id: m.id, name: m.name || "Unnamed account" }));
+      return { admin: false, invite: job.ownerInvite!, members };
     }
     await tg.promote(channel, user);
     job.adminAt = new Date();

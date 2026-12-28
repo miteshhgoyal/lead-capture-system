@@ -37,6 +37,8 @@ import {
 } from "@/components/partner/PartnerLeadsInsights";
 import { ShareLinkCard } from "./PortalClient";
 import { OnboardingCard } from "./OnboardingCard";
+import { ChannelAdminCard } from "./ChannelAdminCard";
+import { ownerChannel } from "@/lib/signup-channel";
 import { getOnboarding } from "@/lib/onboarding";
 import { cacheWrap } from "@/lib/redis";
 import { partnerDashKey } from "@/lib/partner-auth";
@@ -108,11 +110,12 @@ export default async function PartnerDashboardPage() {
     return { total, today, week, recent, leadsByDayRaw, statusRaw, capitalRaw, experienceRaw, stateRaw };
   };
 
-  const [paymentsData, stats, pendingTelegram, onboarding] = await Promise.all([
+  const [paymentsData, stats, pendingTelegram, onboarding, channel] = await Promise.all([
     getSinglePartnerPayments(partner),
     cacheWrap(partnerDashKey(partner._id), 20, loadLeadStats, { l1TtlMs: 10_000 }),
     countPendingApprovals(partner._id),
     getOnboarding(partner),
+    ownerChannel(partner),
   ]);
   const { total, today, week, leadsByDayRaw, statusRaw, capitalRaw, experienceRaw, stateRaw } = stats;
   const recent = stats.recent.map((l) => ({ ...l, createdAt: new Date(l.createdAt) }));
@@ -160,6 +163,8 @@ export default async function PartnerDashboardPage() {
       />
 
       <ShareLinkCard slug={partner.slug} />
+
+      {channel && <ChannelAdminCard title={channel.title} initialInvite={channel.invite} />}
 
       <OnboardingCard data={onboarding} slug={partner.slug} />
 

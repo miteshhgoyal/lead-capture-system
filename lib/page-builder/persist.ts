@@ -7,6 +7,7 @@ import { generatePartnerPage, type GenerateOptions } from "./generate";
 import { preserveLockedSections } from "./section-ops";
 import type { PartnerPageConfig } from "./types";
 import { generateProgramPage } from "./program";
+import { findStyleSpec } from "./styles";
 import { RETIRED_TEMPLATE_ID } from "../page-style";
 import { hasPageConfig } from "./validate";
 
@@ -72,6 +73,12 @@ export async function regeneratePartnerPage(id: string | Types.ObjectId, options
   await Partner.updateOne({ _id: partner._id }, { $set: toUpdate(generated) });
   await cacheDel(`partner:session:${String(partner._id)}`, `partner:page:${partner.slug}`);
   return generated;
+}
+
+/** A page switched to light whose style only exists in dark is shuffled into one that has a light look. */
+export async function fitPageToColorMode(partner: Pick<IPartner, "_id" | "colorMode" | "themeConfig">): Promise<void> {
+  const style = partner.themeConfig?.styleId ? findStyleSpec(partner.themeConfig.styleId) : null;
+  if (partner.colorMode === "light" && style && !style.allowedModes.includes("light")) await regeneratePartnerPage(partner._id);
 }
 
 /** The $set payload that stores a generated page on a partner document. */

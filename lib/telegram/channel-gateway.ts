@@ -24,11 +24,14 @@ export interface ChannelGateway {
   currentUsername(channel: ChannelRef): Promise<string | null>;
   setUsername(channel: ChannelRef, username: string): Promise<"ok" | "taken">;
   inspect(link: { username: string } | { inviteHash: string }): Promise<{ ok: true; title: string } | { ok: false; reason: string }>;
-  exportInvite(channel: ChannelRef): Promise<string>;
+  /** `once`: a link only one person can join with. */
+  exportInvite(channel: ChannelRef, options?: { once?: boolean }): Promise<string>;
   findUserByPhone(phone: string, name: string): Promise<UserRef | null>;
   isMember(channel: ChannelRef, user: UserRef): Promise<boolean>;
   inviteJoiners(channel: ChannelRef, link: string): Promise<UserRef[]>;
   promote(channel: ChannelRef, user: UserRef): Promise<void>;
+  /** Makes a bot an admin who can post, edit and delete. */
+  addBot(channel: ChannelRef, username: string): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -127,8 +130,9 @@ async function openReal(sessionEnc: string): Promise<ChannelGateway> {
         throw e;
       }
     },
-    async exportInvite(channel) {
-      const r = await client.invoke(new Api.messages.ExportChatInvite({ peer: channelPeer(channel), title: "Partner invite" }));
+    async exportInvite(channel, options) {
+      const limit = options?.once ? { title: "Owner invite", usageLimit: 1 } : { title: "Partner invite" };
+      const r = await client.invoke(new Api.messages.ExportChatInvite({ peer: channelPeer(channel), ...limit }));
       if (!(r instanceof Api.ChatInviteExported)) throw new TelegramError("Telegram did not return an invite link. Please retry.");
       return r.link;
     },
@@ -165,6 +169,17 @@ async function openReal(sessionEnc: string): Promise<ChannelGateway> {
           addAdmins: true, manageCall: true, pinMessages: true,
         }),
         rank: "Admin",
+      }));
+    },
+    async addBot(channel, username) {
+      const r = await client.invoke(new Api.contacts.ResolveUsername({ username }));
+      const bot = r.users.find((u): u is ApiNs.User => u instanceof Api.User && Boolean(u.bot));
+      if (!bot) throw new TelegramError("Telegram did not find the bot. Check BOT_TOKEN.");
+      await client.invoke(new Api.channels.EditAdmin({
+        channel: channelOf(channel),
+        userId: userOf(refOf(bot)),
+        adminRights: new Api.ChatAdminRights({ postMessages: true, editMessages: true, deleteMessages: true, inviteUsers: true }),
+        rank: "",
       }));
     },
     close: async () => void (await client.destroy().catch(() => undefined)),

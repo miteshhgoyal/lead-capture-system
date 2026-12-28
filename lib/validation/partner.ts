@@ -1,5 +1,6 @@
 import { LOGO_STYLES } from "@/lib/logo-style";
 import { PAGE_STYLES } from "@/lib/page-style";
+import { COLOR_MODES } from "@/lib/color-mode";
 import { z } from "zod";
 import { dialCodeSchema, emailSchema, phoneNumberSchema } from "./contact";
 import { ARCHETYPES, CTA_MODES, TONES } from "../page-builder/types";
@@ -114,6 +115,7 @@ export const PartnerSchema = z.object({
   logoUrl: z.string().trim().optional(),
   logoStyle: z.enum(LOGO_STYLES).optional(),
   pageStyle: z.enum(PAGE_STYLES).optional(),
+  colorMode: z.enum(COLOR_MODES).optional(),
   faviconUrl: z.string().trim().optional(),
   theme: z
     .object({

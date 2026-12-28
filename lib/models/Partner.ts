@@ -1,5 +1,6 @@
 import { LOGO_STYLES, type LogoStyle } from "@/lib/logo-style";
 import { PAGE_STYLES, type PageStyle } from "@/lib/page-style";
+import { COLOR_MODES, type ColorMode } from "@/lib/color-mode";
 import { Schema, type Model, type Types } from "mongoose";
 import { defineModel } from "./define";
 import type { HeroMedia } from "../page-builder/image-heroes";
@@ -99,6 +100,8 @@ export interface IPartner {
   logoStyle?: LogoStyle;
   /** "minimal" = hero with the lead form and a few cards. Missing = "full". */
   pageStyle?: PageStyle;
+  /** Light / dark page. Missing = "auto". */
+  colorMode?: ColorMode;
   faviconUrl?: string;
   theme: IPartnerTheme;
   testimonials?: PartnerTestimonial[];
@@ -216,6 +219,7 @@ const partnerSchema = new Schema<IPartner>(
     logoUrl: { type: String, trim: true },
     logoStyle: { type: String, enum: LOGO_STYLES, default: "logo" },
     pageStyle: { type: String, enum: PAGE_STYLES, default: "full" },
+    colorMode: { type: String, enum: COLOR_MODES, default: "auto" },
     faviconUrl: { type: String, trim: true },
     theme: { type: partnerThemeSchema, default: () => ({}) },
     testimonials: { type: [testimonialSchema], default: [] },

@@ -6,6 +6,7 @@ import { hashPasswordAsync } from "@/lib/admin-auth";
 import { createPartnerSession, primePartnerSessionCache } from "@/lib/partner-auth";
 import { generatePartnerPage } from "@/lib/page-builder/generate";
 import { checkMobile } from "@/lib/validation/contact";
+import { claimSignupChannel, pendingSignupChannel } from "@/lib/signup-channel";
 
 export type SignupResult = { ok: true; slug: string } | { ok: false; status: number; error: string };
 
@@ -14,7 +15,7 @@ export async function signupPartner(body: unknown): Promise<SignupResult> {
   const parsed = PartnerSignupSchema.safeParse(body);
   if (!parsed.success) return { ok: false, status: 400, error: parsed.error.issues[0]?.message ?? "Invalid details" };
 
-  const { hp_company, password, loginId, primaryColor, whatsappGroupLink, logoUrl, archetype, brief, ...rest } = parsed.data;
+  const { hp_company, password, loginId, primaryColor, whatsappGroupLink, logoUrl, archetype, brief, channelToken, ...rest } = parsed.data;
   if (hp_company && hp_company.trim()) return { ok: true, slug: rest.slug }; // bot: fake success
   const mobile = checkMobile(rest.phoneCountryCode, rest.phoneNumber);
   if (!mobile.ok) return { ok: false, status: 400, error: mobile.error };
@@ -33,6 +34,9 @@ export async function signupPartner(body: unknown): Promise<SignupResult> {
   if (conflict) return { ok: false, status: 409, error: "That login ID / email is already in use." };
 
   try {
+    // A channel we made for this sign-up: its link is ours to set, not the browser's.
+    const made = channelToken ? await pendingSignupChannel(channelToken) : null;
+    if (made) rest.telegramLink = made.link;
     const partner = await Partner.create({
       ...rest,
       whatsappGroupLink: whatsappGroupLink || undefined,
@@ -44,7 +48,7 @@ export async function signupPartner(body: unknown): Promise<SignupResult> {
       createdBy: "self-signup",
       // Layout, copy, theme and section order are randomised once here, like admin-created partners.
       ...generatePartnerPage(
-        { theme: { primaryColor }, name: rest.name, tagline: rest.tagline },
+        { theme: { primaryColor }, name: rest.name, tagline: rest.tagline, colorMode: rest.colorMode },
         {
           pro: true,
           archetype: archetype ?? brief?.archetype ?? "webinar",
@@ -53,6 +57,8 @@ export async function signupPartner(body: unknown): Promise<SignupResult> {
       ),
     });
 
+    // The page exists either way: a failed connection can be redone from the portal.
+    if (made) await claimSignupChannel(channelToken!, partner).catch((e) => console.error("[partners/signup] channel", e instanceof Error ? e.message : e));
     void invalidateAdminTree().catch(() => {});
     await Promise.all([
       createPartnerSession({ _id: partner._id, passwordHash }),

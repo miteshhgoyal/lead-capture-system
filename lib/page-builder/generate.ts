@@ -48,6 +48,8 @@ export interface GenerateSubject {
   theme?: { primaryColor?: string | null } | null;
   name?: string | null;
   tagline?: string | null;
+  /** The partner's light / dark choice. "auto" and missing leave it to the style. */
+  colorMode?: "auto" | "light" | "dark" | null;
 }
 
 export interface GenerateOptions {
@@ -170,6 +172,7 @@ export function generateProPartnerPage(partner: GenerateSubject = {}, options: G
     brief: options.brief,
     explicitStyleId: options.styleId,
     excludeStyleId: options.excludeStyleId,
+    mode: partner.colorMode && partner.colorMode !== "auto" ? partner.colorMode : undefined,
   });
 
   // The draw always happens so seeds stay stable. Webinar pages are trading classes, so a style's other

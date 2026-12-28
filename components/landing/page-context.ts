@@ -1,5 +1,6 @@
 import type { LogoStyle } from "@/lib/logo-style";
 import type { PageStyle } from "@/lib/page-style";
+import type { ColorMode } from "@/lib/color-mode";
 import type { SiteSettingsData } from "@/lib/defaults";
 import { getArchetypeWidgetBundle } from "@/lib/page-builder/archetype-data";
 import { fillString, resolveSectionContent, type PlaceholderVars } from "@/lib/page-builder/resolve";
@@ -31,6 +32,7 @@ export interface PartnerView {
   logoUrl?: string;
   logoStyle?: LogoStyle;
   pageStyle?: PageStyle;
+  colorMode?: ColorMode;
   theme?: { primaryColor?: string };
   testimonials?: PartnerTestimonial[];
   introVideoUrl?: string;

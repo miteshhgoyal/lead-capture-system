@@ -51,12 +51,13 @@ function chooseFamily(
   rng: Rng,
   archetype: Archetype,
   tone: Tone,
-  options: { explicitStyleId?: string; excludeStyleId?: string }
+  options: { explicitStyleId?: string; excludeStyleId?: string; mode?: SurfaceMode }
 ): StyleSpec {
   const explicit = findStyleSpec(options.explicitStyleId);
   if (explicit) return explicit;
 
-  const wantDark = rng() < DARK_TARGET_BY_ARCHETYPE[archetype];
+  // Dark-only styles have no light look, so a "light" page never draws them. Every other style has a dark one.
+  const wantDark = rng() < DARK_TARGET_BY_ARCHETYPE[archetype] && options.mode !== "light";
   const byArch = PRO_STYLES.filter((s) => s.archetypes.includes(archetype));
   const modeMatched = byArch.filter((s) =>
     wantDark ? s.allowedModes.includes("dark") && s.defaultMode === "dark" : s.defaultMode === "light"
@@ -152,6 +153,7 @@ export function pickArtDirection(
     brief?: Partial<Brief>;
     explicitStyleId?: string;
     excludeStyleId?: string;
+    mode?: SurfaceMode;
     defaultOrder?: readonly SectionKey[];
   } = {}
 ): { artDirection: ArtDirectionSpec; style: StyleSpec; tone: Tone } {
@@ -161,15 +163,17 @@ export function pickArtDirection(
   const style = chooseFamily(rng, archetype, tone, {
     explicitStyleId: options.explicitStyleId,
     excludeStyleId: options.excludeStyleId,
+    mode: options.mode,
   });
 
-  const mode: SurfaceMode = options.explicitStyleId
+  const drawn: SurfaceMode = options.explicitStyleId
     ? style.defaultMode
     : style.allowedModes.length > 1
       ? rng() < DARK_TARGET_BY_ARCHETYPE[archetype]
         ? "dark"
         : "light"
       : style.defaultMode;
+  const mode: SurfaceMode = options.mode ?? drawn;
 
   const paletteId = pick(rng, style.paletteIds);
   const fontPairing = options.explicitStyleId ? style.fontPairing : pick(rng, style.allowedFontPairings);

@@ -55,6 +55,7 @@ function toPartnerView(partner: IPartner): PartnerView {
     logoUrl: partner.logoUrl,
     logoStyle: partner.logoStyle,
     pageStyle: partner.pageStyle,
+    colorMode: partner.colorMode,
     theme: { primaryColor: partner.theme?.primaryColor },
     testimonials: (partner.testimonials ?? []).map((t) => ({ name: t.name, role: t.role, quote: t.quote })),
     introVideoUrl: partner.introVideoUrl,

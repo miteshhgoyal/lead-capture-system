@@ -1,6 +1,7 @@
 import type { SiteSettingsData } from "@/lib/defaults";
 import { generatePartnerPage } from "@/lib/page-builder/generate";
 import { getProMotionPreset } from "@/lib/page-builder/motion-presets";
+import { ForcedColorMode } from "./ForcedColorMode";
 import { LandingPageClient } from "./LandingPageClient";
 import { resolvePage, type PagePlan, type PartnerView } from "./page-context";
 
@@ -31,12 +32,16 @@ export function LandingPage({
   const saved = page ?? ORIGINAL_PAGE;
   // A minimal page is the same design with only the header, the hero (with its form) and the footer.
   const minimal = isCustomPartner && formMode === "lead" && partner?.pageStyle === "minimal";
-  const plan: PagePlan = minimal ? { ...saved, sectionOrder: ["navbar", "hero", "footer"] } : saved;
+  const shaped: PagePlan = minimal ? { ...saved, sectionOrder: ["navbar", "hero", "footer"] } : saved;
+  const forced = isCustomPartner && partner?.colorMode && partner.colorMode !== "auto" ? partner.colorMode : null;
+  const plan: PagePlan = forced ? { ...shaped, themeConfig: { ...shaped.themeConfig, mode: forced } } : shaped;
   const resolved = resolvePage({ partner, settings, isCustomPartner, plan, preview, formMode });
   const proMotion = getProMotionPreset(plan.themeConfig.motionPreset);
   const animationStyle = proMotion ? proMotion.baseAnimationStyle : plan.themeConfig.animationStyle;
 
   return (
+    <>
+    {forced && <ForcedColorMode mode={forced} />}
     <LandingPageClient
       resolved={{
         order: resolved.order,
@@ -58,5 +63,6 @@ export function LandingPage({
       invertedSections={plan.themeConfig.invertedSections ?? plan.artDirection?.invertedSections}
       variantConfig={plan.variantConfig ?? plan.themeConfig.variantConfig}
     />
+    </>
   );
 }

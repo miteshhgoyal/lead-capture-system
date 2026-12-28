@@ -1,5 +1,6 @@
 import { LOGO_STYLES } from "@/lib/logo-style";
 import { PAGE_STYLES } from "@/lib/page-style";
+import { COLOR_MODES } from "@/lib/color-mode";
 import { z } from "zod";
 import { ARCHETYPES } from "../page-builder/types";
 import { HexColorRegex, PartnerSchema, BriefSchema } from "./partner";
@@ -66,6 +67,9 @@ export const PartnerSignupSchema = z.object({
   ...profileFields,
   primaryColor: profileFields.primaryColor.default("#3b36e0"),
   pageStyle: z.enum(PAGE_STYLES).optional(),
+  colorMode: z.enum(COLOR_MODES).optional(),
+  /** The channel made with "Create my channel instantly". */
+  channelToken: z.string().uuid().optional(),
   archetype: z.enum(ARCHETYPES).optional(),
   brief: BriefSchema.optional(),
   hp_company: z.string().optional(), // honeypot

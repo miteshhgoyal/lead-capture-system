@@ -1,12 +1,12 @@
 "use client";
 
 import { LogoStylePicker } from "@/components/ui/LogoStylePicker";
-import { PageStylePicker } from "@/components/ui/PageStylePicker";
-import type { PageStyle } from "@/lib/page-style";
+import { PAGE_STYLE_OPTIONS, type PageStyle } from "@/lib/page-style";
+import { COLOR_MODE_OPTIONS, type ColorMode } from "@/lib/color-mode";
 import { PROFILE_IMAGE, type LogoStyle } from "@/lib/logo-style";
-import { useEffect, useState, useTransition, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, useTransition, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
-import { Check, ImagePlus, Loader2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ImagePlus, Loader2, Zap } from "lucide-react";
 import { Button, Field, Input, Textarea } from "@/components/admin/AdminPrimitives";
 import { slugify } from "@/lib/validation/partner";
 import { getReadableTextColor } from "@/lib/theme-utils";
@@ -17,8 +17,48 @@ const PRESETS = ["#3b36e0", "#0ea5e9", "#10b981", "#f59e0b", "#ef4444", "#ec4899
 
 type SlugState = "idle" | "checking" | "ok" | "taken";
 
+const STEPS = ["Account", "Telegram", "Page", "Design"] as const;
+/** Remembers the channel token, so a reload finishes the same channel instead of making another. */
+const TOKEN_KEY = "fcl-signup-channel";
+
+function channelToken(): string {
+  let token = "";
+  try {
+    token = sessionStorage.getItem(TOKEN_KEY) ?? "";
+  } catch {
+    /* private mode */
+  }
+  if (!token) {
+    // randomUUID needs https; this also works on a plain http preview.
+    token = "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) => (Number(c) ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (Number(c) / 4)))).toString(16));
+    try {
+      sessionStorage.setItem(TOKEN_KEY, token);
+    } catch {
+      /* private mode */
+    }
+  }
+  return token;
+}
+
+function RadioCards<T extends string>({ legend, name, value, onChange, options }: { legend: string; name: string; value: T; onChange: (v: T) => void; options: readonly { value: T; label: string; hint: string }[] }) {
+  return (
+    <fieldset className="space-y-2">
+      <legend className="mb-2 text-xs font-medium text-ink">{legend}</legend>
+      {options.map((o) => (
+        <label key={o.value} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors ${value === o.value ? "border-accent bg-accent/5" : "border-hairline bg-bg hover:border-hairline-strong"}`}>
+          <input type="radio" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} className="mt-0.5 size-4 shrink-0 accent-[var(--accent)]" />
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold text-ink">{o.label}</span>
+            <span className="block text-xs text-mute">{o.hint}</span>
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
 /**
- * Single-step partner sign-up: captures partner credentials, links, and page branding in one view.
+ * Partner sign-up in four steps: account, Telegram channel, page branding, design.
  * Used in the hero of `/` and on /partner/join. On success the partner is signed in and sent to the portal.
  */
 export function PartnerSignupForm() {
@@ -40,6 +80,15 @@ export function PartnerSignupForm() {
   const [logoStyle, setLogoStyle] = useState<LogoStyle>("logo");
   const [primaryColor, setPrimaryColor] = useState("#3b36e0");
   const [pageStyle, setPageStyle] = useState<PageStyle>("full");
+  const [colorMode, setColorMode] = useState<ColorMode>("auto");
+
+  const [step, setStep] = useState(0);
+  /** Highest step reached: the tabs up to it can be opened again. */
+  const [reached, setReached] = useState(0);
+  const movedAt = useRef(0);
+  const [made, setMade] = useState<{ token: string; link: string; title: string } | null>(null);
+  const [making, setMaking] = useState(false);
+  const [channelError, setChannelError] = useState("");
 
   const [hp, setHp] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -91,18 +140,70 @@ export function PartnerSignupForm() {
     }
   };
 
+  const createChannel = async () => {
+    setChannelError("");
+    setMaking(true);
+    try {
+      const token = channelToken();
+      const res = await fetch("/api/partners/channel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, name, email: email.trim() }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; link?: string; title?: string; error?: string };
+      if (res.ok && data.ok && data.link) {
+        setMade({ token, link: data.link, title: data.title ?? name });
+        setTelegramLink(data.link);
+      } else setChannelError(data.error ?? "Could not create the channel. Paste your own channel link instead.");
+    } catch {
+      setChannelError("Network error. Please try again.");
+    } finally {
+      setMaking(false);
+    }
+  };
+
+  const goTo = (next: number) => {
+    setError("");
+    setStep(next);
+    setReached((r) => Math.max(r, next));
+  };
+
+  /** What is wrong on this step, beyond what the browser already checks on its fields. */
+  const problem = (at: number): string => {
+    if (at === 0) {
+      if (name.trim().length < 2) return "Enter your name.";
+      if (!/^\S+@\S+\.\S+$/.test(email.trim())) return "Enter a valid email address.";
+      if (password.length < 8) return "Password must be at least 8 characters.";
+      if (!/^\d{6,14}$/.test(phoneNumber.replace(/[\s-]/g, ""))) return "Enter a valid phone number (without the country code).";
+    }
+    if (at === 1 && !/^https?:\/\/\S+/i.test(telegramLink.trim())) return "Create a channel or paste your Telegram channel link.";
+    if (at === 2) {
+      if (slug.length < 2) return "Pick your page link.";
+      if (slugState === "taken") return slugReason || "That link is taken. Pick another.";
+    }
+    return "";
+  };
+
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    // A double click on "Next" must not press "Create my page" on the step it just opened.
+    if (e.timeStamp - movedAt.current < 400 || making) return;
     setError("");
-    if (password.length < 8) return setError("Password must be at least 8 characters.");
-    if (!/^\d{6,14}$/.test(phoneNumber.replace(/[\s-]/g, ""))) return setError("Enter a valid phone number (without the country code).");
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("Enter a valid email address.");
-    if (slugState === "taken") return setError(slugReason || "That link is taken. Pick another.");
+    for (let i = 0; i <= step; i++) {
+      const wrong = problem(i);
+      if (!wrong) continue;
+      if (i !== step) goTo(i);
+      return setError(wrong);
+    }
+    if (step < STEPS.length - 1) {
+      movedAt.current = e.timeStamp;
+      return goTo(step + 1);
+    }
     const normalizedEmail = email.trim().toLowerCase();
     startSubmit(async () => {
       try {
         // Server Action: creates the partner, sets the session and redirects to the portal in one response.
-        const res = await partnerSignupAction({ name, slug, loginId: normalizedEmail, password, email: normalizedEmail, phoneCountryCode, phoneNumber, telegramLink, whatsappGroupLink, tagline, mentorBio, logoUrl, logoStyle, primaryColor, pageStyle, hp_company: hp });
+        const res = await partnerSignupAction({ name, slug, loginId: normalizedEmail, password, email: normalizedEmail, phoneCountryCode, phoneNumber, telegramLink, channelToken: made?.link === telegramLink ? made.token : undefined, whatsappGroupLink, tagline, mentorBio, logoUrl, logoStyle, primaryColor, pageStyle, colorMode, hp_company: hp });
         if (res?.error) setError(res.error);
       } catch (err) {
         // redirect() is delivered as a navigation, not an error; anything else is a real failure.
@@ -121,89 +222,151 @@ export function PartnerSignupForm() {
         <p className="mt-1 text-sm text-mute">Free. Your page goes live the moment you finish.</p>
       </div>
 
+      <ol className="mb-5 grid grid-cols-4 gap-2">
+        {STEPS.map((label, i) => (
+          <li key={label}>
+            <button
+              type="button"
+              onClick={() => goTo(i)}
+              disabled={i > reached || busy}
+              aria-current={i === step ? "step" : undefined}
+              className={`w-full border-t-2 pt-2 text-left text-xs font-semibold transition-colors disabled:cursor-default ${i === step ? "border-accent text-ink" : i <= reached ? "border-accent/40 text-mute hover:text-ink" : "border-hairline text-faint"}`}
+            >
+              <span className="block text-[10px] font-medium text-faint">Step {i + 1}</span>
+              {label}
+            </button>
+          </li>
+        ))}
+      </ol>
+
       <form onSubmit={submit} className="space-y-4">
-        <Field label="Your / brand name" required>
-          <Input value={name} onChange={(e) => onName(e.target.value)} required maxLength={100} placeholder="Rahul Trading Academy" autoComplete="organization" />
-        </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Email (Login ID)" required hint="Used to sign in">
-            <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required maxLength={200} autoComplete="email" placeholder="you@email.com" />
+      {step === 0 && (
+        <>
+          <Field label="Your / brand name" required>
+            <Input value={name} onChange={(e) => onName(e.target.value)} required maxLength={100} placeholder="Rahul Trading Academy" autoComplete="organization" />
           </Field>
-          <Field label="Password" required>
-            <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete="new-password" placeholder="8+ characters" />
-          </Field>
-        </div>
-        <Field label="Official phone" required>
-          <PhoneInput code={phoneCountryCode} number={phoneNumber} onCode={setPhoneCountryCode} onNumber={setPhoneNumber} required />
-        </Field>
-        <Field label="Telegram channel link" required hint="Your channel; leads join it after signing up">
-          <Input type="url" value={telegramLink} onChange={(e) => setTelegramLink(e.target.value)} required placeholder="https://t.me/yourchannel" />
-        </Field>
-        <Field label="WhatsApp group link">
-          <Input type="url" value={whatsappGroupLink} onChange={(e) => setWhatsappGroupLink(e.target.value)} placeholder="https://chat.whatsapp.com/…" />
-        </Field>
-
-        <Field
-          label="Your page link"
-          required
-          error={slugState === "taken" ? slugReason || "That link is taken." : undefined}
-          hint={slugState === "ok" ? `Available: /${slug}` : slugState === "checking" ? "Checking…" : "Letters, numbers and hyphens"}
-        >
-          <Input value={slug} onChange={(e) => { setSlugTouched(true); setSlug(slugify(e.target.value)); }} required maxLength={50} placeholder="rahul-trading" />
-        </Field>
-        <Field label="Tagline"><Input value={tagline} onChange={(e) => setTagline(e.target.value)} maxLength={200} placeholder="Learn price action live, for free" /></Field>
-        <Field label="About you"><Textarea value={mentorBio} onChange={(e) => setMentorBio(e.target.value)} rows={2} maxLength={1000} /></Field>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-3">
-          <Field label="Logo or profile picture" hint="PNG, JPG, WebP, SVG · 2 MB">
-            <label className="flex h-20 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-hairline-strong bg-bg text-sm text-mute hover:border-accent">
-              {logoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={logoUrl} alt="Logo preview" className={logoStyle === "profile" ? `size-16 ${PROFILE_IMAGE}` : "max-h-16 max-w-[80%] object-contain"} />
-              ) : uploading ? (
-                <Loader2 className="size-5 animate-spin" aria-hidden />
-              ) : (
-                <span className="inline-flex items-center gap-2"><ImagePlus className="size-5" aria-hidden /> Upload logo</span>
-              )}
-              <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={onLogo} className="sr-only" />
-            </label>
-          </Field>
-          <LogoStylePicker value={logoStyle} onChange={setLogoStyle} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Email (Login ID)" required hint="Used to sign in">
+              <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required maxLength={200} autoComplete="email" placeholder="you@email.com" />
+            </Field>
+            <Field label="Password" required>
+              <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete="new-password" placeholder="8+ characters" />
+            </Field>
           </div>
-          <Field label="Brand colour">
-            <div className="flex flex-wrap items-center gap-2">
-              {PRESETS.map((c) => (
-                <button key={c} type="button" aria-label={`Use colour ${c}`} onClick={() => setPrimaryColor(c)} className={`size-7 rounded-full border-2 ${primaryColor === c ? "border-ink" : "border-transparent"}`} style={{ backgroundColor: c }} />
-              ))}
-              <input type="color" value={primaryColor} onChange={(e) => setPrimaryColor(e.target.value)} aria-label="Custom colour" className="size-7 cursor-pointer rounded-full border border-hairline bg-transparent p-0" />
+          <Field label="Official phone" required>
+            <PhoneInput code={phoneCountryCode} number={phoneNumber} onCode={setPhoneCountryCode} onNumber={setPhoneNumber} required />
+          </Field>
+        </>
+      )}
+      {step === 1 && (
+        <>
+          <div className="space-y-3 rounded-2xl border border-hairline bg-bg p-4">
+            <div>
+              <p className="text-sm font-semibold text-ink">No channel yet?</p>
+              <p className="text-xs text-mute">We set one up in your name, with our posting bot already added. We own the channel; you get an admin invite link as soon as your page is created.</p>
             </div>
-          </Field>
-        </div>
-
-        <PageStylePicker value={pageStyle} onChange={setPageStyle} />
-
-        <div className="flex items-center gap-3 rounded-2xl border border-hairline bg-bg p-3">
-          {logoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={logoUrl} alt="" className={logoStyle === "profile" ? `size-10 border border-hairline ${PROFILE_IMAGE}` : "size-10 rounded-lg border border-hairline bg-card object-contain p-0.5"} />
-          ) : (
-            <div className="flex size-10 items-center justify-center rounded-lg text-base font-bold" style={{ backgroundColor: primaryColor, color: ink }}>{(name || "?").slice(0, 1).toUpperCase()}</div>
-          )}
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-semibold text-ink">{name || "Your name"}</div>
-            <div className="truncate text-xs text-mute">{tagline || "Your tagline"}</div>
+            {made && made.link === telegramLink ? (
+              <p role="status" className="flex flex-wrap items-center gap-2 text-sm text-ink">
+                <Check className="size-4 text-accent" aria-hidden />
+                <span className="font-semibold">{made.title}</span> is ready.
+                <a href={made.link} target="_blank" rel="noreferrer" className="font-semibold text-accent underline">Open it</a>
+              </p>
+            ) : (
+              <Button type="button" onClick={createChannel} disabled={making} className="w-full justify-center bg-accent py-2.5 font-semibold text-accent-ink">
+                {making ? <><Loader2 className="size-4 animate-spin" aria-hidden /> Creating your channel…</> : <><Zap className="size-4" aria-hidden /> Create my channel instantly</>}
+              </Button>
+            )}
+            {channelError && <p role="alert" className="text-xs font-medium text-down">{channelError}</p>}
           </div>
-          <span className="rounded-lg px-3 py-1.5 text-xs font-bold" style={{ backgroundColor: primaryColor, color: ink }}>Get Free Pass</span>
-        </div>
+          <Field label="Telegram channel link" required hint="Leads join it after signing up">
+            <Input type="url" value={telegramLink} onChange={(e) => setTelegramLink(e.target.value)} required placeholder="Or paste yours: https://t.me/yourchannel" />
+          </Field>
+          <Field label="WhatsApp group link">
+            <Input type="url" value={whatsappGroupLink} onChange={(e) => setWhatsappGroupLink(e.target.value)} placeholder="https://chat.whatsapp.com/…" />
+          </Field>
+        </>
+      )}
+      {step === 2 && (
+        <>
+          <Field
+            label="Your page link"
+            required
+            error={slugState === "taken" ? slugReason || "That link is taken." : undefined}
+            hint={slugState === "ok" ? `Available: /${slug}` : slugState === "checking" ? "Checking…" : "Letters, numbers and hyphens"}
+          >
+            <Input value={slug} onChange={(e) => { setSlugTouched(true); setSlug(slugify(e.target.value)); }} required maxLength={50} placeholder="rahul-trading" />
+          </Field>
+          <Field label="Tagline"><Input value={tagline} onChange={(e) => setTagline(e.target.value)} maxLength={200} placeholder="Learn price action live, for free" /></Field>
+          <Field label="About you"><Textarea value={mentorBio} onChange={(e) => setMentorBio(e.target.value)} rows={2} maxLength={1000} /></Field>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-3">
+            <Field label="Logo or profile picture" hint="PNG, JPG, WebP, SVG · 2 MB">
+              <label className="flex h-20 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-hairline-strong bg-bg text-sm text-mute hover:border-accent">
+                {logoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={logoUrl} alt="Logo preview" className={logoStyle === "profile" ? `size-16 ${PROFILE_IMAGE}` : "max-h-16 max-w-[80%] object-contain"} />
+                ) : uploading ? (
+                  <Loader2 className="size-5 animate-spin" aria-hidden />
+                ) : (
+                  <span className="inline-flex items-center gap-2"><ImagePlus className="size-5" aria-hidden /> Upload logo</span>
+                )}
+                <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={onLogo} className="sr-only" />
+              </label>
+            </Field>
+            <LogoStylePicker value={logoStyle} onChange={setLogoStyle} />
+            </div>
+            <Field label="Brand colour">
+              <div className="flex flex-wrap items-center gap-2">
+                {PRESETS.map((c) => (
+                  <button key={c} type="button" aria-label={`Use colour ${c}`} onClick={() => setPrimaryColor(c)} className={`size-7 rounded-full border-2 ${primaryColor === c ? "border-ink" : "border-transparent"}`} style={{ backgroundColor: c }} />
+                ))}
+                <input type="color" value={primaryColor} onChange={(e) => setPrimaryColor(e.target.value)} aria-label="Custom colour" className="size-7 cursor-pointer rounded-full border border-hairline bg-transparent p-0" />
+              </div>
+            </Field>
+          </div>
+        </>
+      )}
+      {step === 3 && (
+        <>
+          <RadioCards<PageStyle> legend="Page type" name="pageStyle" value={pageStyle} onChange={setPageStyle} options={PAGE_STYLE_OPTIONS} />
+          <RadioCards<ColorMode> legend="Page theme" name="colorMode" value={colorMode} onChange={setColorMode} options={COLOR_MODE_OPTIONS} />
+          <div className="flex items-center gap-3 rounded-2xl border border-hairline bg-bg p-3">
+            {logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={logoUrl} alt="" className={logoStyle === "profile" ? `size-10 border border-hairline ${PROFILE_IMAGE}` : "size-10 rounded-lg border border-hairline bg-card object-contain p-0.5"} />
+            ) : (
+              <div className="flex size-10 items-center justify-center rounded-lg text-base font-bold" style={{ backgroundColor: primaryColor, color: ink }}>{(name || "?").slice(0, 1).toUpperCase()}</div>
+            )}
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-sm font-semibold text-ink">{name || "Your name"}</div>
+              <div className="truncate text-xs text-mute">{tagline || "Your tagline"}</div>
+            </div>
+            <span className="rounded-lg px-3 py-1.5 text-xs font-bold" style={{ backgroundColor: primaryColor, color: ink }}>Get Free Pass</span>
+          </div>
+        </>
+      )}
 
         <input type="text" tabIndex={-1} autoComplete="off" value={hp} onChange={(e) => setHp(e.target.value)} className="absolute -left-[9999px] h-0 w-0 opacity-0" aria-hidden />
 
         {error && <div role="alert" className="rounded-xl border border-down/30 bg-down/10 p-3 text-sm font-medium text-down">{error}</div>}
 
-        <Button type="submit" disabled={busy || uploading || slugState === "taken"} className="w-full justify-center bg-accent py-3 font-semibold text-accent-ink">
-          {busy ? "Creating your page…" : <><Check className="mr-1 inline size-4" aria-hidden /> Create my page</>}
-        </Button>
+        <div className="flex gap-3">
+          {step > 0 && (
+            <Button type="button" variant="secondary" onClick={() => goTo(step - 1)} disabled={busy} className="py-3">
+              <ArrowLeft className="size-4" aria-hidden /> Back
+            </Button>
+          )}
+          <Button type="submit" disabled={busy || uploading || making || (step >= 2 && slugState === "taken")} className="flex-1 justify-center bg-accent py-3 font-semibold text-accent-ink">
+            {step < STEPS.length - 1 ? (
+              <>Next: {STEPS[step + 1]} <ArrowRight className="size-4" aria-hidden /></>
+            ) : busy ? (
+              "Creating your page…"
+            ) : (
+              <><Check className="size-4" aria-hidden /> Create my page</>
+            )}
+          </Button>
+        </div>
       </form>
 
       <p className="mt-5 text-center text-sm text-mute">

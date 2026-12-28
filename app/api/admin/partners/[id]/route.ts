@@ -8,6 +8,7 @@ import { canAccessPartner } from "@/lib/admin-scope";
 import { isSubadmin, requireAdmin } from "@/lib/admin-auth";
 import { applyContactChange } from "@/lib/partner-contact";
 import { invalidatePartnerCache } from "@/lib/partner-auth";
+import { fitPageToColorMode } from "@/lib/page-builder/persist";
 
 export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
   try {
@@ -109,6 +110,7 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
     if (data.logoUrl !== undefined) existing.logoUrl = data.logoUrl;
     if (data.logoStyle !== undefined) existing.logoStyle = data.logoStyle;
     if (data.pageStyle !== undefined) existing.pageStyle = data.pageStyle;
+    if (data.colorMode !== undefined) existing.colorMode = data.colorMode;
     if (data.faviconUrl !== undefined) existing.faviconUrl = data.faviconUrl;
     if (data.testimonials !== undefined) existing.testimonials = data.testimonials;
     if (data.introVideoUrl !== undefined) existing.introVideoUrl = data.introVideoUrl || undefined;
@@ -120,6 +122,7 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
     }
 
     const updated = await existing.save();
+    if (data.colorMode !== undefined) await fitPageToColorMode(updated);
     await invalidatePartnerCache(id, oldSlug);
     if (updated.slug !== oldSlug) await invalidatePartnerCache(id, updated.slug);
 

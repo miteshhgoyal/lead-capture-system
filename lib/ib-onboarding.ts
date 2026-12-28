@@ -12,14 +12,14 @@ import { hashPasswordAsync } from "./admin-auth";
 import { loadTeam } from "./admin-scope";
 import { invalidateAdminTree } from "./admin-tree";
 import { dbConnect } from "./db";
-import { TelegramSession } from "./models/ChannelStats";
 import { Onboarding, type InviteStatus, type IOnboarding } from "./models/Onboarding";
 import { Partner } from "./models/Partner";
 import { generatePartnerPage } from "./page-builder/generate";
 import { allocateSlug, normalizeTelegram, parsePhone } from "./partner-bulk";
 import { invalidatePartnerCache } from "./partner-auth";
+import { withTelegramAccount } from "./telegram/account";
 import { channelUsername } from "./telegram/links";
-import { explain, openChannelGateway, TelegramError, type ChannelGateway, type UserRef } from "./telegram/channel-gateway";
+import { explain, TelegramError, type UserRef } from "./telegram/channel-gateway";
 import { emailSchema } from "./validation/contact";
 
 export const OnboardingSchema = z.object({
@@ -113,48 +113,6 @@ export function parseOwnChannel(input: string): { link: string; lookup: { userna
   return hash ? { link, lookup: { inviteHash: hash } } : null;
 }
 
-// ---------------------------------------------------------------- Telegram account
-
-const SESSION_LEASE_MS = 90_000;
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-/** The admin's connected account. TELEGRAM_CHANNEL_ACCOUNT (its username) picks one when there are several. */
-async function pickSession(preferred: string | null) {
-  const account = (process.env.TELEGRAM_CHANNEL_ACCOUNT ?? "").trim().replace(/^@/, "");
-  const filter = preferred
-    ? { _id: preferred }
-    : { ownerAdminId: null, ...(account ? { username: new RegExp(`^${account.replace(/\W/g, "")}$`, "i") } : {}) };
-  const session = await TelegramSession.findOne({ ...filter, status: "active" as const }).sort({ createdAt: 1 }).select("+sessionEnc").lean();
-  if (!session) {
-    throw new TelegramError(
-      preferred
-        ? "The Telegram account that created this channel is no longer signed in. Sign it in again in FCL."
-        : "No Telegram account is connected. In FCL open Admin > Messages > Connections and sign one in."
-    );
-  }
-  return session;
-}
-
-/** One Telegram job per account at a time, across all server instances. */
-async function withTelegram<T>(job: IOnboardingDoc, work: (tg: ChannelGateway, sessionId: string) => Promise<T>): Promise<T> {
-  const session = await pickSession(job.channel.sessionId);
-  const free = () => ({ _id: session._id, $or: [{ onboardingLockUntil: null }, { onboardingLockUntil: { $lt: new Date() } }] });
-  let locked = false;
-  for (let i = 0; i < 40 && !locked; i++) {
-    locked = Boolean((await TelegramSession.updateOne(free(), { $set: { onboardingLockUntil: new Date(Date.now() + SESSION_LEASE_MS) } })).modifiedCount);
-    if (!locked) await sleep(500);
-  }
-  if (!locked) throw new TelegramError("The Telegram account is busy with another lead. Retry in a moment.");
-  let tg: ChannelGateway | null = null;
-  try {
-    tg = await openChannelGateway(session.sessionEnc);
-    return await work(tg, String(session._id));
-  } finally {
-    await tg?.close();
-    await TelegramSession.updateOne({ _id: session._id }, { $set: { onboardingLockUntil: null } });
-  }
-}
-
 // ---------------------------------------------------------------- steps
 
 type IOnboardingDoc = NonNullable<Awaited<ReturnType<typeof findJob>>>;
@@ -163,14 +121,14 @@ const findJob = (externalRef: string) => Onboarding.findOne({ externalRef });
 async function ownChannelStep(job: IOnboardingDoc): Promise<void> {
   const own = parseOwnChannel(job.channelInput);
   if (!own) throw new TelegramError("Enter the channel as @username or a t.me link.");
-  const found = await withTelegram(job, (tg) => tg.inspect(own.lookup));
+  const found = await withTelegramAccount(job.channel.sessionId, (tg) => tg.inspect(own.lookup));
   if (!found.ok) throw new TelegramError(found.reason);
   Object.assign(job.channel, { link: own.link, title: found.title, status: "done", error: null });
 }
 
 async function newChannelStep(job: IOnboardingDoc): Promise<void> {
   const title = titleCase(job.name).slice(0, 128);
-  await withTelegram(job, async (tg, sessionId) => {
+  await withTelegramAccount(job.channel.sessionId, async (tg, sessionId) => {
     let candidates = usernameCandidates(job.name, job.email, job.preferredUsername);
 
     if (!job.channel.chatId && job.channel.startedAt) {
@@ -293,7 +251,7 @@ async function linkChannelToPage(job: IOnboardingDoc): Promise<void> {
 
 async function inviteStep(job: IOnboardingDoc): Promise<void> {
   const channel = { id: job.channel.chatId!, accessHash: job.channel.accessHash! };
-  await withTelegram(job, async (tg) => {
+  await withTelegramAccount(job.channel.sessionId, async (tg) => {
     if (!job.invite.link) {
       job.invite.link = await tg.exportInvite(channel);
       job.invite.reusable = true;
@@ -319,7 +277,7 @@ async function promoteStep(job: IOnboardingDoc): Promise<void> {
   if (!WAITING.includes(job.invite.status)) return;
   const channel = { id: job.channel.chatId!, accessHash: job.channel.accessHash! };
   job.invite.checkedAt = new Date();
-  await withTelegram(job, async (tg) => {
+  await withTelegramAccount(job.channel.sessionId, async (tg) => {
     job.invite.error = null;
     let user: UserRef | null = job.invite.userId ? { id: job.invite.userId, accessHash: job.invite.userAccessHash! } : null;
     if (user && !(await tg.isMember(channel, user))) user = null;

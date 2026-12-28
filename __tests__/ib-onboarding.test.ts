@@ -53,6 +53,7 @@ function fakeTelegram() {
       boom("promote");
       state.admins.push(u.id);
     },
+    addBot: async () => {},
     close: async () => {},
   };
   return { state, gateway, bind: (E: typeof TelegramError) => (TelegramError = E) };

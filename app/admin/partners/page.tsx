@@ -2,6 +2,8 @@
 
 import { LogoStylePicker } from "@/components/ui/LogoStylePicker";
 import { PageStylePicker } from "@/components/ui/PageStylePicker";
+import { ColorModePicker } from "@/components/ui/ColorModePicker";
+import type { ColorMode } from "@/lib/color-mode";
 import type { PageStyle } from "@/lib/page-style";
 import { PROFILE_IMAGE, type LogoStyle } from "@/lib/logo-style";
 import { useEffect, useEffectEvent, useRef, useState, useTransition, type ReactNode } from "react";
@@ -96,6 +98,7 @@ interface PartnerItem {
   logoUrl?: string;
   logoStyle?: LogoStyle;
   pageStyle?: PageStyle;
+  colorMode?: ColorMode;
   introVideoUrl?: string;
   socialLinks?: PartnerSocialLinks;
   testimonials?: TestimonialInput[];
@@ -175,6 +178,7 @@ export default function PartnersPage() {
   const [logoUrl, setLogoUrl] = useState("");
   const [logoStyle, setLogoStyle] = useState<LogoStyle>("logo");
   const [pageStyle, setPageStyle] = useState<PageStyle>("full");
+  const [colorMode, setColorMode] = useState<ColorMode>("auto");
   const [primaryColor, setPrimaryColor] = useState(DEFAULT_LANDING_ACCENT);
   const [isActive, setIsActive] = useState(true);
   const [sharePercent, setSharePercent] = useState("0");
@@ -221,7 +225,7 @@ export default function PartnersPage() {
   }, [slug, drawerOpen, editingPartner]);
 
   // What the form looked like when it opened: closing asks first only if something changed.
-  const formState = JSON.stringify([name, slug, email, phoneCountryCode, phoneNumber, telegramLink, whatsappLink, zoomLink, tagline, mentorBio, introVideoUrl, socialLinks, testimonials, logoUrl, logoStyle, pageStyle, primaryColor, isActive, sharePercent]);
+  const formState = JSON.stringify([name, slug, email, phoneCountryCode, phoneNumber, telegramLink, whatsappLink, zoomLink, tagline, mentorBio, introVideoUrl, socialLinks, testimonials, logoUrl, logoStyle, pageStyle, colorMode, primaryColor, isActive, sharePercent]);
   const opened = useRef("");
   const remember = useEffectEvent(() => {
     opened.current = formState;
@@ -268,6 +272,7 @@ export default function PartnersPage() {
     setLogoUrl("");
     setLogoStyle("logo");
     setPageStyle("full");
+    setColorMode("auto");
     setPrimaryColor(DEFAULT_LANDING_ACCENT);
     setSharePercent("0");
     setIsActive(true);
@@ -296,6 +301,7 @@ export default function PartnersPage() {
     setLogoUrl(partner.logoUrl || "");
     setLogoStyle(partner.logoStyle ?? "logo");
     setPageStyle(partner.pageStyle ?? "full");
+    setColorMode(partner.colorMode ?? "auto");
     setPrimaryColor(partner.theme?.primaryColor || DEFAULT_LANDING_ACCENT);
     setIsActive(partner.isActive);
     setSharePercent(String(partner.sharePercent ?? 0));
@@ -470,6 +476,7 @@ export default function PartnersPage() {
           logoUrl: logoUrl.trim(),
           logoStyle,
           pageStyle,
+          colorMode,
           isActive,
           sharePercent: Math.min(100, Math.max(0, Number(sharePercent) || 0)),
           theme: { primaryColor },
@@ -1277,6 +1284,7 @@ export default function PartnersPage() {
           <div data-tab="branding" hidden={tab !== "branding"}>
             <FormSection title="Landing page" description="Both styles collect the same leads.">
               <PageStylePicker value={pageStyle} onChange={setPageStyle} />
+              <ColorModePicker value={colorMode} onChange={setColorMode} />
             </FormSection>
             <FormSection title="Logo or profile picture" description="PNG, JPG, SVG or WebP, up to 2 MB.">
               <div className="flex items-center gap-4">

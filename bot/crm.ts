@@ -10,6 +10,7 @@
  */
 import type { Types } from "mongoose";
 import { dbConnect } from "@/lib/db";
+import { ChannelReservation } from "@/lib/models/ChannelReservation";
 import { ConnectToken } from "@/lib/models/ConnectToken";
 import { Partner } from "@/lib/models/Partner";
 import { TelegramGroup, type TelegramChatType } from "@/lib/models/TelegramGroup";
@@ -64,6 +65,8 @@ async function connect(input: ConnectInput): Promise<ConnectResult> {
   const username = normUsername(input.username);
   const addedBy = input.addedBy ? String(input.addedBy) : "";
   const token = input.token ?? "";
+  // A channel we are making for someone signing up: the sign-up connects it, nothing to match here.
+  if (await ChannelReservation.exists({ chatId: input.chatId, partnerId: null })) return { ok: false, error: "no_session", message: "This channel is connected when the sign-up finishes." };
   const chat = { chatId: input.chatId, chatType: input.chatType, title: input.title, username: username || null, addedBy: addedBy || undefined, addedByName: input.addedByName || undefined, via: "bot" as const, verified: true };
 
   if (!token && addedBy) {

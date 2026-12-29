@@ -29,8 +29,8 @@ async function publicName(tg: ChannelGateway, channel: ChannelRef, name: string,
       if ((await tg.setUsername(channel, candidate)) === "ok") return candidate;
     }
   } catch (e) {
-    // The account's public channel limit: a private link works just as well.
-    if (!/CHANNELS_ADMIN_PUBLIC_TOO_MUCH/.test(codeOf(e))) throw e;
+    // A nicety only: at the public channel limit, or told to wait, a private link works just as well.
+    console.warn("[signup-channel] no public username:", codeOf(e));
   }
   return null;
 }

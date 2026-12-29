@@ -23,7 +23,9 @@ describe("instant channel on sign-up", () => {
     createChannel: async () => ({ id: String(500 + state.created++), accessHash: "9" }),
     findCreated: async () => [],
     currentUsername: async () => null,
-    setUsername: async () => "ok" as const,
+    setUsername: async () => {
+      throw new Error("A wait of 120 seconds is required");
+    },
     exportInvite: async (c: { id: string }, o?: { once?: boolean }) => (o?.once ? `https://t.me/+owner${++state.onceLinks}` : `https://t.me/+invite${c.id}`),
     inviteJoiners: async () => state.joiners,
     isMember: async () => true,
@@ -115,5 +117,14 @@ describe("instant channel on sign-up", () => {
     assert.deepEqual(await lib.makeOwnerAdmin(partner, true), { admin: true, invite: null });
     assert.deepEqual(state.admins, ["77"]);
     assert.equal(await lib.ownerChannel(partner), null);
+  });
+
+  it("still finishes, with a private link, when Telegram refuses a public username", async () => {
+    process.env.TELEGRAM_SIGNUP_CHANNEL_PUBLIC = "1";
+    try {
+      assert.equal((await lib.createSignupChannel(input)).link, "https://t.me/+invite500");
+    } finally {
+      delete process.env.TELEGRAM_SIGNUP_CHANNEL_PUBLIC;
+    }
   });
 });

@@ -38,7 +38,9 @@ export async function POST(req: Request): Promise<Response> {
     const reason = explain(e);
     console.error("[partners/channel]", reason, e instanceof Error ? e.message : "");
     // The visitor cannot fix our account, so only a wait time is passed on.
-    const wait = /wait \d+ minute/i.test(reason) ? `${reason} ` : "";
-    return fail(502, `${wait}We could not create the channel right now. Try again, or paste your own channel link.`);
+    const minutes = /wait (\d+) minute/i.exec(reason)?.[1];
+    return fail(502, minutes
+      ? `Telegram asks us to wait ${minutes} minute(s). Press the button again after that (it carries on with the same channel), or paste your own channel link.`
+      : "We could not create the channel right now. Try again, or paste your own channel link.");
   }
 }

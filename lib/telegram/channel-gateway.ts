@@ -60,6 +60,9 @@ export function explain(e: unknown): string {
   return FRIENDLY.find(([re]) => re.test(code))?.[1] ?? `Telegram did not complete this (${/^[A-Z0-9_]+$/.test(code) ? code : "no reply"}). Please retry.`;
 }
 
+/** Looking a username up is tightly limited by Telegram, and a bot's reference never changes for an account. */
+const botRefs = new Map<string, UserRef>();
+
 async function openReal(sessionEnc: string): Promise<ChannelGateway> {
   if (!mtprotoReady()) throw new TelegramError(MTPROTO_MISSING.replace("Channel statistics are", "Telegram is"));
   const { Api, helpers } = await telegramLib();
@@ -180,12 +183,17 @@ async function openReal(sessionEnc: string): Promise<ChannelGateway> {
       }));
     },
     async addBot(channel, username) {
-      const r = await client.invoke(new Api.contacts.ResolveUsername({ username }));
-      const bot = r.users.find((u): u is ApiNs.User => u instanceof Api.User && Boolean(u.bot));
-      if (!bot) throw new TelegramError("Telegram did not find the bot. Check BOT_TOKEN.");
+      const key = `${sessionEnc}:${username}`;
+      let bot = botRefs.get(key);
+      if (!bot) {
+        const r = await client.invoke(new Api.contacts.ResolveUsername({ username }));
+        const found = r.users.find((u): u is ApiNs.User => u instanceof Api.User && Boolean(u.bot));
+        if (!found) throw new TelegramError("Telegram did not find the bot. Check BOT_TOKEN.");
+        botRefs.set(key, (bot = refOf(found)));
+      }
       await client.invoke(new Api.channels.EditAdmin({
         channel: channelOf(channel),
-        userId: userOf(refOf(bot)),
+        userId: userOf(bot),
         adminRights: new Api.ChatAdminRights({ postMessages: true, editMessages: true, deleteMessages: true, inviteUsers: true }),
         rank: "",
       }));

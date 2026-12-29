@@ -25,6 +25,16 @@ export function UsersClient() {
   const tree = data?.tree ?? null;
   const traders = data?.traders ?? [];
   const [form, setForm] = useState<FormState | null>(null);
+  // The form as it was opened, to warn before throwing edits away.
+  const [pristine, setPristine] = useState("");
+  const openForm = (f: FormState) => {
+    setPristine(JSON.stringify(f));
+    setForm(f);
+  };
+  const closeForm = () => {
+    if (form && JSON.stringify(form) !== pristine && !window.confirm("Discard your unsaved changes?")) return;
+    setForm(null);
+  };
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Account | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -81,7 +91,7 @@ export function UsersClient() {
       <>
         <button
           type="button"
-          onClick={() => setForm({ role: "subadmin", id: n.adminId!, name: n.name, email: n.email ?? "", phone: n.phone ?? "", isActive: n.isActive !== false, password: "", parentId: n.parentId ?? "" })}
+          onClick={() => openForm({ role: "subadmin", id: n.adminId!, name: n.name, email: n.email ?? "", phone: n.phone ?? "", isActive: n.isActive !== false, password: "", parentId: n.parentId ?? "" })}
           className="inline-flex size-8 items-center justify-center rounded-full text-warm-gray transition hover:bg-stone-canvas hover:text-ink-black"
           aria-label={`Edit ${n.name}`}
           title="Edit"
@@ -130,10 +140,10 @@ export function UsersClient() {
           <Button variant="secondary" onClick={() => void load()} icon={<RefreshCw className="size-4" strokeWidth={1.5} aria-hidden="true" />}>
             Refresh
           </Button>
-          <Button onClick={() => setForm({ ...EMPTY })} icon={<Plus className="size-4" strokeWidth={1.5} aria-hidden="true" />}>
+          <Button onClick={() => openForm({ ...EMPTY })} icon={<Plus className="size-4" strokeWidth={1.5} aria-hidden="true" />}>
             Add sub-admin
           </Button>
-          <Button variant="secondary" onClick={() => setForm({ ...EMPTY, role: "trader" })} icon={<Plus className="size-4" strokeWidth={1.5} aria-hidden="true" />}>
+          <Button variant="secondary" onClick={() => openForm({ ...EMPTY, role: "trader" })} icon={<Plus className="size-4" strokeWidth={1.5} aria-hidden="true" />}>
             Add trader
           </Button>
         </div>
@@ -169,7 +179,7 @@ export function UsersClient() {
                       </p>
                     </div>
                     <div className="flex gap-1">
-                      <Button size="sm" variant="ghost" onClick={() => setForm({ ...EMPTY, role: "trader", id: t.adminId, name: t.name, email: t.email, phone: t.phone, isActive: t.isActive })}>Edit</Button>
+                      <Button size="sm" variant="ghost" onClick={() => openForm({ ...EMPTY, role: "trader", id: t.adminId, name: t.name, email: t.email, phone: t.phone, isActive: t.isActive })}>Edit</Button>
                       <Button size="sm" variant="ghost" onClick={() => setResetTarget({ ...t, role: "trader" })}>Reset password</Button>
                       <Button size="sm" variant="ghost" className="text-down hover:bg-down-bg" onClick={() => setDeleteTarget({ ...t, role: "trader" })}>Delete</Button>
                     </div>
@@ -185,10 +195,10 @@ export function UsersClient() {
         isOpen={form !== null}
         title={`${form?.id ? "Edit" : "Add"} ${LABEL[form?.role ?? "subadmin"]}`}
         description={form?.id ? "Changes apply right away. A deactivated user is signed out within 30 seconds." : form?.role === "trader" ? "They sign in at /admin/login and only get AI broadcasts and their analytics." : "They sign in at /admin/login and only see themselves and the partners and sub-admins below them."}
-        onClose={() => setForm(null)}
+        onClose={closeForm}
         footer={
           <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setForm(null)}>Cancel</Button>
+            <Button variant="secondary" onClick={closeForm}>Cancel</Button>
             <Button onClick={() => void save()} loading={saving}>{form?.id ? "Save changes" : `Create ${LABEL[form?.role ?? "subadmin"]}`}</Button>
           </div>
         }

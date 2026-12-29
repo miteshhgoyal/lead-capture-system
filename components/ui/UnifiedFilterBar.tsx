@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { Calendar, Check, ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
+import { Calendar, Check, ChevronDown, Search, SlidersHorizontal } from "lucide-react";
 
 export type FilterOption = {
   value: string;
@@ -594,9 +594,9 @@ export function UnifiedFilterBar({ filters, onClearAll, className = "" }: Unifie
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
 
-  const registry = useContext(FilterRegistry);
+  const registryRef = useContext(FilterRegistry);
   useEffect(() => {
-    if (registry) registry.current = filters;
+    if (registryRef) registryRef.current = filters;
   });
 
   const isStatus = (f: UnifiedFilterDef): f is SelectFilterDef => f.kind === "select" && f.key.toLowerCase() === "status";

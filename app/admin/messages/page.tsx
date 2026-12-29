@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { requireAdmin } from "@/lib/admin-auth";
+import { requireStaff } from "@/lib/admin-auth";
 import { MessagesClient } from "./MessagesClient";
 
 export const metadata: Metadata = { title: "Messages" };
 export const dynamic = "force-dynamic";
 
+/** Shared by admins, sub-admins and traders; each sees the parts that are theirs. */
 export default async function Page() {
-  if (!(await requireAdmin().catch(() => null))) redirect("/admin/login");
+  const admin = await requireStaff().catch(() => null);
+  if (!admin) redirect("/admin/login");
   return (
     <Suspense>
-      <MessagesClient />
+      <MessagesClient role={admin.role === "trader" ? "trader" : admin.role === "subadmin" ? "subadmin" : "admin"} />
     </Suspense>
   );
 }

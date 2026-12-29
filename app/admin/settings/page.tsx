@@ -172,8 +172,7 @@ export default function SettingsPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="System"
-        highlight="Settings"
+        title="Settings"
         description="Configure default webinar landing page copy, community links, partner onboarding, and administrator access."
       />
 

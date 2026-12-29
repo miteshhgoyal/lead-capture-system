@@ -775,8 +775,7 @@ export default function PartnersPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Partner"
-        highlight="Directory"
+        title="Partners"
         description="Pages, leads, revenue and share for every partner. Click a row to edit."
       >
         <Button

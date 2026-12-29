@@ -1,5 +1,5 @@
 /**
- * The Telegram dashboard: audience and views over the channels broadcasts reach.
+ * Analytics → Summary: audience and views over the channels broadcasts reach.
  * As everywhere in the panels, null means "Telegram did not tell us" and is never shown as 0.
  */
 import { APP_TZ, dayOf, eachDay, type DayRange } from "@/lib/app-time";

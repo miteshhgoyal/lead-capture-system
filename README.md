@@ -28,11 +28,12 @@ A high-converting, multi-partner lead capture and attribution system for trading
    - **FAQ Accordion & Risk Disclaimer**: Compliant copy with mandatory risk notice.
 
 4. **Comprehensive Admin Portal (`/admin`)**:
-   - **Overview Dashboard** (`/admin`): Live leads volume, today's leads, 7d/30d pace, daily trend chart with hover tooltips, conversion by status, and breakdown by capital, profession, and country.
-   - **Partners Management** (`/admin/partners`): Create, edit, and delete partners with live slug uniqueness checking, real-time light/dark theme color preview, logo upload, active status toggle, 1-click URL copy, and direct page launch.
-   - **Leads Data Table** (`/admin/leads`): Server-side paginated table with multi-field search (name, phone, email), filter by partner, status, country, capital, and date range. Inline status updater, lead detail drawer with marketing attribution (UTM source, medium, campaign, referrer, device, IP), CRM notes autosave, bulk status update, bulk delete, and **1-click CSV/Excel export with UTF-8 BOM**.
-   - **Partner Performance Leaderboard** (`/admin/performance`): Live leaderboard ranking partners by total leads, 7-day velocity, 30-day velocity, webinar attendance rate, and audience share % with 1-click drill-down to filtered leads.
-   - **System Settings** (`/admin/settings`): Configure default root page copy, default Telegram link, and change administrator password.
+   - **Dashboard** (`/admin`): lead numbers (volume, trend, top partners, audience breakdown) and, on a second tab, growth: clicks, registrations, followers and scheduled messages.
+   - **Messages** (`/admin/messages`): send or schedule a message as written, or have AI reword it for each partner; calendar, history and delivery log; channels and bots.
+   - **Analytics** (`/admin/analytics`): audience and broadcast summary, per-channel figures and partner comparison.
+   - **Partners** (`/admin/partners`): create, edit and delete partner pages, with each partner's leads, revenue and share.
+   - **Leads** (`/admin/leads`): searchable, filterable table with status, notes, bulk actions and CSV export; lead webhooks on a second tab.
+   - Also **Payments**, **Bynix links**, **AutoDM**, **Team** (sub-admins and traders) and **Settings**.
 
 ---
 

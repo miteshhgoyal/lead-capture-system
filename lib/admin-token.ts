@@ -49,8 +49,8 @@ const SUBADMIN_APIS = [
   /^\/api\/admin\/change-password$/,
 ];
 
-/** A trader only has the AI broadcast area and its Telegram dashboard. */
-const TRADER_PAGES = [/^\/admin\/telegram$/, /^\/admin\/telegram-dashboard$/, /^\/admin\/login$/];
+/** A trader only has the AI broadcast parts of Messages and Analytics (the APIs below are what enforces it). */
+const TRADER_PAGES = [/^\/admin\/(messages|analytics)$/, /^\/admin\/login$/];
 const TRADER_APIS = [
   /^\/api\/admin\/telegram\/(broadcasts|deliveries|channels|analytics)$/,
   /^\/api\/admin\/telegram\/broadcasts\/.+$/,
@@ -67,4 +67,4 @@ export const subadminMayAccess = (pathname: string): boolean => matches(pathname
 export const traderMayAccess = (pathname: string): boolean => matches(pathname, TRADER_PAGES, TRADER_APIS);
 
 /** Where each role lands after signing in, and when it opens something that is not theirs. */
-export const homeFor = (role: AdminRole): string => (role === "trader" ? "/admin/telegram" : role === "subadmin" ? "/admin/overview" : "/admin");
+export const homeFor = (role: AdminRole): string => (role === "trader" ? "/admin/messages" : role === "subadmin" ? "/admin/overview" : "/admin");

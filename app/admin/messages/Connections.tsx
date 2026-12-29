@@ -6,7 +6,9 @@ import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { useToast } from "@/components/admin/Toast";
 import { api, type Options } from "@/components/hub/kit";
 import { fmtDateTime } from "@/lib/app-time";
-import { useApi } from "@/lib/use-api";
+import { useApi, useRefreshApi } from "@/lib/use-api";
+import { BotPanel } from "@/bot/ui/BotPanel";
+import { ChannelsTable } from "./ChannelsTable";
 
 interface Bot { id: string; username: string; name: string; owner: string; ok: boolean; error: string | null; subscribers: number }
 interface Channel { id: string; title: string; username: string | null; partnerId: string; partner: string; owner: string; ownBot: boolean; managed: boolean }
@@ -133,8 +135,11 @@ function ShareLink() {
   );
 }
 
-export function Connections({ options }: { options: Options }) {
+export function Connections({ options, onOpenLog }: { options: Options; onOpenLog: (f: { groupId: string }) => void }) {
   const { showToast } = useToast();
+  const refresh = useRefreshApi();
+  const full = options.viewer.all;
+  const [setup, setSetup] = useState(false);
   const bots = useApi<{ bots: Bot[]; encryptionReady: boolean }>(`${M}/bots`);
   const channels = useApi<{ channels: Channel[] }>(`${M}/channels`);
   const sessions = useApi<{ ready: boolean; sessions: Session[] }>(`${M}/sessions`);
@@ -216,9 +221,9 @@ export function Connections({ options }: { options: Options }) {
       </Card>
       <Card className="lg:col-span-2">
         <CardHeader title="Channels" description="Press Connect a channel, tap Start in Telegram, then choose your channel. Each channel has one owner and one bot." />
-        <TeamConnect onConnected={() => { channels.reload(); showToast("Channel connected", "success"); }} />
+        <TeamConnect onConnected={() => { void refresh(); showToast("Channel connected", "success"); }} />
         <ShareLink />
-        {state(channels) ?? (channels.data!.channels.length ? (
+        {!full && (state(channels) ?? (channels.data!.channels.length ? (
           <ul className="divide-y divide-stone-border">
             {channels.data!.channels.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
@@ -232,8 +237,17 @@ export function Connections({ options }: { options: Options }) {
               </li>
             ))}
           </ul>
-        ) : <EmptyState bare title="No channels yet" description="Press Connect a channel to add the first one." />)}
+        ) : <EmptyState bare title="No channels yet" description="Press Connect a channel to add the first one." />))}
       </Card>
+      {full && (
+        <div className="min-w-0 space-y-4 lg:col-span-2">
+          <ChannelsTable trader={false} partners={options.partners} onOpenLog={onOpenLog} />
+          <details className="rounded-xl border border-stone-border bg-pure-white p-4" onToggle={(e) => setSetup(e.currentTarget.open)}>
+            <summary className="cursor-pointer text-sm font-medium text-ink-black">Company bot setup and webhook</summary>
+            {setup && <div className="mt-4"><BotPanel /></div>}
+          </details>
+        </div>
+      )}
       <ConfirmDialog isOpen={!!ask} title={ask?.title ?? ""} message={ask?.message} loading={busy === "ask"} onCancel={() => setAsk(null)} onConfirm={() => ask && void run("ask", async () => { await ask.run(); setAsk(null); return "Done"; })} />
     </div>
   );

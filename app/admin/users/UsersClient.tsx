@@ -123,8 +123,7 @@ export function UsersClient() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Sub-admins"
-        highlight="and traders"
+        title="Team"
         description="Sub-admins manage their own partners. Traders only push AI broadcasts."
       >
         <div className="flex flex-wrap gap-2">
@@ -153,7 +152,7 @@ export function UsersClient() {
           {!tree.revenueAvailable && <p className="text-xs text-warm-gray">Revenue needs the Sales CRM connection (SALES_DB_URI), so it shows as —.</p>}
           <TeamTree tree={tree} actions={actions} />
           <Card>
-            <CardHeader title="Traders" description="They sign in at /admin/login and only see AI broadcasts, where they push messages, photos and videos to every partner's channel." />
+            <CardHeader title="Traders" description="They sign in at /admin/login and only see Messages (AI broadcasts) and Analytics, where they push messages, photos and videos to every partner's channel." />
             {traders.length === 0 ? (
               <p className="text-sm text-warm-gray">No traders yet.</p>
             ) : (
@@ -185,7 +184,7 @@ export function UsersClient() {
       <Drawer
         isOpen={form !== null}
         title={`${form?.id ? "Edit" : "Add"} ${LABEL[form?.role ?? "subadmin"]}`}
-        description={form?.id ? "Changes apply right away. A deactivated user is signed out within 30 seconds." : form?.role === "trader" ? "They sign in at /admin/login and only get the AI broadcasts area and the Telegram dashboard." : "They sign in at /admin/login and only see themselves and the partners and sub-admins below them."}
+        description={form?.id ? "Changes apply right away. A deactivated user is signed out within 30 seconds." : form?.role === "trader" ? "They sign in at /admin/login and only get AI broadcasts and their analytics." : "They sign in at /admin/login and only see themselves and the partners and sub-admins below them."}
         onClose={() => setForm(null)}
         footer={
           <div className="flex justify-end gap-2">

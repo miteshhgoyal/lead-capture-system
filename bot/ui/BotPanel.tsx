@@ -17,7 +17,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 
 const yes = (ok: boolean, on = "Set", off = "Missing") => <Badge variant={ok ? "up" : "down"}>{ok ? on : off}</Badge>;
 
-/** Admin → Telegram → Bot: is the bot running, and is Telegram sending its updates to this site? */
+/** Admin → Messages → Channels and bots: is the bot running, and is Telegram sending its updates to this site? */
 export function BotPanel() {
   const { showToast } = useToast();
   const [s, setS] = useState<BotStatus | null>(null);

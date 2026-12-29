@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Eye, Forward, Heart, Send, TrendingUp, Users } from "lucide-react";
-import { Card, CardHeader, EmptyState, ErrorState, PageHeader, Skeleton, StatTile } from "@/components/admin/AdminPrimitives";
+import { Card, CardHeader, EmptyState, ErrorState, Skeleton, StatTile } from "@/components/admin/AdminPrimitives";
 import { FilterBar, num, pct, signed, useFilters, Val } from "@/components/hub/kit";
 import { PortalAreaChart, PortalBarChart } from "@/components/portal/PortalCharts";
 import { fmtDateTime, fmtDay } from "@/lib/app-time";
@@ -29,7 +29,8 @@ function Table({ head, children }: { head: string[]; children: ReactNode }) {
   );
 }
 
-export function TelegramDashboard({ trader }: { trader: boolean }) {
+/** Audience and views over the channels broadcasts reach. Traders, who have no Channels tab, also get the channel list here. */
+export function Summary({ trader }: { trader: boolean }) {
   const { filters, set, query } = useFilters();
   const { data, loading, error, reload } = useApi<TelegramAnalytics>(`/api/admin/telegram/analytics?${query}`);
   const icon = (I: typeof Users) => <I strokeWidth={1.5} aria-hidden="true" />;
@@ -39,14 +40,13 @@ export function TelegramDashboard({ trader }: { trader: boolean }) {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Telegram" highlight="Dashboard" description="Audience and views across every partner channel your broadcasts reach." />
       <FilterBar options={null} filters={filters} set={set} show={[]} />
 
       {error ? (
         <ErrorState message={error} onRetry={() => void reload()} />
       ) : !data || !t || loading ? (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {Array.from({ length: 8 }, (_, i) => (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+          {Array.from({ length: 6 }, (_, i) => (
             <Skeleton key={i} className="h-24 w-full" />
           ))}
         </div>
@@ -56,15 +56,13 @@ export function TelegramDashboard({ trader }: { trader: boolean }) {
         </Card>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
             <StatTile label="Total audience" value={num(t.followers)} subtext={data.counted < data.channels ? `${data.counted} of ${data.channels} channels counted` : `${data.channels} channels, ${data.partners} partners`} icon={icon(Users)} />
             <StatTile label="Audience growth" value={signed(t.growth)} subtext="In this period" icon={icon(TrendingUp)} />
-            <StatTile label="Post views" value={num(t.views)} subtext={t.posts === null ? undefined : `${t.posts.toLocaleString("en-IN")} posts`} icon={icon(Eye)} />
-            <StatTile label="Average views per post" value={num(t.avgViews)} subtext={t.viewRate === null ? undefined : `${t.viewRate}% of followers`} icon={icon(Eye)} />
+            <StatTile label="Post views" value={num(t.views)} subtext={t.posts === null ? undefined : `${t.posts.toLocaleString("en-IN")} posts${t.avgViews === null ? "" : `, ${num(t.avgViews)} per post`}`} icon={icon(Eye)} />
             <StatTile label="Reactions" value={num(t.reactions)} icon={icon(Heart)} />
             <StatTile label="Forwards" value={num(t.forwards)} icon={icon(Forward)} />
             <StatTile label="Engagement rate" value={pct(t.engagementRate)} tooltip="Reactions and forwards per view" subtext="Reactions + forwards per view" />
-            <StatTile label="Channels" value={num(data.channels)} subtext={`${data.partners} partners`} icon={icon(Send)} />
           </div>
 
           {t.views === null && (
@@ -72,7 +70,7 @@ export function TelegramDashboard({ trader }: { trader: boolean }) {
               View counts are not available yet. They need a Telegram account that is an admin of the channels
               {trader ? "; ask an admin to connect one." : (
                 <>
-                  . <Link href="/admin/messages" className="font-medium text-blue-signal underline">Connect it under Messages</Link>.
+                  . <Link href="/admin/messages?tab=connections" className="font-medium text-blue-signal underline">Connect it under Messages</Link>.
                 </>
               )}
             </p>
@@ -112,24 +110,26 @@ export function TelegramDashboard({ trader }: { trader: boolean }) {
             )}
           </Card>
 
-          <Card className="overflow-hidden p-0">
-            <CardHeader className="px-4 pt-4" title="Channels" description="Largest audience first." />
-            <Table head={["Channel", "Followers", "Growth", "Posts", "Views", "Avg views"]}>
-              {data.channelRows.map((c) => (
-                <tr key={c.id}>
-                  <td className="max-w-xs">
-                    <p className="truncate text-ink">{c.title}</p>
-                    <p className="text-xs text-mute">{c.partner}</p>
-                  </td>
-                  <td><Val v={c.followers} /></td>
-                  <td><Val v={c.growth} kind="signed" /></td>
-                  <td><Val v={c.posts} /></td>
-                  <td><Val v={c.views} /></td>
-                  <td><Val v={c.avgViews} /></td>
-                </tr>
-              ))}
-            </Table>
-          </Card>
+          {trader && (
+            <Card className="overflow-hidden p-0">
+              <CardHeader className="px-4 pt-4" title="Channels" description="Largest audience first." />
+              <Table head={["Channel", "Followers", "Growth", "Posts", "Views", "Avg views"]}>
+                {data.channelRows.map((c) => (
+                  <tr key={c.id}>
+                    <td className="max-w-xs">
+                      <p className="truncate text-ink">{c.title}</p>
+                      <p className="text-xs text-mute">{c.partner}</p>
+                    </td>
+                    <td><Val v={c.followers} /></td>
+                    <td><Val v={c.growth} kind="signed" /></td>
+                    <td><Val v={c.posts} /></td>
+                    <td><Val v={c.views} /></td>
+                    <td><Val v={c.avgViews} /></td>
+                  </tr>
+                ))}
+              </Table>
+            </Card>
+          )}
         </>
       )}
     </div>

@@ -14,6 +14,15 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // Screens that were merged into others.
+  async redirects() {
+    return [
+      { source: "/admin/telegram", destination: "/admin/messages", permanent: false },
+      { source: "/admin/telegram-dashboard", destination: "/admin/analytics", permanent: false },
+      { source: "/admin/webhooks", destination: "/admin/leads?tab=webhooks", permanent: false },
+      { source: "/admin/performance", destination: "/admin/partners", permanent: false },
+    ];
+  },
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "res.cloudinary.com", pathname: cloud ? `/${cloud}/**` : "/**" },

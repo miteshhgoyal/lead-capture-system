@@ -18,14 +18,15 @@ interface Overview {
   upcoming: { id: string; text: string; scheduledAt: string; total: number }[];
 }
 
-export function OverviewClient() {
+/** `embedded` in the admin's Dashboard; on its own it is the sub-admin's. */
+export function OverviewClient({ embedded = false }: { embedded?: boolean }) {
   const { data: options } = useOptions();
   const { filters, set, query } = useFilters();
   const { data, error, loading, reload } = useApi<Overview>(`/api/admin/insights/overview?${query}`);
   const followers = (data?.series ?? []).filter((d) => d.followers !== null);
   return (
     <Shell>
-      <PageHeader title="Overview" description={!options ? undefined : !options.viewer.all ? "Everything about you and the people below you." : "All sub-admins, partners and channels."} />
+      {!embedded && <PageHeader title="Dashboard" description={!options ? undefined : !options.viewer.all ? "Everything about you and the people below you." : "All sub-admins, partners and channels."} />}
       <FilterBar options={options} filters={filters} set={set} />
       {!data || error ? <Loading error={error} retry={reload} /> : (
         <div className={`space-y-5 transition-opacity ${loading ? "opacity-60" : ""}`}>

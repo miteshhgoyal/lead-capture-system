@@ -2,14 +2,16 @@
 
 import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { useState } from "react";
-import { Badge, Button, Card, Drawer, ErrorState, PageHeader, Skeleton, Tabs, type BadgeVariant } from "@/components/admin/AdminPrimitives";
+import { Badge, Button, Card, Drawer, ErrorState, PageHeader, SegmentedControl, Skeleton, Tabs, type BadgeVariant } from "@/components/admin/AdminPrimitives";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import type { Column } from "@/components/admin/DataTable";
 import { useToast } from "@/components/admin/Toast";
 import { api, FilterBar, Loading, ServerTable, Shell, useFilters, useOptions } from "@/components/hub/kit";
 import { addDays, APP_TZ_LABEL, dayOf, fmtDateTime, fmtDay, fmtTime } from "@/lib/app-time";
 import { useApi, useRefreshApi } from "@/lib/use-api";
-import { Composer } from "./Composer";
+import { AiBroadcasts, DeliveryLog } from "./AiHistory";
+import { ChannelsTable } from "./ChannelsTable";
+import { Compose, type Mode } from "./Compose";
 import { Connections } from "./Connections";
 
 const STATUS: Record<string, { label: string; variant: BadgeVariant }> = {
@@ -123,24 +125,77 @@ function CalendarView({ query, open }: { query: string; open: (id: string) => vo
   );
 }
 
-export function MessagesClient() {
-  const options = useOptions();
+export type Role = "admin" | "subadmin" | "trader";
+type Kind = "messages" | "ai" | "log";
+type LogScope = { groupId?: string; partnerId?: string; broadcastId?: string };
+const KINDS: Record<Kind, string> = { messages: "Messages", ai: "AI broadcasts", log: "AI delivery log" };
+
+/**
+ * Everything Telegram in one place. Admins get both ways of sending, sub-admins only direct messages
+ * (AI broadcasts are not theirs), traders only AI broadcasts. The APIs enforce the same.
+ */
+export function MessagesClient({ role }: { role: Role }) {
+  const trader = role === "trader";
+  const direct = !trader;
+  const ai = role !== "subadmin";
+  const options = useOptions(direct);
   const { filters, set, query, tab } = useFilters();
   const [open, setOpen] = useState("");
+  const [picked, setPicked] = useState<Kind | null>(null);
+  const [logScope, setLogScope] = useState<LogScope>({});
   const refresh = useRefreshApi();
-  const view = ["calendar", "history", "connections"].includes(tab) ? tab : "compose";
+  const tabs = [
+    { value: "compose", label: "New message" },
+    ...(direct ? [{ value: "calendar", label: "Calendar" }] : []),
+    { value: "history", label: "History" },
+    { value: "connections", label: trader ? "Channels" : "Channels and bots" },
+  ];
+  const view = tabs.some((t) => t.value === tab) ? tab : "compose";
+  const kinds: Kind[] = [...(direct ? (["messages"] as const) : []), ...(ai ? (["ai", "log"] as const) : [])];
+  const kind = picked && kinds.includes(picked) ? picked : kinds[0];
   const statuses = Object.entries(STATUS).map(([value, s]) => ({ value, label: s.label }));
+
+  const showHistory = (k: Kind, scope: LogScope = {}) => {
+    setPicked(k);
+    setLogScope(scope);
+    set({ tab: "history" });
+  };
+  const sent = (mode: Mode) => {
+    void refresh();
+    showHistory(mode === "ai" ? "ai" : "messages");
+  };
+  const modes: Mode[] = [...(direct ? (["direct"] as const) : []), ...(ai ? (["ai"] as const) : [])];
+  const waiting = direct && (!options.data || options.error) ? <Loading error={options.error} retry={options.reload} /> : null;
+
   return (
     <Shell>
-      <PageHeader title="Messages" description="Send and schedule Telegram messages." />
-      <Tabs value={view} onChange={(t) => set({ tab: t === "compose" ? "" : t })} items={[{ value: "compose", label: "New message" }, { value: "calendar", label: "Calendar" }, { value: "history", label: "History" }, { value: "connections", label: "Bots and channels" }]} />
-      {!options.data || options.error ? <Loading error={options.error} retry={options.reload} /> : view === "compose" ? <Composer options={options.data} onDone={() => { void refresh(); set({ tab: "history" }); }} />
-        : view === "connections" ? <Connections options={options.data} /> : (
-          <>
-            <FilterBar options={options.data} filters={filters} set={set} statuses={statuses} />
-            {view === "calendar" ? <CalendarView query={query} open={setOpen} /> : <ServerTable<Row> url="/api/admin/messaging/messages" query={query} columns={columns} defaultSort="scheduledAt" empty="No messages in this period." onRowClick={(r) => setOpen(r.id)} searchPlaceholder="Search messages" tools={<Button size="sm" variant="ghost" iconOnly aria-label="Refresh" icon={<RefreshCw className="size-4" />} onClick={() => void refresh()} />} />}
-          </>
-        )}
+      <PageHeader title="Messages" description="Write, send and schedule Telegram messages, and manage the channels they go to." />
+      <Tabs value={view} onChange={(t) => { setLogScope({}); set({ tab: t === "compose" ? "" : t }); }} items={tabs} />
+      {view === "compose" && (waiting ?? <Compose modes={modes} options={options.data ?? null} onSent={sent} />)}
+      {view === "calendar" && (waiting ?? (
+        <>
+          <FilterBar options={options.data!} filters={filters} set={set} statuses={statuses} />
+          <CalendarView query={query} open={setOpen} />
+        </>
+      ))}
+      {view === "history" && (
+        <>
+          {kinds.length > 1 && <SegmentedControl value={kind} onChange={(k) => { setLogScope({}); setPicked(k); }} items={kinds.map((k) => ({ value: k, label: KINDS[k] }))} />}
+          {kind === "ai" && <AiBroadcasts onOpenLog={(f) => showHistory("log", f)} />}
+          {kind === "log" && <DeliveryLog initial={logScope} />}
+          {kind === "messages" && (waiting ?? (
+            <>
+              <FilterBar options={options.data!} filters={filters} set={set} statuses={statuses} />
+              <ServerTable<Row> url="/api/admin/messaging/messages" query={query} columns={columns} defaultSort="scheduledAt" empty="No messages in this period." onRowClick={(r) => setOpen(r.id)} searchPlaceholder="Search messages" tools={<Button size="sm" variant="ghost" iconOnly aria-label="Refresh" icon={<RefreshCw className="size-4" />} onClick={() => void refresh()} />} />
+            </>
+          ))}
+        </>
+      )}
+      {view === "connections" && (trader ? (
+        <ChannelsTable trader onOpenLog={(f) => showHistory("log", f)} />
+      ) : (
+        waiting ?? <Connections options={options.data!} onOpenLog={(f) => showHistory("log", f)} />
+      ))}
       {open && <MessageDrawer key={open} id={open} onClose={() => setOpen("")} onChange={() => void refresh()} />}
     </Shell>
   );

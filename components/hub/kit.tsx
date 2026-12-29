@@ -22,7 +22,8 @@ export interface Options {
   channels: { id: string; title: string; partnerId: string; owner: string }[];
   sources: { value: string; label: string }[];
 }
-export const useOptions = () => useApi<Options>("/api/admin/insights/options");
+/** `enabled: false` for viewers who may not read them (traders). */
+export const useOptions = (enabled = true) => useApi<Options>(enabled ? "/api/admin/insights/options" : null);
 
 /** null is shown as "Not available", never as 0. */
 export const num = (v: number | null | undefined): string => (v === null || v === undefined ? "Not available" : v.toLocaleString("en-IN"));

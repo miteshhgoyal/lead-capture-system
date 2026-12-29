@@ -12,7 +12,6 @@ import {
   Field,
   Input,
   NativeSelect,
-  PageHeader,
   Skeleton,
 } from "@/components/admin/AdminPrimitives";
 import { useToast } from "@/components/admin/Toast";
@@ -36,7 +35,7 @@ interface Hook {
 }
 interface P { _id: string; name: string; slug: string }
 
-export default function WebhooksPage() {
+export function Webhooks() {
   const { showToast } = useToast();
   const { data, loading, error, reload: load } = useApi<{ webhooks: Hook[]; partners: P[] }>("/api/admin/webhooks");
   const hooks = data?.webhooks ?? [];
@@ -178,11 +177,7 @@ Responses:
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        title="Lead"
-        highlight="Webhooks"
-        description="Give a partner a URL + secret to send leads from their own form. Every lead is tagged with the name you set."
-      />
+      <p className="text-sm text-warm-gray">Give a partner a URL and secret to send leads from their own form. Every lead is tagged with the name you set.</p>
 
       <Card className="space-y-4">
         <CardHeader title="Create webhook" description="Generate an endpoint and secret key for an external lead source." />

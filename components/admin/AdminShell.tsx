@@ -7,12 +7,10 @@ import {
   CreditCard,
   FileText,
   LayoutDashboard,
-  Link2,
   ChartColumn,
   Landmark,
   MessagesSquare,
   MessageCircle,
-  Send,
   Network,
   Settings,
   ShieldCheck,
@@ -20,46 +18,29 @@ import {
 } from "lucide-react";
 import { PortalShell, type PortalNavSection, type PortalNavItem } from "@/components/portal/PortalShell";
 
-/** Limited on the server to what the viewer may see, so both roles share these pages. */
-const HUB_SECTION: PortalNavSection = {
-  title: "Growth",
-  items: [
-    { href: "/admin/overview", label: "Overview", Icon: LayoutDashboard, keywords: "signups clicks traffic calendar" },
-    { href: "/admin/messages", label: "Messages", Icon: MessagesSquare, keywords: "telegram bot channel send schedule" },
-    { href: "/admin/analytics", label: "Analytics", Icon: ChartColumn, keywords: "channels followers views quality" },
-    { href: "/admin/bynix", label: "Bynix links", Icon: Landmark, keywords: "account tracking invite" },
-  ],
-};
+/** Limited on the server to what the viewer may see, so every role shares these pages. */
+const MESSAGES: PortalNavItem = { href: "/admin/messages", label: "Messages", Icon: MessagesSquare, keywords: "telegram bot channel send schedule ai broadcasts" };
+const ANALYTICS: PortalNavItem = { href: "/admin/analytics", label: "Analytics", Icon: ChartColumn, keywords: "telegram channels followers views audience quality" };
+const BYNIX: PortalNavItem = { href: "/admin/bynix", label: "Bynix links", Icon: Landmark, keywords: "account tracking invite" };
 
 const ADMIN_SECTIONS: PortalNavSection[] = [
   {
-    title: "Overview",
+    title: "Growth",
     items: [
-      { href: "/admin", label: "Dashboard", Icon: LayoutDashboard, keywords: "overview stats kpi" },
+      { href: "/admin", label: "Dashboard", Icon: LayoutDashboard, keywords: "overview stats kpi signups clicks traffic" },
+      MESSAGES,
+      ANALYTICS,
+      { href: "/admin/autodm", label: "AutoDM", Icon: MessageCircle, keywords: "instagram facebook meta dm automation" },
     ],
   },
-  HUB_SECTION,
   {
-    title: "Operations",
+    title: "Business",
     items: [
-      { href: "/admin/partners", label: "Partners", Icon: Users, keywords: "affiliates mentors revenue share" },
+      { href: "/admin/partners", label: "Partners", Icon: Users, keywords: "affiliates mentors revenue share performance" },
+      { href: "/admin/leads", label: "Leads", Icon: FileText, keywords: "registrations contacts csv webhooks api integrations" },
       { href: "/admin/payments", label: "Payments", Icon: CreditCard, keywords: "sales crm rules transactions" },
-      { href: "/admin/leads", label: "Leads", Icon: FileText, keywords: "registrations contacts csv" },
-    ],
-  },
-  {
-    title: "Team",
-    items: [
-      { href: "/admin/users", label: "Sub-admins, traders", Icon: ShieldCheck, keywords: "trader subadmin team staff tree revenue created by" },
-    ],
-  },
-  {
-    title: "Automation",
-    items: [
-      { href: "/admin/webhooks", label: "Webhooks", Icon: Link2, keywords: "api integrations endpoints" },
-      { href: "/admin/autodm", label: "AutoDM", Icon: MessageCircle, keywords: "instagram facebook meta dm" },
-      { href: "/admin/telegram", label: "AI broadcasts", Icon: Send, keywords: "telegram broadcasts channels" },
-      { href: "/admin/telegram-dashboard", label: "Telegram dashboard", Icon: ChartColumn, keywords: "telegram views audience analytics" },
+      BYNIX,
+      { href: "/admin/users", label: "Team", Icon: ShieldCheck, keywords: "trader subadmin staff tree revenue created by" },
     ],
   },
 ];
@@ -70,26 +51,22 @@ const ADMIN_FOOTER: PortalNavItem[] = [
 
 /** Sub-admins only manage the partners they created and see their own tree. */
 const SUBADMIN_SECTIONS: PortalNavSection[] = [
-  HUB_SECTION,
+  {
+    title: "Growth",
+    items: [{ href: "/admin/overview", label: "Dashboard", Icon: LayoutDashboard, keywords: "signups clicks traffic calendar" }, MESSAGES, ANALYTICS],
+  },
   {
     title: "My Area",
     items: [
       { href: "/admin/partners", label: "My Partners", Icon: Users, keywords: "affiliates mentors create" },
+      BYNIX,
       { href: "/admin/team", label: "My Tree", Icon: Network, keywords: "revenue leads stats tree" },
     ],
   },
 ];
 
 /** Traders push messages to the partners' channels and watch how they are seen. */
-const TRADER_SECTIONS: PortalNavSection[] = [
-  {
-    title: "Trader",
-    items: [
-      { href: "/admin/telegram", label: "AI broadcasts", Icon: Send, keywords: "telegram broadcasts channels trades" },
-      { href: "/admin/telegram-dashboard", label: "Dashboard", Icon: ChartColumn, keywords: "telegram views audience analytics" },
-    ],
-  },
-];
+const TRADER_SECTIONS: PortalNavSection[] = [{ title: "Trader", items: [MESSAGES, ANALYTICS] }];
 
 export function AdminShell({
   children,
@@ -119,7 +96,7 @@ export function AdminShell({
   return (
     <PortalShell
       portalLabel="Admin"
-      homeHref={trader ? "/admin/telegram" : sub ? "/admin/overview" : "/admin"}
+      homeHref={trader ? "/admin/messages" : sub ? "/admin/overview" : "/admin"}
       sections={trader ? TRADER_SECTIONS : sub ? SUBADMIN_SECTIONS : ADMIN_SECTIONS}
       footerItems={sub || trader ? [] : ADMIN_FOOTER}
       externalLink={{ href: "/", label: "Live Site" }}

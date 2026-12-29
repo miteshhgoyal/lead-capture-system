@@ -5,6 +5,7 @@ import { Delivery } from "@/lib/models/Delivery";
 import { Partner } from "@/lib/models/Partner";
 import { TelegramGroup } from "@/lib/models/TelegramGroup";
 import { channelUsername } from "@/lib/telegram/links";
+import { isTeamChannel } from "@/lib/telegram/attach";
 
 /**
  * Every connected Telegram chat with its partner, landing-page match and delivery stats.
@@ -74,6 +75,8 @@ export async function GET(req: Request): Promise<Response> {
       sentCount: g.sentCount ?? 0,
       lastSentAt: g.lastSentAt?.toISOString() ?? null,
       lastSentText: g.lastSentText ?? null,
+      managed: isTeamChannel(g),
+      ownBot: g.platformBot === false,
       failed: s?.failed ?? 0,
       pending: s?.pending ?? 0,
       sent24h: s?.sent24h ?? 0,

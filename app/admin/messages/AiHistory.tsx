@@ -1,40 +1,18 @@
 "use client";
 
-import { useDeferredValue, useEffect, useState } from "react";
-import { AlertTriangle, Megaphone, RefreshCw, Send, Trash2, Unlink } from "lucide-react";
-import {
-  Badge,
-  Button,
-  Card,
-  CardHeader,
-  Checkbox,
-  EmptyState,
-  ErrorState,
-  Field,
-  NativeSelect,
-  PageHeader,
-  Pagination,
-  SearchInput,
-  Skeleton,
-  StatTile,
-  Tabs,
-  Textarea,
-  type BadgeVariant,
-} from "@/components/admin/AdminPrimitives";
+import { useEffect, useState } from "react";
+import { RefreshCw, Send, Trash2 } from "lucide-react";
+import { Badge, Button, Card, EmptyState, ErrorState, Pagination, SearchInput, Skeleton, StatTile, type BadgeVariant } from "@/components/admin/AdminPrimitives";
 import { Drawer } from "@/components/admin/Drawer";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { useToast } from "@/components/admin/Toast";
 import { UnifiedFilterBar, type UnifiedFilterDef } from "@/components/ui/UnifiedFilterBar";
-import { AttachmentPicker, MediaStrip, useAttachments } from "@/components/hub/attachments";
-import { MAX_CAPTION } from "@/lib/telegram/media-rules";
-import { BotPanel } from "@/bot/ui/BotPanel";
+import { MediaStrip } from "@/components/hub/attachments";
 import { useApi } from "@/lib/use-api";
-import { BROKER_TEMPLATES } from "@/lib/telegram/promo";
-import { BrokerPromoPanel, type BrokerReach } from "./BrokerPromoPanel";
+import { ago, fmt } from "./format";
 
 type Status = "generating" | "pending_approval" | "sending" | "sent" | "rejected" | "failed" | "expired" | "deleted";
-type Tab = "broadcasts" | "channels" | "log" | "bot";
 
 interface BroadcastRow {
   _id: string;
@@ -79,33 +57,6 @@ interface LogRow extends DeliveryRow {
   createdAt: string;
   telegramMessageId: number | null;
 }
-
-interface ChannelRow {
-  _id: string;
-  chatId: string;
-  title: string;
-  username: string | null;
-  chatType: string;
-  connectedVia: "bot" | "site";
-  isPrimary: boolean;
-  linkMatched: boolean | null;
-  active: boolean;
-  partnerId: string;
-  partner: string;
-  partnerSlug: string;
-  partnerActive: boolean;
-  landingLink: string;
-  connectedAt: string;
-  disconnectedAt: string | null;
-  disconnectReason: string | null;
-  sentCount: number;
-  lastSentAt: string | null;
-  lastSentText: string | null;
-  failed: number;
-  pending: number;
-  sent24h: number;
-}
-
 const STATUS: Record<Status, { label: string; variant: BadgeVariant }> = {
   generating: { label: "Rewriting", variant: "mute" },
   pending_approval: { label: "Awaiting partner", variant: "warn" },
@@ -117,21 +68,11 @@ const STATUS: Record<Status, { label: string; variant: BadgeVariant }> = {
   deleted: { label: "Deleted", variant: "mute" },
 };
 const ORDER: Status[] = ["generating", "pending_approval", "sending", "sent", "rejected", "failed", "expired", "deleted"];
-const MAX = 4000;
 const mediaUrl = (broadcastId: string) => `/api/admin/telegram/broadcasts/${broadcastId}/media`;
 const filesLabel = (media: string[]) => {
   const videos = media.filter((k) => k === "video").length;
   const photos = media.length - videos;
   return [photos && `${photos} ${photos === 1 ? "photo" : "photos"}`, videos && `${videos} ${videos === 1 ? "video" : "videos"}`].filter(Boolean).join(", ");
-};
-const fmt = (iso: string) => new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
-const ago = (iso: string | null) => {
-  if (!iso) return "never";
-  const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
-  if (m < 1) return "just now";
-  if (m < 60) return `${m}m ago`;
-  const h = Math.round(m / 60);
-  return h < 48 ? `${h}h ago` : `${Math.round(h / 24)}d ago`;
 };
 
 /** Deletes messages from the channels and says what happened. */
@@ -149,52 +90,7 @@ async function deleteFromChannels(body: { ids: string[] } | { broadcastId: strin
   return { text: parts.join(" ") || "Nothing to delete.", tone: data.failed.length ? "error" : data.deleted || data.stopped ? "success" : "info" };
 }
 
-export function BroadcastsClient({ trader }: { trader: boolean }) {
-  const [tab, setTab] = useState<Tab>("broadcasts");
-  const [logFilter, setLogFilter] = useState<{ groupId?: string; partnerId?: string; broadcastId?: string }>({});
-  const openLog = (f: typeof logFilter) => {
-    setLogFilter(f);
-    setTab("log");
-  };
-
-  return (
-    <div className="space-y-5">
-      <PageHeader
-        title="Telegram"
-        highlight="Broadcasts"
-        description="Write one message. The AI rewrites it in each partner's style, swaps your name for theirs, and posts it to their connected channels."
-      />
-      <Tabs<Tab>
-        value={tab}
-        onChange={(k) => (k === "log" ? openLog({}) : setTab(k))}
-        items={[
-          { value: "broadcasts", label: "Send & broadcasts" },
-          { value: "channels", label: "Connected channels" },
-          { value: "log", label: "Message log" },
-          ...(trader ? [] : [{ value: "bot" as const, label: "Bot" }]),
-        ]}
-      />
-      {tab === "broadcasts" && <BroadcastsTab trader={trader} onOpenLog={openLog} />}
-      {tab === "channels" && <ChannelsTab trader={trader} onOpenLog={openLog} />}
-      {tab === "log" && <LogTab initial={logFilter} />}
-      {tab === "bot" && !trader && <BotPanel />}
-    </div>
-  );
-}
-
-/* ───────────────────────── Send & broadcasts ───────────────────────── */
-
-function BroadcastsTab({ trader, onOpenLog }: { trader: boolean; onOpenLog: (f: { broadcastId: string }) => void }) {
-  const { showToast } = useToast();
-  const [text, setText] = useState("");
-  const att = useAttachments();
-  const limit = att.files.length ? MAX_CAPTION : MAX;
-  const [autoSend, setAutoSend] = useState(true);
-  const [scope, setScope] = useState<"all" | "primary">("all");
-  // Broker promo mode: `draft` is what was in the box before, put back on cancel.
-  const [promo, setPromo] = useState<{ draft: string } | null>(null);
-  const [confirming, setConfirming] = useState(false);
-  const [sending, setSending] = useState(false);
+export function AiBroadcasts({ onOpenLog }: { onOpenLog: (f: { broadcastId: string }) => void }) {
   const [open, setOpen] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [query, setQuery] = useState("");
@@ -202,119 +98,15 @@ function BroadcastsTab({ trader, onOpenLog }: { trader: boolean; onOpenLog: (f: 
 
   const params = new URLSearchParams({ page: String(page) });
   if (query) params.set("q", query);
-  const { data: list, loading, error, reload: load } = useApi<{ broadcasts: BroadcastRow[]; targets: { groups: number; partners: number; primaryGroups: number; primaryPartners: number }; pages: number }>(
+  const { data: list, loading, error, reload: load } = useApi<{ broadcasts: BroadcastRow[]; pages: number }>(
     `/api/admin/telegram/broadcasts?${params}`,
     { refetchInterval: (d) => (d?.broadcasts.some((r) => (r.counts.generating ?? 0) > 0 || (r.counts.sending ?? 0) > 0 || (r.counts.pending_approval ?? 0) > 0) ? 5000 : false) }
   );
   const rows = list?.broadcasts ?? [];
-  const targets = list?.targets ?? { groups: 0, partners: 0, primaryGroups: 0, primaryPartners: 0 };
   const pages = list?.pages ?? 1;
 
-  const reach = scope === "primary" ? { groups: targets.primaryGroups, partners: targets.primaryPartners } : targets;
-  const { data: broker } = useApi<BrokerReach>(promo ? `/api/admin/telegram/broadcasts/promo?scope=${scope}` : null);
-  const noLink = Boolean(promo && broker && broker.channels > 0 && broker.none === broker.channels);
-
-  const startPromo = () => {
-    setPromo({ draft: text });
-    setText(BROKER_TEMPLATES[0].text);
-  };
-  const stopPromo = () => {
-    setText(promo?.draft ?? "");
-    setPromo(null);
-  };
-
-  const create = async () => {
-    setSending(true);
-    try {
-      const res = await fetch("/api/admin/telegram/broadcasts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, media: att.ids, autoSend, scope, promo: Boolean(promo) }),
-      });
-      const data = await res.json();
-      if (res.ok && data.ok) {
-        showToast(
-          data.deliveries > 0
-            ? autoSend
-              ? `Rewriting for ${data.deliveries} channels. Each one is posted as soon as it is ready.`
-              : `Rewriting for ${data.deliveries} channels. Partners review each one before it is posted.`
-            : "Saved, but no partner has a connected channel yet.",
-          data.deliveries > 0 ? "success" : "info"
-        );
-        setText("");
-        setPromo(null);
-        att.clear();
-        setPage(1);
-        await load();
-      } else showToast(data.error ?? "Could not create the broadcast.", "error");
-    } catch {
-      showToast("Network error. Please try again.", "error");
-    } finally {
-      setSending(false);
-      setConfirming(false);
-    }
-  };
-
   return (
-    <div className="space-y-6">
-      <Card className="space-y-4">
-        <CardHeader title="Compose broadcast" description={trader ? "Write as yourself. The AI rewrites the text for each partner. Photos and videos are sent as they are." : "Write as yourself. Names in Settings → names to replace swap automatically. Photos and videos are sent as they are."} />
-        {!promo && (
-          <Button type="button" variant="secondary" size="sm" onClick={startPromo} icon={<Megaphone className="size-4" strokeWidth={1.5} aria-hidden="true" />}>
-            Promote Broker
-          </Button>
-        )}
-        <div {...att.zone}>
-          <Field label="Message" hint={`${text.length}/${limit}`} error={text.length > limit ? `Up to ${limit} characters${att.files.length ? " with photos or videos attached" : ""}` : undefined}>
-            <Textarea rows={6} maxLength={MAX} value={text} onChange={(e) => setText(e.target.value)} placeholder="Write the message for all partners…" />
-          </Field>
-          <AttachmentPicker att={att} />
-        </div>
-        <p className="-mt-1 text-xs text-mute">
-          Placeholders: <code className="font-mono">{"{name}"}</code> <code className="font-mono">{"{link}"}</code>{" "}
-          <code className="font-mono">{"{telegram}"}</code>.
-        </p>
-
-        {promo && <BrokerPromoPanel text={text} onPick={setText} onCancel={stopPromo} reach={broker ?? null} />}
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="rounded-[10px] border border-stone-border bg-stone-canvas p-4">
-            <Checkbox
-              checked={autoSend}
-              onChange={setAutoSend}
-              label={<span className="font-medium text-ink-black">Send automatically</span>}
-            />
-            <p className="mt-1 pl-6 text-xs text-warm-gray">
-              Post right after the AI rewrite. Off: partners approve each message (unless they turned on auto-approve).
-            </p>
-          </div>
-          <div className="rounded-[10px] border border-stone-border bg-stone-canvas p-4">
-            <label className="mb-1.5 block text-xs font-medium text-ink-black">Send to</label>
-            <NativeSelect aria-label="Broadcast target channels" value={scope} onChange={(e) => setScope(e.target.value as "all" | "primary")}>
-              <option value="all">All connected channels</option>
-              <option value="primary">Only landing page channels</option>
-            </NativeSelect>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4">
-          <p className="text-sm text-mute">
-            Goes to <span className="font-semibold text-ink tabular-nums">{reach.groups}</span>{" "}
-            {reach.groups === 1 ? "channel" : "channels"} of{" "}
-            <span className="font-semibold text-ink tabular-nums">{reach.partners}</span>{" "}
-            {reach.partners === 1 ? "partner" : "partners"}.
-          </p>
-          <Button
-            onClick={() => setConfirming(true)}
-            disabled={(!text.trim() && !att.files.length) || text.length > limit || !!att.problem || sending || reach.groups === 0 || noLink}
-            loading={sending}
-            icon={<Send className="size-4" strokeWidth={1.5} aria-hidden="true" />}
-          >
-            {autoSend ? "Send to channels" : "Create previews"}
-          </Button>
-        </div>
-      </Card>
-
+    <>
       <Card className="overflow-hidden p-0">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-5 py-4">
           <h2 className="text-base font-semibold text-ink">Broadcasts</h2>
@@ -405,25 +197,8 @@ function BroadcastsTab({ trader, onOpenLog }: { trader: boolean; onOpenLog: (f: 
         )}
       </Card>
 
-      <ConfirmDialog
-        isOpen={confirming}
-        title={promo ? (autoSend ? "Send the broker promo?" : "Create broker promo previews?") : autoSend ? "Send to all channels?" : "Create previews for all partners?"}
-        message={
-          promo
-            ? `Each channel gets its own wording and Bynix link. ${autoSend ? `Every version is posted to ${reach.groups - (broker?.none ?? 0)} channels as soon as it is ready. This cannot be undone.` : "Partners review each one before it is posted."}`
-            : autoSend
-            ? `The message is rewritten for ${reach.groups} channels, a few seconds apart, and each version is posted as soon as it is ready. This cannot be undone.`
-            : `A rewrite is generated for ${reach.groups} channels. Partners who have not turned on auto-approve must approve each one before it is posted.`
-        }
-        confirmLabel={autoSend ? "Send now" : "Create previews"}
-        variant="primary"
-        loading={sending}
-        onConfirm={create}
-        onCancel={() => setConfirming(false)}
-      />
-
       {open && <BroadcastDrawer id={open} onClose={() => setOpen(null)} onChanged={load} />}
-    </div>
+    </>
   );
 }
 
@@ -541,248 +316,8 @@ function DeliveryCard({ d }: { d: DeliveryRow & { createdAt?: string; original?:
   );
 }
 
-/* ───────────────────────── Connected channels ───────────────────────── */
-
-function ChannelsTab({ trader, onOpenLog }: { trader: boolean; onOpenLog: (f: { groupId: string }) => void }) {
-  const { showToast } = useToast();
-  const [toDisconnect, setToDisconnect] = useState<ChannelRow | null>(null);
-  const [forceTarget, setForceTarget] = useState<ChannelRow | null>(null);
-  const [disconnecting, setDisconnecting] = useState(false);
-  const [status, setStatus] = useState("active");
-  const [type, setType] = useState("all");
-  const [q, setQ] = useState("");
-
-  const params = new URLSearchParams({ status, type });
-  if (q.trim()) params.set("q", q.trim());
-  const url = useDeferredValue(`/api/admin/telegram/channels?${params}`);
-  const { data, loading, error, reload: load } = useApi<{ channels: ChannelRow[]; summary: { active: number; channels: number; legacyGroups: number; partnersWithPrimary: number; mismatched: number; lastSentAt: string | null } }>(url);
-  const rows = data?.channels ?? [];
-  const summary = data?.summary ?? null;
-
-  const channelColumns: Column<ChannelRow>[] = [
-    {
-      key: "title",
-      header: "Channel",
-      render: (c) => (
-        <div>
-          <p className="font-medium text-ink-black">{c.title}</p>
-          <p className="font-mono text-xs text-warm-gray">{c.username ? `@${c.username}` : c.chatId}</p>
-          <div className="mt-1.5 flex flex-wrap gap-1">
-            {c.isPrimary && <Badge variant="accent">Landing page</Badge>}
-            {c.chatType !== "channel" && <Badge variant="mute">Group (old)</Badge>}
-            {c.connectedVia === "site" && <Badge variant="silver">Detected by site</Badge>}
-            {c.isPrimary && c.linkMatched === false && (
-              <Badge variant="down">
-                <AlertTriangle className="size-3" strokeWidth={2} aria-hidden="true" /> Not the landing link
-              </Badge>
-            )}
-          </div>
-        </div>
-      ),
-    },
-    {
-      key: "partner",
-      header: "Partner",
-      render: (c) => (
-        <div>
-          <p className="font-medium text-ink-black">{c.partner}</p>
-          <p className="text-xs text-warm-gray">
-            /{c.partnerSlug}
-            {!c.partnerActive ? " · inactive" : ""}
-          </p>
-        </div>
-      ),
-    },
-    {
-      key: "active",
-      header: "Status",
-      render: (c) => (
-        <div>
-          <Badge variant={c.active ? "up" : "down"} dot>
-            {c.active ? "Connected" : "Disconnected"}
-          </Badge>
-          <p className="mt-1 text-xs text-warm-gray">
-            {c.active ? `since ${fmt(c.connectedAt)}` : c.disconnectedAt ? `${fmt(c.disconnectedAt)} · ${({ disconnected_by_admin: "by admin", disconnected_by_partner: "by partner" } as Record<string, string>)[c.disconnectReason ?? ""] ?? c.disconnectReason ?? ""}` : ""}
-          </p>
-        </div>
-      ),
-    },
-    {
-      key: "sentCount",
-      header: "Messages",
-      numeric: true,
-      render: (c) => (
-        <div className="text-xs text-warm-gray tabular-nums">
-          <p className="text-sm font-medium text-ink-black">{c.sentCount.toLocaleString()} sent</p>
-          <p>
-            {c.sent24h} in 24h{c.pending ? ` · ${c.pending} in progress` : ""}
-            {c.failed ? ` · ${c.failed} failed` : ""}
-          </p>
-        </div>
-      ),
-    },
-    {
-      key: "lastSentAt",
-      header: "Last sent",
-      render: (c) => (
-        <div className="max-w-xs text-xs text-warm-gray">
-          <p className="text-sm text-ink-black">{ago(c.lastSentAt)}</p>
-          {c.lastSentText && <p className="line-clamp-2 whitespace-pre-wrap break-words">{c.lastSentText}</p>}
-        </div>
-      ),
-    },
-    {
-      key: "actions",
-      header: "",
-      align: "right",
-      sortable: false,
-      render: (c) => (
-        <div className="flex justify-end gap-1">
-          <Button variant="ghost" size="sm" onClick={() => onOpenLog({ groupId: c._id })}>
-            Messages
-          </Button>
-          {c.active && !trader && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setToDisconnect(c)}
-              className="text-down hover:bg-down-bg"
-              icon={<Unlink className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}
-            >
-              Disconnect
-            </Button>
-          )}
-        </div>
-      ),
-    },
-  ];
-
-  const runDisconnect = async (c: ChannelRow, force: boolean) => {
-    setDisconnecting(true);
-    try {
-      const res = await fetch(`/api/admin/telegram/channels/${c._id}/disconnect`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ force }),
-      });
-      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; message?: string; botLeft?: boolean };
-      if (res.ok && data.ok) {
-        showToast(
-          data.botLeft === false
-            ? `"${c.title}" disconnected. The bot may still be in the channel: remove it there by hand.`
-            : `"${c.title}" disconnected. The bot left the channel.`,
-          "success"
-        );
-        setToDisconnect(null);
-        setForceTarget(null);
-        await load();
-      } else if (data.error === "leave_failed" && !force) {
-        // Telegram didn't answer: offer a second, explicit "disconnect anyway".
-        setToDisconnect(null);
-        setForceTarget(c);
-      } else {
-        showToast(data.message || data.error || "Could not disconnect the channel.", "error");
-        setToDisconnect(null);
-        setForceTarget(null);
-        if (res.status === 404) await load();
-      }
-    } catch {
-      showToast("Network error. Please try again.", "error");
-    } finally {
-      setDisconnecting(false);
-    }
-  };
-
-  return (
-    <div className="space-y-6">
-      {summary && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatTile label="Connected" value={summary.active.toLocaleString()} subtext={`${summary.channels} channels · ${summary.legacyGroups} old groups`} />
-          <StatTile label="Partners with landing channel" value={summary.partnersWithPrimary.toLocaleString()} />
-          <StatTile label="Wrong landing channel" value={summary.mismatched.toLocaleString()} subtext="Channel ≠ landing page link" />
-          <StatTile label="Last message sent" value={ago(summary.lastSentAt)} subtext={summary.lastSentAt ? fmt(summary.lastSentAt) : undefined} />
-        </div>
-      )}
-
-      <DataTable<ChannelRow>
-        columns={channelColumns}
-        data={rows}
-        total={rows.length}
-        page={1}
-        pageSize={Math.max(rows.length, 25)}
-        loading={loading}
-        error={error}
-        onRetry={() => void load()}
-        getRowId={(c) => c._id}
-        search={q}
-        onSearchChange={setQ}
-        searchPlaceholder="Channel, @username or partner"
-        toolbar={
-          <UnifiedFilterBar
-            filters={[
-              {
-                kind: "select",
-                key: "status",
-                label: "Status",
-                emptyValue: "all",
-                emptyLabel: "All",
-                value: status,
-                onChange: setStatus,
-                options: [
-                  { value: "active", label: "Connected" },
-                  { value: "inactive", label: "Disconnected" },
-                ],
-              },
-              {
-                kind: "select",
-                key: "type",
-                label: "Type",
-                emptyValue: "all",
-                emptyLabel: "Channels & groups",
-                value: type,
-                onChange: setType,
-                options: [
-                  { value: "channel", label: "Channels" },
-                  { value: "group", label: "Old groups" },
-                ],
-              },
-            ] satisfies UnifiedFilterDef[]}
-            onClearAll={() => {
-              setStatus("all");
-              setType("all");
-            }}
-          />
-        }
-        emptyMessage="Partners connect their channels from the partner portal."
-      />
-      <ConfirmDialog
-        isOpen={toDisconnect !== null}
-        title={`Disconnect "${toDisconnect?.title ?? ""}"?`}
-        message={`${toDisconnect?.isPrimary ? "This is the landing page channel of " : "Partner: "}${toDisconnect?.partner ?? ""}. The bot leaves the channel and it stops receiving all broadcasts. The partner has to connect it again to resume. Type DISCONNECT to confirm.`}
-        typeToConfirm="DISCONNECT"
-        confirmLabel="Disconnect channel"
-        variant="danger"
-        loading={disconnecting}
-        onConfirm={() => toDisconnect && void runDisconnect(toDisconnect, false)}
-        onCancel={() => setToDisconnect(null)}
-      />
-      <ConfirmDialog
-        isOpen={forceTarget !== null}
-        title="Telegram didn't respond"
-        message={`We couldn't confirm the bot left "${forceTarget?.title ?? ""}". Disconnect it here anyway? Broadcasts stop right away, but the bot may stay in the channel until you remove it there by hand.`}
-        confirmLabel="Disconnect anyway"
-        variant="danger"
-        loading={disconnecting}
-        onConfirm={() => forceTarget && void runDisconnect(forceTarget, true)}
-        onCancel={() => setForceTarget(null)}
-      />
-    </div>
-  );
-}
-
-/* ───────────────────────── Message log ───────────────────────── */
-
-function LogTab({ initial }: { initial: { groupId?: string; partnerId?: string; broadcastId?: string } }) {
+/** One row per channel a broadcast was (or will be) posted to. */
+export function DeliveryLog({ initial }: { initial: { groupId?: string; partnerId?: string; broadcastId?: string } }) {
   const [status, setStatus] = useState("all");
   const [q, setQ] = useState("");
   const [query, setQuery] = useState("");

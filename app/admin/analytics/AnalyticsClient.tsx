@@ -10,6 +10,7 @@ import type { ChannelReport, PartnerReport } from "@/lib/insights";
 import { QUALITY_FORMULA, QUALITY_PARTS, type Quality } from "@/lib/quality";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { apiGet, useApi } from "@/lib/use-api";
+import { Summary } from "./Summary";
 
 const Score = ({ q }: { q: Quality }) => q.score === null ? <span className="text-xs text-warm-gray" title={`Needs at least 3 parts, ${q.used} available`}>Not available</span> : <span title={`Based on ${q.used} of ${QUALITY_PARTS.length} parts`}><Badge variant={q.score >= 60 ? "up" : q.score >= 30 ? "warn" : "down"}>{q.score}</Badge> <span className="text-xs text-warm-gray">{q.used}/{QUALITY_PARTS.length}</span></span>;
 
@@ -103,8 +104,12 @@ const LINES: [string, (r: PartnerReport) => string][] = [
   ["Stayed 1 day", (r) => pct(r.retention.d1.percent)], ["Stayed 7 days", (r) => pct(r.retention.d7.percent)], ["Stayed 30 days", (r) => pct(r.retention.d30.percent)], ["Unique clicks", (r) => num(r.uniqueClicks)], ["Registrations", (r) => num(r.signups)], ["Bynix sign-ups", (r) => num(r.bynixSignups)], ["Quality score", (r) => num(r.quality.score)],
 ];
 
-export function AnalyticsClient() {
-  const { data: options } = useOptions();
+export type Role = "admin" | "subadmin" | "trader";
+
+/** Sub-admins have no broadcast summary; traders have nothing but it. The APIs enforce the same. */
+export function AnalyticsClient({ role }: { role: Role }) {
+  const trader = role === "trader";
+  const { data: options } = useOptions(!trader);
   const { filters, set, query, tab } = useFilters();
   const [open, setOpen] = useState("");
   const [compare, setCompare] = useState<string[]>([]);
@@ -122,13 +127,17 @@ export function AnalyticsClient() {
       return (await Promise.all(ids.split(",").map(one))).filter(Boolean);
     },
   });
-  const partners = tab === "partners";
+  const tabs = [
+    ...(role === "subadmin" ? [] : [{ value: "summary", label: "Summary" }]),
+    ...(trader ? [] : [{ value: "channels", label: "Channels" }, { value: "partners", label: "Partners" }]),
+  ];
+  const view = tabs.some((t) => t.value === tab) ? tab : tabs[0].value;
   return (
     <Shell>
       <PageHeader title="Analytics" description="Followers, views and traffic quality from Telegram and our own links." />
-      <Tabs value={partners ? "partners" : "channels"} onChange={(t) => { setOpen(""); set({ tab: t === "channels" ? "" : t }); }} items={[{ value: "channels", label: "Channels" }, { value: "partners", label: "Partners" }]} />
-      <FilterBar options={options} filters={filters} set={set} />
-      {partners ? (
+      {tabs.length > 1 && <Tabs value={view} onChange={(t) => { setOpen(""); set({ tab: t === tabs[0].value ? "" : t }); }} items={tabs} />}
+      {view !== "summary" && <FilterBar options={options} filters={filters} set={set} />}
+      {view === "summary" ? <Summary trader={trader} /> : view === "partners" ? (
         <>
           <ServerTable<PartnerReport> url="/api/admin/insights/partners" query={query} defaultSort="signups" empty="No partners match these filters." searchPlaceholder="Search partners"
             columns={partnerColumns(compare, (r) => setCompare((c) => (c.includes(r.id) ? c.filter((x) => x !== r.id) : [...c, r.id].slice(-4))))} />

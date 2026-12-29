@@ -168,7 +168,7 @@ export const ownerCommands: Record<string, (msg: TgMessage) => Promise<void>> = 
         `Style pool: ${styles.length} styles\n` +
         `Rewrite model: ${rewriteModel()}\n\n` +
         `Waiting to be linked: ${pending.length}\n` +
-        `Partner channels: see Admin → Telegram on the site`
+        `Partner channels: see Admin → Messages → Channels and bots on the site`
     );
   },
   async styles(msg) {

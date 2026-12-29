@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
@@ -13,11 +12,7 @@ import {
   ExternalLink,
   Globe,
   Megaphone,
-  Phone,
-  Send,
   Smartphone,
-  Sparkles,
-  Wallet,
 } from "lucide-react";
 import { Badge, Button, Input, Progress } from "@/components/admin/AdminPrimitives";
 import { useToast } from "@/components/admin/Toast";
@@ -29,13 +24,43 @@ const fmt = (iso: string) => new Date(iso).toLocaleString("en-IN", { dateStyle: 
 const ORDER = ["contact", "telegram", "bynix", "club", "leads"] as const;
 type StepKey = (typeof ORDER)[number];
 
-const META: Record<StepKey, { label: string; title: string; hint: string; icon: ReactNode }> = {
-  contact: { label: "Contact", title: "Your contact details", hint: "Phone and email for your club account", icon: <Phone className="size-4" strokeWidth={1.5} aria-hidden="true" /> },
-  telegram: { label: "Telegram", title: "Connect your Telegram channel", hint: "Add our bot as admin", icon: <Send className="size-4" strokeWidth={1.5} aria-hidden="true" /> },
-  bynix: { label: "Bynix", title: "Create your Bynix account", hint: "Sign up and save your referral code", icon: <Wallet className="size-4" strokeWidth={1.5} aria-hidden="true" /> },
-  club: { label: "Club", title: "Open your club account", hint: "One tap, lifetime access", icon: <Building2 className="size-4" strokeWidth={1.5} aria-hidden="true" /> },
-  leads: { label: "Leads", title: "Create content, collect leads", hint: "Share your page everywhere", icon: <Megaphone className="size-4" strokeWidth={1.5} aria-hidden="true" /> },
+const META: Record<StepKey, { label: string; title: string; hint: string }> = {
+  contact: { label: "Contact", title: "Contact details", hint: "We use these to reach you and to sign you in to the club." },
+  telegram: { label: "Telegram", title: "Connect your Telegram channel", hint: "Add our bot as an admin of your channel." },
+  bynix: { label: "Bynix", title: "Bynix account", hint: "Create your account, then save your referral code." },
+  club: { label: "Club", title: "Club account", hint: "One tap, lifetime access." },
+  leads: { label: "First leads", title: "Get your first leads", hint: "Share your page everywhere." },
 };
+
+const HIDE_KEY = "fcl:setup-hidden";
+const hideListeners = new Set<() => void>();
+const readHidden = () => {
+  try {
+    return localStorage.getItem(HIDE_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+/** Hidden steps stay hidden on this device until shown again. */
+function useHidden() {
+  const hidden = useSyncExternalStore(
+    (cb) => {
+      hideListeners.add(cb);
+      return () => hideListeners.delete(cb);
+    },
+    readHidden,
+    () => false
+  );
+  const set = (v: boolean) => {
+    try {
+      localStorage.setItem(HIDE_KEY, v ? "1" : "0");
+    } catch {
+      /* storage blocked */
+    }
+    hideListeners.forEach((l) => l());
+  };
+  return [hidden, set] as const;
+}
 
 /**
  * Setup workflow card at the top of the partner dashboard.
@@ -43,7 +68,7 @@ const META: Record<StepKey, { label: string; title: string; hint: string; icon: 
 export function OnboardingCard({ data, slug }: { data: OnboardingData; slug: string }) {
   const current: StepKey | null = ORDER.find((k) => data.steps[k] !== "done") ?? null;
   const [active, setActive] = useState<StepKey>(current ?? "leads");
-  const [collapsed, setCollapsed] = useState(data.complete);
+  const [hidden, setHidden] = useHidden();
   const [finishing, setFinishing] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const router = useRouter();
@@ -54,7 +79,6 @@ export function OnboardingCard({ data, slug }: { data: OnboardingData; slug: str
   if (lastCurrent !== current) {
     setLastCurrent(current);
     if (current) setActive(current);
-    else setCollapsed(true);
   }
 
   const idx = ORDER.indexOf(active);
@@ -87,143 +111,90 @@ export function OnboardingCard({ data, slug }: { data: OnboardingData; slug: str
 
   if (data.complete || dismissed) return null;
 
-  if (collapsed) {
-    return (
-      <section className="flex flex-col gap-3 portal-card rounded-xl border border-stone-border bg-pure-white p-6 shadow-seline-md sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center portal-icon-chip rounded-lg">
-            <Sparkles className="size-4" strokeWidth={1.35} aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <p className="font-medium text-ink-black">
-              {data.complete ? "Setup complete" : `${data.doneCount} of ${data.total} steps done`}
-            </p>
-            <p className="text-xs text-warm-gray">
-              {data.complete ? "Your channel, accounts and page are ready." : "Finish the rest to go live everywhere."}
-            </p>
-          </div>
-        </div>
-        <Button variant={data.complete ? "soft" : "primary"} size="sm" onClick={() => setCollapsed(false)}>
-          {data.complete ? "Review steps" : "Continue setup"}
-        </Button>
-      </section>
-    );
-  }
-
   return (
-    <section className="overflow-hidden portal-card rounded-xl border border-stone-border bg-pure-white shadow-seline-md">
-      {/* Header */}
-      <header className="space-y-3 border-b border-stone-border p-6">
-        <div className="flex items-center justify-between gap-3">
-          <Badge variant="accent">Getting started</Badge>
-          <div className="flex items-center gap-2">
-            <span className="font-mono text-xs font-medium text-ink-black tabular-nums">{pct}%</span>
-            {data.complete && (
-              <Button variant="ghost" size="sm" onClick={() => setCollapsed(true)}>
-                Hide
+    <section className="rounded-[11px] border border-stone-border bg-pure-white px-4 py-3.5" aria-label="Getting started">
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold text-ink-black">
+          Get started: {data.doneCount} of {data.total} done
+        </h2>
+        <Button variant="secondary" size="sm" aria-expanded={!hidden} onClick={() => setHidden(!hidden)}>
+          {hidden ? "Show steps" : "Hide steps"}
+        </Button>
+      </header>
+      <Progress value={pct} label="Setup progress" className="mt-2.5 h-1.5!" />
+
+      {!hidden && (
+        <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-[190px_minmax(0,1fr)]">
+          <nav aria-label="Setup steps">
+            <ol className="flex gap-1 overflow-x-auto [scrollbar-width:none] sm:flex-col sm:gap-0.5">
+              {ORDER.map((k, i) => {
+                const on = k === active;
+                const done = data.steps[k] === "done";
+                return (
+                  <li key={k} className="shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setActive(k)}
+                      aria-current={on ? "step" : undefined}
+                      aria-label={`${META[k].label}${done ? " (done)" : ""}`}
+                      className={`flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm ${
+                        on ? "bg-blue-wash font-semibold text-ink-black" : "text-warm-gray hover:bg-stone-canvas"
+                      }`}
+                    >
+                      <span
+                        className={`flex size-[22px] shrink-0 items-center justify-center rounded-full border text-[11px] ${
+                          done ? "border-blue-signal bg-blue-signal text-pure-white" : "border-stone-muted bg-pure-white"
+                        }`}
+                      >
+                        {done ? <Check className="size-3" strokeWidth={2.5} aria-hidden="true" /> : i + 1}
+                      </span>
+                      {META[k].label}
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+
+          <div className="min-w-0 sm:border-l sm:border-stone-border sm:pl-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-ink-black">{META[active].title}</h3>
+              <StepStatus state={data.steps[active]} />
+            </div>
+            <p className="mb-3 mt-0.5 text-sm text-warm-gray">{META[active].hint}</p>
+
+            <div key={active} className="animate-[f-fadein_.2s_ease-out]">
+              {active === "contact" && <ContactStep data={data} />}
+              {active === "telegram" && <TelegramStep t={data.telegram} />}
+              {active === "bynix" && <BynixStep bynix={data.bynix} />}
+              {active === "club" && <ClubStep club={data.club} contactDone={data.steps.contact === "done"} onEditContact={() => setActive("contact")} />}
+              {active === "leads" && <LeadsStep slug={slug} total={data.leads.total} />}
+            </div>
+
+            <footer className="mt-4 flex items-center justify-between gap-2 border-t border-stone-border pt-3">
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={idx === 0}
+                onClick={() => setActive(ORDER[Math.max(0, idx - 1)])}
+                icon={<ArrowLeft className="size-3.5" strokeWidth={1.75} aria-hidden="true" />}
+              >
+                Back
               </Button>
-            )}
+              {idx === ORDER.length - 1 ? (
+                <Button size="sm" onClick={finish} loading={finishing} icon={<Check className="size-3.5" strokeWidth={2} aria-hidden="true" />}>
+                  {finishing ? "Finishing…" : "Done"}
+                </Button>
+              ) : (
+                <Button size="sm" variant={isDone ? "primary" : "secondary"} onClick={() => setActive(ORDER[idx + 1])}>
+                  <span>{isDone ? "Next step" : "Skip for now"}</span>
+                  <ArrowRight className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                </Button>
+              )}
+            </footer>
           </div>
         </div>
-
-        <Progress value={pct} label="Setup progress" />
-
-        <div>
-          <p className="text-xs text-warm-gray">{data.complete ? "All steps finished" : `Step ${idx + 1} of ${ORDER.length}`}</p>
-          <h2 className="font-display text-[22px] font-normal tracking-[-0.015em] text-ink-black">
-            {data.complete ? "You're all set" : META[active].title}
-          </h2>
-        </div>
-      </header>
-
-      {/* Step switcher with clean stone & cyan connector lines */}
-      <nav aria-label="Setup steps" className="border-b border-stone-border bg-stone-canvas px-6 py-4">
-        <ol className="flex items-start">
-          {ORDER.map((k, i) => {
-            const state = data.steps[k];
-            const on = k === active;
-            const done = state === "done";
-            return (
-              <li key={k} className="flex flex-1 items-start last:flex-none">
-                <button
-                  type="button"
-                  onClick={() => setActive(k)}
-                  aria-current={on ? "step" : undefined}
-                  aria-label={`${META[k].label}${done ? " (done)" : ""}`}
-                  className="group flex flex-col items-center gap-1.5 outline-none cursor-pointer"
-                >
-                  <span
-                    className={`flex size-9 items-center justify-center rounded-full border text-xs font-medium transition-all ${
-                      done
-                        ? "border-soot bg-soot text-pure-white"
-                        : on
-                        ? "border-blue-edge bg-blue-wash/60 text-ink-black ring-4 ring-blue-wash/40"
-                        : "border-stone-muted bg-pure-white text-warm-gray group-hover:border-ash-gray"
-                    }`}
-                  >
-                    {done ? <Check className="size-4" strokeWidth={1.75} aria-hidden="true" /> : i + 1}
-                  </span>
-                  <span className={`hidden text-xs sm:block ${on ? "font-medium text-ink-black" : "font-normal text-warm-gray"}`}>
-                    {META[k].label}
-                  </span>
-                </button>
-                {i < ORDER.length - 1 && (
-                  <span
-                    className={`mx-1.5 mt-[17px] h-px min-w-2 flex-1 sm:mx-3 ${
-                      done ? "bg-blue-signal" : "bg-stone-border"
-                    }`}
-                    aria-hidden="true"
-                  />
-                )}
-              </li>
-            );
-          })}
-        </ol>
-        <p className="mt-2 text-center text-xs font-medium text-ink-black sm:hidden">{META[active].label}</p>
-      </nav>
-
-      {/* Step body */}
-      <div key={active} className="animate-[f-fadein_.2s_ease-out] space-y-5 p-5 sm:p-6">
-        <div className="flex items-center justify-between gap-3">
-          <p className="min-w-0 text-sm text-mute">{META[active].hint}</p>
-          <StepStatus state={data.steps[active]} />
-        </div>
-
-        {active === "contact" && <ContactStep data={data} />}
-        {active === "telegram" && <TelegramStep t={data.telegram} />}
-        {active === "bynix" && <BynixStep bynix={data.bynix} />}
-        {active === "club" && <ClubStep club={data.club} contactDone={data.steps.contact === "done"} onEditContact={() => setActive("contact")} />}
-        {active === "leads" && <LeadsStep slug={slug} total={data.leads.total} />}
-      </div>
-
-      {/* Footer nav */}
-      <footer className="sticky bottom-0 z-10 flex items-center justify-between gap-3 border-t border-hairline bg-card/95 px-5 py-3.5 backdrop-blur-xs sm:static sm:px-6">
-        <Button
-          variant="ghost"
-          disabled={idx === 0}
-          onClick={() => setActive(ORDER[Math.max(0, idx - 1)])}
-          icon={<ArrowLeft className="size-4" strokeWidth={1.75} aria-hidden="true" />}
-        >
-          Back
-        </Button>
-        {idx === ORDER.length - 1 ? (
-          <Button
-            onClick={finish}
-            loading={finishing}
-            icon={<Check className="size-4" strokeWidth={2} aria-hidden="true" />}
-          >
-            {finishing ? "Finishing…" : "Done"}
-          </Button>
-        ) : (
-          <Button
-            variant={isDone ? "primary" : "secondary"}
-            onClick={() => setActive(ORDER[idx + 1])}
-          >
-            <span>{isDone ? "Next step" : "Skip for now"}</span>
-            <ArrowRight className="size-4" strokeWidth={1.75} aria-hidden="true" />
-          </Button>
-        )}
-      </footer>
+      )}
     </section>
   );
 }
@@ -308,9 +279,7 @@ function TelegramStep({ t }: { t: OnboardingData["telegram"] }) {
             {t.expectedUsername ? `@${t.expectedUsername}` : t.landingLink}
           </a>
         ) : (
-          <Link href="/partner/portal/my-page" className="font-medium text-blue-edge underline underline-offset-2">
-            add your channel link on My Page
-          </Link>
+          <span className="font-medium">your page has no channel link yet, ask your admin to add it</span>
         )}
         . That&apos;s all. Nothing to post, nothing to manage.
       </p>
@@ -318,7 +287,7 @@ function TelegramStep({ t }: { t: OnboardingData["telegram"] }) {
       {t.linkKind === "unknown" && (
         <Panel tone="warn" className="flex items-start gap-2.5 text-xs font-medium text-warn">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-          <span>Your page&apos;s Telegram link doesn&apos;t look like a channel link (https://t.me/yourchannel). Fix it on My Page first.</span>
+          <span>Your page&apos;s Telegram link doesn&apos;t look like a channel link (https://t.me/yourchannel). Ask your admin to correct it.</span>
         </Panel>
       )}
       {t.mismatch && t.primary && (
@@ -346,9 +315,11 @@ function BynixStep({ bynix }: { bynix: OnboardingData["bynix"] }) {
   const { showToast } = useToast();
   const [busy, setBusy] = useState<"" | "open" | "confirm" | "skip" | "reset">("");
   const [ref, setRef] = useState(bynix.referral);
+  const [error, setError] = useState("");
 
   const call = async (action: "open" | "confirm" | "reset", kind: typeof busy = action, referral?: string) => {
     setBusy(kind);
+    setError("");
     const tab = action === "open" ? window.open("", "_blank") : null;
     try {
       const res = await fetch("/api/partner/onboarding/bynix", {
@@ -359,7 +330,7 @@ function BynixStep({ bynix }: { bynix: OnboardingData["bynix"] }) {
       const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; url?: string };
       if (!res.ok || !data.ok) {
         tab?.close();
-        return showToast(data.error ?? "Something went wrong.", "error");
+        return setError(data.error ?? "Something went wrong.");
       }
       if (action === "open" && data.url) {
         if (tab) {
@@ -371,7 +342,7 @@ function BynixStep({ bynix }: { bynix: OnboardingData["bynix"] }) {
       router.refresh();
     } catch {
       tab?.close();
-      showToast("Network error. Please try again.", "error");
+      setError("Network error. Please try again.");
     } finally {
       setBusy("");
     }
@@ -422,6 +393,11 @@ function BynixStep({ bynix }: { bynix: OnboardingData["bynix"] }) {
             <p className="mt-0.5 text-xs text-mute">You&apos;ll find it inside your new Bynix account.</p>
           </div>
           <Input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="e.g. ABC123 or https://…" maxLength={500} />
+          {error && (
+            <p role="alert" className="text-xs font-medium text-down">
+              {error}
+            </p>
+          )}
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" size="sm" loading={busy === "confirm"} disabled={!!busy || !ref.trim() || (opened && ref.trim() === bynix.referral)}>
               {opened ? "Update" : "Save & continue"}

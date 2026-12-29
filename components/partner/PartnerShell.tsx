@@ -7,7 +7,6 @@ import {
   IndianRupee,
   KeyRound,
   LayoutDashboard,
-  MessageCircle,
   Palette,
   Send,
   Users,
@@ -22,28 +21,26 @@ interface Props {
 }
 
 /** Unified portal shell for Partner Portal & AutoDM module. */
-export function PartnerShell({ partner, autodm = false, children }: Props) {
+export function PartnerShell({ partner, children }: Props) {
   const router = useRouter();
 
+  // AutoDM has no sidebar entry; its pages and admin controls are unchanged.
   const sections: PortalNavSection[] = [
+    { title: "", items: [{ href: "/partner/portal", label: "Dashboard", Icon: LayoutDashboard, keywords: "overview onboarding metrics" }] },
     {
-      title: "Overview",
+      title: "Your business",
       items: [
-        { href: "/partner/portal", label: "Dashboard", Icon: LayoutDashboard, keywords: "overview onboarding metrics" },
-        { href: "/partner/portal/leads", label: "My Leads", Icon: Users, keywords: "contacts signups export" },
+        { href: "/partner/portal/leads", label: "My leads", Icon: Users, keywords: "contacts signups export" },
         { href: "/partner/portal/revenue", label: "Revenue", Icon: IndianRupee, keywords: "earnings share payouts" },
       ],
     },
     {
-      title: "Channels & Page",
+      title: "Channels",
       items: [
         ...(PARTNER_PAGE_EDITING
           ? [{ href: "/partner/portal/my-page", label: "My Page", Icon: Palette, keywords: "landing page branding logo" }]
           : []),
         { href: "/partner/portal/telegram", label: "Telegram", Icon: Send, keywords: "channel broadcasts style" },
-        ...(autodm
-          ? [{ href: "/autodm", label: "AutoDM", Icon: MessageCircle, keywords: "instagram automations dm" }]
-          : []),
       ],
     },
   ];

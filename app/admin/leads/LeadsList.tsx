@@ -2,7 +2,6 @@
 
 import { useDeferredValue, useEffect, useState, useCallback } from "react";
 import {
-  ArrowRight,
   Download,
   Eye,
   MessageCircle,
@@ -866,123 +865,72 @@ export function LeadsList() {
 
       {/* Lead details */}
       <Drawer
-        size="lg"
+        size="xl"
         isOpen={!!activeLead}
+        dirty={!!activeLead && editNotes !== (activeLead.notes || "")}
         onClose={() => setActiveLead(null)}
         title={activeLead ? `Lead: ${activeLead.name}` : "Lead Details"}
+        description={activeLead?.email}
       >
         {activeLead && (
-          <div className="space-y-5">
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-hairline bg-bg/60 p-4">
-              <div className="min-w-0">
-                <h3 className="break-words text-base font-semibold text-ink">{activeLead.name}</h3>
-                <p className="break-all text-xs text-mute">{activeLead.email}</p>
-              </div>
-              <Badge variant={statusBadgeVariant(activeLead.status)} dot>
-                {activeLead.status}
-              </Badge>
+          <div className="space-y-4">
+            <dl className="grid grid-cols-1 gap-x-5 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+              <Fact label="Status">
+                <Badge variant={statusBadgeVariant(activeLead.status)} dot>
+                  {activeLead.status}
+                </Badge>
+              </Fact>
+              <Fact label="Phone (WhatsApp)">
+                <span className="font-mono">{activeLead.phone}</span>{" "}
+                <a
+                  href={`https://wa.me/${activeLead.phone.replace(/[^\d]/g, "")}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-semibold text-up hover:underline"
+                >
+                  Open Chat
+                </a>
+              </Fact>
+              <Fact label="Trading Capital">{activeLead.capital}</Fact>
+              <Fact label="Age & Profession">
+                {activeLead.age} yrs · {activeLead.profession}
+              </Fact>
+              <Fact label="Country & State">
+                {activeLead.country}
+                {activeLead.state ? ` · ${activeLead.state}` : ""}
+              </Fact>
+              <Fact label="Trading Experience">{activeLead.experience || "—"}</Fact>
+            </dl>
+
+            <div className="border-t border-stone-border pt-3">
+              <h4 className="mb-2 text-sm font-semibold text-ink-black">Source</h4>
+              <dl className="grid grid-cols-1 gap-x-5 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+                <Fact label="Attributed Partner">{activeLead.partnerName}</Fact>
+                <Fact label="Partner Slug">/{activeLead.partnerSlug}</Fact>
+                <Fact label="Source Channel">
+                  <span className="capitalize">{activeLead.source}</span>
+                </Fact>
+                <Fact label="Device">
+                  <span className="capitalize">{activeLead.device || "desktop"}</span>
+                </Fact>
+                {activeLead.utm_source && <Fact label="UTM Source">{activeLead.utm_source}</Fact>}
+                {activeLead.utm_medium && <Fact label="UTM Medium">{activeLead.utm_medium}</Fact>}
+                {activeLead.utm_campaign && <Fact label="UTM Campaign">{activeLead.utm_campaign}</Fact>}
+                {activeLead.referrer && <Fact label="Referrer">{activeLead.referrer}</Fact>}
+              </dl>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-hairline bg-bg/50 p-3.5 sm:col-span-2">
-                <span className="block text-xs font-medium text-mute">Phone (WhatsApp)</span>
-                <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-                  <span className="break-all font-mono text-xs font-semibold text-ink">{activeLead.phone}</span>
-                  <a
-                    href={`https://wa.me/${activeLead.phone.replace(/[^\d]/g, "")}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-up hover:underline"
-                  >
-                    Open Chat <ArrowRight className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-                  </a>
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-hairline bg-bg/50 p-3.5">
-                <span className="block text-xs font-medium text-mute">Trading Capital</span>
-                <span className="mt-1 block text-xs font-semibold text-ink">{activeLead.capital}</span>
-              </div>
-
-              <div className="rounded-xl border border-hairline bg-bg/50 p-3.5">
-                <span className="block text-xs font-medium text-mute">Age &amp; Profession</span>
-                <span className="mt-1 block text-xs font-semibold text-ink">
-                  {activeLead.age} yrs · {activeLead.profession}
-                </span>
-              </div>
-
-              <div className="rounded-xl border border-hairline bg-bg/50 p-3.5">
-                <span className="block text-xs font-medium text-mute">Country &amp; State</span>
-                <span className="mt-1 block text-xs font-semibold text-ink">
-                  {activeLead.country}
-                  {activeLead.state ? ` · ${activeLead.state}` : ""}
-                </span>
-              </div>
-
-              <div className="rounded-xl border border-hairline bg-bg/50 p-3.5">
-                <span className="block text-xs font-medium text-mute">Trading Experience</span>
-                <span className="mt-1 block text-xs font-semibold text-ink">{activeLead.experience || "—"}</span>
-              </div>
-            </div>
-
-            <div className="space-y-3 rounded-xl border border-hairline bg-card p-4">
-              <h4 className="text-[11px] font-semibold uppercase tracking-wider text-mute">
-                Attribution &amp; Partner Source
-              </h4>
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                <div className="min-w-0">
-                  <span className="block text-warm-gray">Attributed Partner</span>
-                  <span className="break-words font-medium text-blue-edge">{activeLead.partnerName}</span>
-                </div>
-                <div className="min-w-0">
-                  <span className="block text-mute">Partner Slug</span>
-                  <span className="break-all font-mono font-semibold text-ink">/{activeLead.partnerSlug}</span>
-                </div>
-                <div>
-                  <span className="block text-mute">Source Channel</span>
-                  <span className="capitalize text-ink">{activeLead.source}</span>
-                </div>
-                <div>
-                  <span className="block text-mute">Device</span>
-                  <span className="capitalize text-ink">{activeLead.device || "desktop"}</span>
-                </div>
-                {activeLead.utm_source && (
-                  <div className="min-w-0">
-                    <span className="block text-mute">UTM Source</span>
-                    <span className="break-all font-mono text-ink">{activeLead.utm_source}</span>
-                  </div>
-                )}
-                {activeLead.utm_medium && (
-                  <div className="min-w-0">
-                    <span className="block text-mute">UTM Medium</span>
-                    <span className="break-all font-mono text-ink">{activeLead.utm_medium}</span>
-                  </div>
-                )}
-                {activeLead.utm_campaign && (
-                  <div className="min-w-0">
-                    <span className="block text-mute">UTM Campaign</span>
-                    <span className="break-all font-mono text-ink">{activeLead.utm_campaign}</span>
-                  </div>
-                )}
-                {activeLead.referrer && (
-                  <div className="col-span-2 min-w-0">
-                    <span className="block text-mute">Referrer</span>
-                    <span className="block truncate font-mono text-xs text-mute">{activeLead.referrer}</span>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="space-y-2.5">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-mute">
-                Lead Notes &amp; Follow-up History
+            <div className="space-y-2 border-t border-stone-border pt-3">
+              <label className="block text-sm font-semibold text-ink-black">
+                Notes
+                <Textarea
+                  rows={3}
+                  value={editNotes}
+                  onChange={(e) => setEditNotes(e.target.value)}
+                  placeholder="Call discussion, trading experience, webinar attendance…"
+                  className="mt-1.5 font-normal"
+                />
               </label>
-              <Textarea
-                rows={4}
-                value={editNotes}
-                onChange={(e) => setEditNotes(e.target.value)}
-                placeholder="Add notes about call discussion, trading experience, webinar attendance..."
-              />
               <div className="flex justify-end">
                 <Button size="sm" onClick={handleSaveNotes} loading={savingNotes}>
                   {savingNotes ? "Saving..." : "Save Notes"}
@@ -1003,6 +951,16 @@ export function LeadsList() {
         onConfirm={handleDeleteLead}
         onCancel={() => setDeleteTarget(null)}
       />
+    </div>
+  );
+}
+
+/** One labelled value of a record. */
+function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs text-warm-gray">{label}</dt>
+      <dd className="break-words text-sm font-medium text-ink-black">{children}</dd>
     </div>
   );
 }

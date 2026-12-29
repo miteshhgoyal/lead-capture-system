@@ -418,8 +418,8 @@ export function DeliveryLog({ initial }: { initial: { groupId?: string; partnerI
     <div className="space-y-6">
       {summary && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <StatTile label="Sent in last 24h" value={summary.sent24h.toLocaleString()} />
-          <StatTile label="Failed in last 24h" value={summary.failed24h.toLocaleString()} />
+          <StatTile label="Sent in last 24h" value={summary.sent24h.toLocaleString()} active={status === "sent"} onClick={() => { setStatus(status === "sent" ? "all" : "sent"); setPage(1); }} />
+          <StatTile label="Failed in last 24h" value={summary.failed24h.toLocaleString()} active={status === "failed"} onClick={() => { setStatus(status === "failed" ? "all" : "failed"); setPage(1); }} />
           <StatTile label="Last message sent" value={ago(summary.lastSentAt)} subtext={summary.lastSentAt ? fmt(summary.lastSentAt) : undefined} />
         </div>
       )}

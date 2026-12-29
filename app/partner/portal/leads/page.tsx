@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "My Leads" };
 export default function PartnerLeadsPage() {
   return (
     <div>
-      <PageHeader title="My" highlight="Leads" description="Everyone who signed up through your link. Email and phone are masked." />
+      <PageHeader title="My leads" description="People who filled your form. Contacts are partly hidden." />
       <LeadsClient />
     </div>
   );

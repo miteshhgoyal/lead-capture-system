@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Copy, ExternalLink, Link2, Shuffle } from "lucide-react";
+import { Check, Copy, ExternalLink, Shuffle } from "lucide-react";
 import { Button, Card } from "@/components/admin/AdminPrimitives";
 import { useToast } from "@/components/admin/Toast";
 import { PARTNER_PAGE_EDITING } from "@/lib/partner-features";
@@ -44,15 +44,10 @@ export function ShareLinkCard({ slug, bare = false }: { slug: string; bare?: boo
   };
 
   const inner = (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex min-w-0 items-center gap-3.5">
-        <span className="flex size-10 shrink-0 items-center justify-center portal-icon-chip rounded-lg">
-          <Link2 className="size-5" strokeWidth={1.35} aria-hidden="true" />
-        </span>
-        <div className="min-w-0">
-          <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-warm-gray">Your public link</p>
-          <p className="mt-0.5 truncate font-mono text-sm font-medium text-ink-black">{path}</p>
-        </div>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="min-w-0">
+        <p className="text-sm font-semibold text-ink-black">Your public page</p>
+        <p className="truncate text-xs text-warm-gray">{path}</p>
       </div>
 
       <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0 sm:items-center">
@@ -69,7 +64,7 @@ export function ShareLinkCard({ slug, bare = false }: { slug: string; bare?: boo
           href={path}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-full border border-stone-border bg-transparent px-3.5 text-xs font-normal text-ink-black transition hover:border-stone-muted hover:bg-stone-canvas sm:w-auto"
+          className="inline-flex h-7 w-full items-center justify-center gap-1.5 rounded-[7px] border border-stone-border bg-transparent px-3.5 text-xs font-normal text-ink-black transition hover:border-stone-muted hover:bg-stone-canvas sm:w-auto"
         >
           <ExternalLink className="size-3.5 text-warm-gray" strokeWidth={1.35} aria-hidden="true" />
           Open

@@ -56,17 +56,17 @@
   --font-display: var(--font-roobert);
 
   /* Portal palette: clean white + blue (same palette as the OSA learner panel). Only the admin / partner panels use these. */
-  --color-stone-canvas: #f5f8ff;
+  --color-stone-canvas: #f4f7fd;
   --color-pure-white: #ffffff;
-  --color-stone-border: #dce5f5;
-  --color-stone-muted: #c5d3ec;
-  --color-ash-gray: #8a94ab;
-  --color-warm-gray: #5b6782;
-  --color-ink-black: #0f1a33;
-  --color-soot: #1b2540;
-  --color-blue-wash: #e8f0ff;
-  --color-blue-signal: #0b6bff;
-  --color-blue-edge: #0a58d6;
+  --color-stone-border: #e0e8f5;
+  --color-stone-muted: #c8d5ec;
+  --color-ash-gray: #8593ab;
+  --color-warm-gray: #586883;
+  --color-ink-black: #0f1f3d;
+  --color-soot: #1b2a47;
+  --color-blue-wash: #eaf1ff;
+  --color-blue-signal: #1d5fe0;
+  --color-blue-edge: #1746a8;
 
   --shadow-seline-md: 0 1px 2px 0 rgba(15, 26, 51, 0.05);
   --shadow-seline-subtle: 0 1px 2px 0 rgba(15, 26, 51, 0.05);
@@ -808,35 +808,35 @@ noscript .fg-draw {
 .portal-theme,
 .dark .portal-theme,
 .portal-theme.dark {
-  /* Brand Primary Blue tonal scale (anchored at #004fec) */
+  /* Brand Primary Blue tonal scale (anchored at #1d5fe0) */
   --primary-50: #e4edff;
   --primary-100: #ccdcff;
   --primary-200: #9ebefd;
   --primary-300: #7ca7fd;
   --primary-400: #4d86ff;
   --primary-500: #1f6bff;
-  --primary-600: #004fec;
-  --primary-700: #003ec2;
+  --primary-600: #1d5fe0;
+  --primary-700: #1746a8;
   --primary-800: #003199;
   --primary-900: #002470;
 
-  --accent: #004fec;
-  --accent-2: #003ec2;
+  --accent: #1d5fe0;
+  --accent-2: #1746a8;
   --accent-ink: #ffffff;
-  --accent-text: #004fec;
+  --accent-text: #1d5fe0;
 
   /* Cool blue-tinted neutrals */
-  --bg: #f5f8ff;
-  --bg-alt: #edf2fc;
+  --bg: #f4f7fd;
+  --bg-alt: #f0f4fb;
   --card: #ffffff;
-  --surface-hover: #f5f8ff;
-  --ink: #0f1a33;
-  --ink-body: #0f1a33;
+  --surface-hover: #f4f7fd;
+  --ink: #0f1f3d;
+  --ink-body: #0f1f3d;
   --ink-grid: rgba(11, 22, 51, 0.06);
-  --mute: #5b6782;
-  --faint: #8a94ab;
-  --hairline: #dce5f5;
-  --hairline-strong: #c5d3ec;
+  --mute: #586883;
+  --faint: #8593ab;
+  --hairline: #e0e8f5;
+  --hairline-strong: #c8d5ec;
 
   /* Restrained Semantic Status (status, deltas & alerts only) */
   --up: #15803d;
@@ -848,7 +848,7 @@ noscript .fg-draw {
   --down: #b91c1c;
   --down-bg: #fef7f7;
   --down-border: #f5d0d0;
-  --info: #003ec2;
+  --info: #1746a8;
   --info-bg: #e4edff;
   --info-border: #9ebefd;
 
@@ -889,6 +889,23 @@ noscript .fg-draw {
   --text-stat--letter-spacing: -0.025em;
   --text-stat--font-weight: 400;
 
+  /* DM Sans, compact scale. Tailwind reads these variables, so every panel follows. */
+  --font-inter: var(--font-dm), ui-sans-serif, system-ui, sans-serif;
+  --font-roobert: var(--font-dm), ui-sans-serif, system-ui, sans-serif;
+  --text-xs: 0.71875rem;
+  --text-xs--line-height: 1.45;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.5;
+  --text-lg: 1rem;
+  --text-xl: 1.1875rem;
+  --text-xl--line-height: 1.35;
+  --text-2xl: 1.25rem;
+  --text-2xl--line-height: 1.35;
+  --text-3xl: 1.5rem;
+
+  font-size: 0.8125rem;
   background-color: var(--bg);
   color: var(--ink);
   font-family: var(--font-sans);
@@ -898,7 +915,7 @@ noscript .fg-draw {
 }
 
 .portal-theme :focus-visible {
-  outline: 2px solid #004fec;
+  outline: 2px solid #1d5fe0;
   outline-offset: 2px;
 }
 
@@ -956,6 +973,31 @@ noscript .fg-draw {
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
+}
+
+/* ── Panel layout rules ───────────────────────────────────────────────────── */
+.portal-theme .font-mono { font-variant-numeric: tabular-nums; }
+.portal-theme .shadow-seline-md,
+.portal-theme .shadow-seline-subtle { box-shadow: none; }
+
+/* A row of stats is one joined strip, not floating cards. Works for any wrapper. */
+.portal-theme :has(> .portal-stat) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  background: var(--hairline);
+}
+.portal-theme .portal-stat { flex: 1 1 140px; min-width: 0; }
+.portal-theme :has(> .portal-stat) > :not(.portal-stat) { flex: 1 1 140px; background: #fff; }
+
+/* Charts and inputs on touch screens */
+@media (max-width: 640px) {
+  .portal-theme input:not([type="checkbox"], [type="radio"]),
+  .portal-theme select,
+  .portal-theme textarea { font-size: 16px; }
 }
 
 /* ── Pro Component Library: tokens, fonts, backdrops, rolling digits ────────── */

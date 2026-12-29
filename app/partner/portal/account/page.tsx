@@ -16,8 +16,8 @@ export default async function AccountPage() {
   if (!p) redirect("/partner/login");
   const policy = await verificationPolicy();
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <PageHeader title="Account" highlight="Settings" description="Your contact details, Bynix referral and sign-in." />
+    <div className="mx-auto max-w-4xl space-y-3">
+      <PageHeader title="Settings" description="Contact details, Bynix referral and sign-in." />
 
       <SettingsSection
         title="Contact details"

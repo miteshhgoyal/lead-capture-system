@@ -81,13 +81,13 @@ export function Button({
   ...props
 }: ButtonProps) {
   const base =
-    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg transition duration-150 ease-out active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-signal focus-visible:ring-offset-2 focus-visible:ring-offset-card motion-reduce:transition-none cursor-pointer";
+    "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-[7px] transition duration-150 ease-out active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-signal focus-visible:ring-offset-2 focus-visible:ring-offset-card motion-reduce:transition-none cursor-pointer";
 
   const sizes = {
-    sm: iconOnly ? "size-8 p-0 text-xs" : "h-8 px-3.5 text-xs",
-    md: iconOnly ? "size-9 p-0 text-sm" : "h-9 px-4 text-sm",
-    lg: iconOnly ? "size-10 p-0 text-sm" : "h-10 px-5 text-sm",
-    icon: "size-9 p-0 text-sm",
+    sm: iconOnly ? "size-7 p-0 text-xs" : "h-7 px-2.5 text-xs",
+    md: iconOnly ? "size-8 p-0 text-sm" : "h-8 px-3 text-sm",
+    lg: iconOnly ? "size-9 p-0 text-sm" : "h-9 px-4 text-sm",
+    icon: "size-8 p-0 text-sm",
   };
 
   const variants: Record<ButtonVariant, string> = {
@@ -227,7 +227,7 @@ export function Card({
   return (
     <div
       onClick={onClick}
-      className={`portal-card rounded-xl border border-stone-border bg-pure-white p-5 shadow-seline-subtle ${
+      className={`portal-card rounded-[11px] border border-stone-border bg-pure-white px-4 py-3.5 ${
         onClick ? "cursor-pointer hover:border-stone-muted" : ""
       } ${className}`}
     >
@@ -256,11 +256,11 @@ export function CardHeader({
   return (
     <div className={`flex flex-wrap items-start justify-between gap-3 ${className}`}>
       <div className="min-w-0">
-        <h3 className="text-[15px] font-semibold leading-snug text-ink-black">
+        <h3 className="text-sm font-semibold leading-snug text-ink-black">
           {title}
         </h3>
         {description && (
-          <p className="mt-1 text-[13px] leading-[1.53] tracking-[0.004em] text-warm-gray">{description}</p>
+          <p className="mt-0.5 text-xs text-warm-gray">{description}</p>
         )}
       </div>
       {action ? (
@@ -304,13 +304,13 @@ export function PageHeader({
   children?: ReactNode;
 }) {
   return (
-    <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
+    <header className="mb-3 flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="text-xl font-semibold tracking-tight text-ink-black">
+        <h1 className="text-xl font-bold tracking-tight text-ink-black">
           {title}
           {highlight && <span> {highlight}</span>}
         </h1>
-        {description && <p className="mt-1 max-w-2xl text-sm text-warm-gray">{description}</p>}
+        {description && <p className="max-w-2xl text-sm text-warm-gray">{description}</p>}
       </div>
       {children && <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">{children}</div>}
     </header>
@@ -350,6 +350,8 @@ export function StatTile({
   icon,
   href,
   actionLabel = "View",
+  onClick,
+  active = false,
 }: {
   label: string;
   value: ReactNode;
@@ -359,33 +361,43 @@ export function StatTile({
   icon?: ReactNode;
   href?: string;
   actionLabel?: string;
+  /** Makes the stat a filter for the table below. */
+  onClick?: () => void;
+  active?: boolean;
 }) {
-  return (
-    <div className="min-w-0 rounded-xl border border-stone-border bg-pure-white p-4 shadow-seline-subtle">
-      <div className="flex items-start justify-between gap-2">
-        <p className="truncate text-sm font-medium text-warm-gray" title={tooltip}>
+  const body = (
+    <>
+      <span className="flex items-center justify-between gap-2">
+        <span className="truncate text-xs font-medium text-warm-gray" title={tooltip ?? label}>
           {label}
-        </p>
-        {icon && <span className="shrink-0 text-blue-signal [&_svg]:size-4">{icon}</span>}
-      </div>
-      <div className="mt-2 truncate text-2xl font-semibold text-ink-black tabular-nums">
+        </span>
+        {icon && <span className="shrink-0 text-blue-signal [&_svg]:size-3.5">{icon}</span>}
+      </span>
+      <span className="block truncate text-xl font-bold leading-7 text-ink-black tabular-nums">
         <FormatCurrency value={value} />
-      </div>
+      </span>
       {(subtext || delta || href) && (
-        <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs">
-          {subtext ? <span className="truncate text-warm-gray">{subtext}</span> : <span />}
-          <span className="flex items-center gap-2">
-            {delta && <DeltaChip value={delta.value} positive={delta.positive ?? true} />}
-            {href && (
-              <Link href={href} className="inline-flex items-center gap-0.5 font-medium text-blue-signal hover:underline">
-                {actionLabel}
-                <ArrowUpRight className="size-3" aria-hidden="true" />
-              </Link>
-            )}
-          </span>
-        </div>
+        <span className="flex flex-wrap items-center gap-x-2 text-[11px]">
+          {delta && (
+            <span className={`font-semibold tabular-nums ${delta.positive ?? true ? "text-up" : "text-down"}`}>{delta.value}</span>
+          )}
+          {subtext && <span className="truncate text-warm-gray">{subtext}</span>}
+          {href && (
+            <Link href={href} className="ml-auto font-semibold text-blue-signal hover:underline">
+              {actionLabel}
+            </Link>
+          )}
+        </span>
       )}
-    </div>
+    </>
+  );
+  const cls = `portal-stat block px-3.5 py-2.5 text-left ${active ? "bg-blue-wash" : "bg-pure-white"}`;
+  return onClick ? (
+    <button type="button" onClick={onClick} aria-pressed={active} className={`${cls} cursor-pointer hover:bg-blue-wash`}>
+      {body}
+    </button>
+  ) : (
+    <div className={cls}>{body}</div>
   );
 }
 
@@ -480,7 +492,7 @@ export function Field({
 }
 
 export const controlClass =
-  "h-9 w-full portal-card rounded-xl border border-stone-border bg-pure-white px-3 py-1 text-sm text-ink-black outline-none transition placeholder:text-warm-gray hover:border-ash-gray focus-visible:border-blue-edge focus-visible:ring-2 focus-visible:ring-blue-signal/30 disabled:cursor-not-allowed disabled:opacity-50";
+  "h-8 w-full portal-card rounded-[7px] border border-stone-border bg-pure-white px-2.5 py-1 text-sm text-ink-black outline-none transition placeholder:text-warm-gray hover:border-ash-gray focus-visible:border-blue-edge focus-visible:ring-2 focus-visible:ring-blue-signal/30 disabled:cursor-not-allowed disabled:opacity-50";
 
 export const Input = forwardRef<
   HTMLInputElement,
@@ -546,7 +558,7 @@ export const Textarea = forwardRef<
     <textarea
       ref={ref}
       aria-invalid={error || undefined}
-      className={`w-full portal-card rounded-xl border border-stone-border bg-pure-white p-3 text-sm text-ink-black outline-none transition placeholder:text-warm-gray hover:border-ash-gray focus-visible:border-blue-edge focus-visible:ring-2 focus-visible:ring-blue-signal/30 disabled:cursor-not-allowed disabled:opacity-50 ${
+      className={`w-full portal-card rounded-[7px] border border-stone-border bg-pure-white px-2.5 py-2 text-sm text-ink-black outline-none transition placeholder:text-warm-gray hover:border-ash-gray focus-visible:border-blue-edge focus-visible:ring-2 focus-visible:ring-blue-signal/30 disabled:cursor-not-allowed disabled:opacity-50 ${
         error ? "border-down focus-visible:border-down focus-visible:ring-down/20" : ""
       } ${className}`}
       {...props}
@@ -655,7 +667,7 @@ export function Select({
         disabled={disabled}
         onClick={() => setOpen(!open)}
         onKeyDown={handleKeyDown}
-        className="flex h-9 w-full items-center justify-between portal-card rounded-xl border border-stone-border bg-pure-white px-3 text-sm text-ink-black transition hover:border-ash-gray focus-visible:border-blue-edge focus-visible:ring-2 focus-visible:ring-blue-signal/30 disabled:opacity-50"
+        className="flex h-8 w-full items-center justify-between portal-card rounded-[7px] border border-stone-border bg-pure-white px-3 text-sm text-ink-black transition hover:border-ash-gray focus-visible:border-blue-edge focus-visible:ring-2 focus-visible:ring-blue-signal/30 disabled:opacity-50"
       >
         <span className="flex items-center gap-2 truncate">
           {selected?.icon}
@@ -906,7 +918,7 @@ export function Tabs<T extends string>({
   return (
     <div
       role="tablist"
-      className={`flex flex-wrap items-center gap-1 border-b border-stone-border ${className}`}
+      className={`flex w-fit max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-[9px] border border-stone-border bg-pure-white p-[3px] [scrollbar-width:none] ${className}`}
     >
       {items.map((item) => {
         const active = item.value === value;
@@ -917,10 +929,8 @@ export function Tabs<T extends string>({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(item.value)}
-            className={`-mb-px inline-flex items-center gap-2 border-b-2 px-3 py-2 text-sm font-medium transition-colors cursor-pointer ${
-              active
-                ? "border-blue-signal text-blue-signal"
-                : "border-transparent text-warm-gray hover:text-ink-black"
+            className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-sm transition-colors ${
+              active ? "bg-blue-wash font-semibold text-blue-signal" : "font-medium text-warm-gray hover:text-ink-black"
             }`}
           >
             <span>{item.label}</span>
@@ -946,7 +956,7 @@ export function SegmentedControl<T extends string>({
   return (
     <div
       role="tablist"
-      className={`inline-flex flex-wrap items-center gap-1.5 ${className}`}
+      className={`inline-flex flex-wrap items-center gap-0.5 rounded-[9px] bg-stone-canvas p-[3px] ${className}`}
     >
       {items.map((item) => {
         const active = item.value === value;
@@ -957,10 +967,8 @@ export function SegmentedControl<T extends string>({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(item.value)}
-            className={`rounded-full px-3.5 py-1 text-xs transition-colors cursor-pointer ${
-              active
-                ? "bg-soot font-medium text-pure-white"
-                : "border border-stone-border bg-pure-white font-normal text-ink-black hover:bg-stone-canvas"
+            className={`cursor-pointer rounded-md px-2.5 py-0.5 text-xs font-semibold transition-colors ${
+              active ? "bg-pure-white text-blue-signal ring-1 ring-stone-border" : "text-warm-gray hover:text-ink-black"
             }`}
           >
             {item.label}
@@ -1311,6 +1319,8 @@ export function UnsavedBar({
   );
 }
 
+const MODAL_WIDTH = { sm: "max-w-[420px]", md: "max-w-[540px]", lg: "max-w-[720px]", xl: "max-w-[940px]" } as const;
+
 export function Modal({
   isOpen,
   title,
@@ -1318,6 +1328,7 @@ export function Modal({
   onClose,
   children,
   footer,
+  size = "md",
 }: {
   isOpen: boolean;
   title: string;
@@ -1325,6 +1336,7 @@ export function Modal({
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
+  size?: keyof typeof MODAL_WIDTH;
 }) {
   useEffect(() => {
     if (!isOpen) return;
@@ -1339,7 +1351,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center bg-backdrop p-4 backdrop-blur-[2px] animate-[f-fadein_.15s_ease-out]"
+      className="fixed inset-0 z-50 grid place-items-center bg-backdrop p-3 animate-[f-fadein_.15s_ease-out]"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -1347,24 +1359,25 @@ export function Modal({
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-lg rounded-[16px] border border-stone-border bg-pure-white p-6 text-ink-black shadow-seline-xl animate-[f-modalin_.2s_ease-out]"
+        aria-label={title}
+        className={`flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-xl bg-pure-white text-ink-black shadow-seline-xl animate-[f-modalin_.2s_ease-out] ${MODAL_WIDTH[size]}`}
       >
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-base font-semibold text-ink-black">{title}</h2>
-            {description && <p className="mt-1 text-xs text-warm-gray">{description}</p>}
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-stone-border px-4 py-3">
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold text-ink-black">{title}</h2>
+            {description && <p className="text-xs text-warm-gray">{description}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-full p-1.5 text-warm-gray transition hover:bg-stone-canvas hover:text-ink-black"
+            className="rounded-md p-1 text-warm-gray transition hover:bg-stone-canvas hover:text-ink-black"
           >
-            <X className="size-4" strokeWidth={1.35} aria-hidden="true" />
+            <X className="size-4" strokeWidth={1.5} aria-hidden="true" />
           </button>
         </div>
-        <div className="mt-4">{children}</div>
-        {footer && <div className="mt-6 flex items-center justify-end gap-2.5 border-t border-stone-border pt-4">{footer}</div>}
+        <div className="min-h-0 flex-1 overflow-y-auto p-4">{children}</div>
+        {footer && <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-stone-border px-4 py-3">{footer}</div>}
       </div>
     </div>
   );
@@ -1391,15 +1404,15 @@ export function EmptyState({
     <div
       className={
         bare
-          ? "flex flex-col items-center justify-center px-6 py-10 text-center"
-          : "flex flex-col items-center justify-center rounded-[10px] border border-dashed border-stone-muted bg-pure-white px-6 py-12 text-center"
+          ? "flex flex-col items-center justify-center px-4 py-5 text-center"
+          : "flex flex-col items-center justify-center rounded-[10px] border border-dashed border-stone-muted bg-pure-white px-4 py-7 text-center"
       }
     >
-      <div className="mb-3.5 flex size-10 items-center justify-center portal-icon-chip rounded-lg">
-        {icon ?? <FolderOpen className="size-5" strokeWidth={1.25} aria-hidden="true" />}
+      <div className="mb-2 flex size-8 items-center justify-center portal-icon-chip rounded-lg">
+        {icon ?? <FolderOpen className="size-4" strokeWidth={1.25} aria-hidden="true" />}
       </div>
-      <h3 className="text-base font-semibold text-ink-black">{title}</h3>
-      {description && <p className="mt-1 max-w-sm text-[14px] leading-[1.64] text-warm-gray">{description}</p>}
+      <h3 className="text-sm font-semibold text-ink-black">{title}</h3>
+      {description && <p className="max-w-sm text-sm text-warm-gray">{description}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
   );

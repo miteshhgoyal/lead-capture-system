@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Inter_Tight } from "next/font/google";
+import { DM_Sans, Inter, Inter_Tight } from "next/font/google";
 import "./globals.css";
 import { THEME_BOOT_SCRIPT } from "@/components/theme-mode";
 
@@ -15,6 +15,9 @@ const interTight = Inter_Tight({
   variable: "--font-roobert",
   display: "swap",
 });
+
+// Panels only (see .portal-theme), so public pages do not preload it.
+const dmSans = DM_Sans({ subsets: ["latin"], variable: "--font-dm", display: "swap", preload: false });
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://freecourselink.com";
 
@@ -42,7 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${inter.variable} ${interTight.variable} h-full antialiased font-sans`}
+      className={`${inter.variable} ${interTight.variable} ${dmSans.variable} h-full antialiased font-sans`}
     >
       <head>
         {/* Sets the dark class before first paint (no theme flash); React never re-renders it. */}

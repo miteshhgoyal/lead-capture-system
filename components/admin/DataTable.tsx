@@ -9,7 +9,9 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Columns3 } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Bookmark, ChevronLeft, ChevronRight, Columns3, Download, X } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { FilterRegistry, type UnifiedFilterDef } from "@/components/ui/UnifiedFilterBar";
 import { TableToolbar } from "@/components/ui/TableToolbar";
 import { Button, EmptyState, ErrorState, Skeleton } from "./AdminPrimitives";
 
@@ -87,6 +89,42 @@ function useDensity() {
   };
   return [density, toggle] as const;
 }
+
+// --- saved views and CSV of chosen rows ------------------------------------------
+type SavedView = {
+  name: string;
+  search: string;
+  columns: string[];
+  sort: { field: string; dir: "asc" | "desc" } | null;
+  filters: [string, string, string?][];
+};
+
+const filterValue = (f: UnifiedFilterDef): [string, string, string?] =>
+  f.kind === "select" ? [f.key, f.value] : f.kind === "daterange" ? [f.key, f.from, f.to] : [f.key, f.min, f.max];
+
+function applyFilter(f: UnifiedFilterDef, [, a, b = ""]: [string, string, string?]) {
+  if (f.kind === "select") {
+    if (f.value !== a) f.onChange(a);
+  } else if (f.kind === "daterange") {
+    if (f.from !== a || f.to !== b) f.onChange(a, b);
+  } else if (f.min !== a || f.max !== b) f.onChange(a, b);
+}
+
+function downloadCsv(rows: Record<string, string>[], headers: string[], name: string) {
+  // A leading =, +, - or @ would run as a formula in a spreadsheet.
+  const cell = (v: string) => `"${(/^[=+\-@]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"`;
+  const text = [headers, ...rows.map((r) => headers.map((h) => r[h] ?? ""))].map((r) => r.map(cell).join(",")).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\uFEFF" + text], { type: "text/csv" }));
+  a.download = `${name}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+const menuButton =
+  "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[7px] border border-stone-border bg-pure-white px-2.5 text-xs font-medium text-ink-black transition hover:bg-stone-canvas";
+const menuPanel =
+  "absolute right-0 top-full z-30 mt-1 max-h-72 w-52 overflow-y-auto rounded-[10px] border border-stone-border bg-pure-white p-1 shadow-seline-xl";
 
 // --- drag-to-scroll for wide tables ----------------------------------------------
 function useDragScroll<T extends HTMLElement>() {
@@ -209,7 +247,14 @@ export function DataTable<T>({
   const [visibleKeys, setVisibleKeys] = useState<string[]>(
     () => columns.filter((c) => c.defaultVisible !== false).map((c) => c.key)
   );
-  const [showColMenu, setShowColMenu] = useState(false);
+  const [menu, setMenu] = useState<"" | "sort" | "columns" | "views">("");
+  const showColMenu = menu === "columns";
+  const pathname = usePathname();
+  const registry = useRef<UnifiedFilterDef[]>([]);
+  const viewsKey = `fcl:views:${pathname}:${columns.map((c) => c.key).join(",")}`;
+  const [views, setViews] = useState<SavedView[]>([]);
+  const [pending, setPending] = useState<SavedView | null>(null);
+  const [picked, setPicked] = useState<Map<string, Record<string, string>>>(() => new Map());
   const colMenuRef = useRef<HTMLDivElement>(null);
 
   const [localSort, setLocalSort] = useState<{ id: string; dir: "asc" | "desc" } | null>(null);
@@ -219,7 +264,7 @@ export function DataTable<T>({
   useEffect(() => {
     const onOutside = (e: MouseEvent) => {
       if (colMenuRef.current && !colMenuRef.current.contains(e.target as Node)) {
-        setShowColMenu(false);
+        setMenu("");
       }
     };
     document.addEventListener("mousedown", onOutside);
@@ -227,8 +272,94 @@ export function DataTable<T>({
   }, []);
 
   const activeColumns = columns.filter((c) => visibleKeys.includes(c.key));
-  const hasSelection = Boolean(onSelectionChange && getRowId);
-  const allSelected = hasSelection && data.length > 0 && data.every((row) => selectedIds.includes(getRowId!(row)));
+  // Without the page's own bulk actions, ticked rows can still be exported.
+  const ownSelection = !onSelectionChange && Boolean(getRowId) && !flat && !hideToolbar;
+  const hasSelection = Boolean(onSelectionChange && getRowId) || ownSelection;
+  const chosen = ownSelection ? [...picked.keys()] : selectedIds;
+  const allSelected = hasSelection && data.length > 0 && data.every((row) => chosen.includes(getRowId!(row)));
+  const exportable = activeColumns.filter((c) => c.header.trim() !== "" && c.key !== "actions" && c.key !== "select");
+  // Sorting only the loaded page would be wrong, so it needs the server or the whole list.
+  const allLoaded = total <= data.length;
+  const sortable = columns.flatMap((c) => {
+    if (c.header.trim() === "" || c.key === "actions" || c.key === "select" || c.sortable === false) return [];
+    const server = c.sortable && onSortChange ? c.sortKey || c.key : undefined;
+    return server || allLoaded ? [{ key: c.key, label: c.header, server }] : [];
+  });
+
+  const snapshot = (ids: string[]) => {
+    const rows = new Map(picked);
+    const trs = [...(bodyRef.current?.querySelectorAll<HTMLTableRowElement>("tr[data-row-id]") ?? [])];
+    for (const id of ids) {
+      const tr = trs.find((t) => t.dataset.rowId === id);
+      if (!tr) continue;
+      rows.set(id, Object.fromEntries(exportable.map((c) => [c.header, tr.querySelector<HTMLElement>(`td[data-col-id="${CSS.escape(c.key)}"]`)?.innerText.replace(/\s+/g, " ").trim() ?? ""])));
+    }
+    return rows;
+  };
+  // Rows are copied as they are ticked, so ones from other pages can still be exported.
+  const setChosen = (ids: string[]) => {
+    const next = snapshot(ids);
+    for (const id of [...next.keys()]) if (!ids.includes(id)) next.delete(id);
+    setPicked(next);
+    if (!ownSelection) onSelectionChange?.(ids);
+  };
+  const exportChosen = () => {
+    const rows = snapshot(chosen);
+    downloadCsv([...rows].filter(([id]) => chosen.includes(id)).map(([, r]) => r), exportable.map((c) => c.header), "selected-rows");
+  };
+
+  const openViews = () => {
+    try {
+      setViews(JSON.parse(localStorage.getItem(viewsKey) ?? "[]") as SavedView[]);
+    } catch {
+      setViews([]);
+    }
+    setMenu((m) => (m === "views" ? "" : "views"));
+  };
+  const storeViews = (next: SavedView[]) => {
+    setViews(next);
+    try {
+      localStorage.setItem(viewsKey, JSON.stringify(next));
+    } catch {
+      /* storage blocked */
+    }
+  };
+  const saveView = () => {
+    const name = window.prompt("Name this view", `View ${views.length + 1}`)?.trim();
+    if (!name) return;
+    const view: SavedView = {
+      name,
+      search: search ?? "",
+      columns: visibleKeys,
+      sort: localSort ? { field: localSort.id, dir: localSort.dir } : sortField ? { field: sortField, dir: sortDir } : null,
+      filters: registry.current.map(filterValue),
+    };
+    storeViews([...views.filter((v) => v.name !== name), view]);
+  };
+  const openView = (v: SavedView) => {
+    setMenu("");
+    setVisibleKeys(v.columns);
+    onSearchChange?.(v.search);
+    setLocalSort(v.sort && !onSortChange ? { id: v.sort.field, dir: v.sort.dir } : null);
+    setPending(v);
+  };
+  // One change per render, so filters that build on each other's state all land.
+  const sortTries = useRef(0);
+  useEffect(() => {
+    if (!pending) {
+      sortTries.current = 0;
+      return;
+    }
+    const next = registry.current.find((f) => {
+      const saved = pending.filters.find((s) => s[0] === f.key);
+      return saved && filterValue(f).join("\u0000") !== saved.join("\u0000");
+    });
+    if (next) applyFilter(next, pending.filters.find((s) => s[0] === next.key)!);
+    else if (onSortChange && pending.sort && (sortField !== pending.sort.field || sortDir !== pending.sort.dir) && sortTries.current < 2) {
+      sortTries.current += 1;
+      onSortChange(pending.sort.field);
+    } else setPending(null);
+  });
 
   const baseEntries = useMemo(
     () =>
@@ -260,37 +391,86 @@ export function DataTable<T>({
   }, [localSort, baseEntries]);
 
   const handleSelectAll = () => {
-    if (!onSelectionChange || !getRowId) return;
-    if (allSelected) {
-      onSelectionChange([]);
-    } else {
-      const allIds = Array.from(new Set([...selectedIds, ...data.map((r) => getRowId(r))]));
-      onSelectionChange(allIds);
-    }
+    if (!getRowId) return;
+    const ids = data.map((r) => getRowId(r));
+    setChosen(allSelected ? chosen.filter((id) => !ids.includes(id)) : Array.from(new Set([...chosen, ...ids])));
   };
 
-  const handleSelectRow = (id: string) => {
-    if (!onSelectionChange) return;
-    if (selectedIds.includes(id)) {
-      onSelectionChange(selectedIds.filter((x) => x !== id));
-    } else {
-      onSelectionChange([...selectedIds, id]);
-    }
-  };
+  const handleSelectRow = (id: string) => setChosen(chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id]);
 
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const to = Math.min(page * pageSize, total);
   const showSkeleton = loading && data.length === 0;
-  const cellPad = density === "compact" ? "px-3 py-1.5 text-xs" : "px-3 py-3 text-sm";
+  const cellPad = density === "compact" ? "px-2.5 py-1 text-xs" : "px-2.5 py-2 text-sm";
   const stickyFirst = "first:sticky first:left-0 first:z-[1]";
 
+  const sortDropdown = sortable.length > 0 && (
+    <div className="relative">
+      <button type="button" aria-expanded={menu === "sort"} onClick={() => setMenu((m) => (m === "sort" ? "" : "sort"))} className={menuButton}>
+        <ArrowUpDown className="size-3.5 text-warm-gray" strokeWidth={1.5} aria-hidden="true" />
+        <span>Sort</span>
+      </button>
+      {menu === "sort" && (
+        <div className={menuPanel}>
+          {sortable.map((o) => {
+            const dir = o.server ? (sortField === o.server && !localSort ? sortDir : undefined) : localSort?.id === o.key ? localSort.dir : undefined;
+            return (
+              <button
+                key={o.key}
+                type="button"
+                onClick={() => {
+                  if (o.server) {
+                    setLocalSort(null);
+                    onSortChange?.(o.server);
+                  } else setLocalSort({ id: o.key, dir: dir === "asc" ? "desc" : "asc" });
+                }}
+                className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs hover:bg-stone-canvas ${dir ? "font-semibold text-blue-signal" : "text-ink-black"}`}
+              >
+                <span className="truncate">{o.label}</span>
+                {dir === "asc" ? <ArrowUp className="size-3" /> : dir === "desc" ? <ArrowDown className="size-3" /> : null}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+
+  const viewsDropdown = (
+    <div className="relative">
+      <button type="button" aria-expanded={menu === "views"} onClick={openViews} className={menuButton}>
+        <Bookmark className="size-3.5 text-warm-gray" strokeWidth={1.5} aria-hidden="true" />
+        <span>Views</span>
+      </button>
+      {menu === "views" && (
+        <div className={menuPanel}>
+          <button type="button" onClick={saveView} className="w-full cursor-pointer rounded-md px-2.5 py-1.5 text-left text-xs font-semibold text-blue-signal hover:bg-stone-canvas">
+            Save current view
+          </button>
+          {views.map((v) => (
+            <div key={v.name} className="flex items-center rounded-md hover:bg-stone-canvas">
+              <button type="button" onClick={() => openView(v)} className="min-w-0 flex-1 cursor-pointer truncate px-2.5 py-1.5 text-left text-xs">
+                {v.name}
+              </button>
+              <button type="button" aria-label={`Delete view ${v.name}`} onClick={() => storeViews(views.filter((x) => x.name !== v.name))} className="cursor-pointer p-1.5 text-warm-gray hover:text-down">
+                <X className="size-3" />
+              </button>
+            </div>
+          ))}
+          <p className="px-2.5 py-1 text-[11px] text-ash-gray">Saved on this device.</p>
+        </div>
+      )}
+    </div>
+  );
+
   const columnsDropdown = !hideColumnsToggle ? (
-    <div ref={colMenuRef} className="relative">
+    <div className="relative">
       <button
         type="button"
-        onClick={() => setShowColMenu((v) => !v)}
-        className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-stone-border bg-pure-white px-3 text-xs font-medium text-ink-black transition hover:bg-stone-canvas"
+        aria-expanded={showColMenu}
+        onClick={() => setMenu((m) => (m === "columns" ? "" : "columns"))}
+        className={menuButton}
       >
         <Columns3 className="size-3.5 text-warm-gray" strokeWidth={1.35} aria-hidden="true" />
         <span>Columns</span>
@@ -328,7 +508,7 @@ export function DataTable<T>({
   ) : null;
 
   const selectionOrCountBadge =
-    hasSelection && selectedIds.length > 0 ? (
+    !ownSelection && hasSelection && selectedIds.length > 0 ? (
       <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-edge/30 bg-blue-wash px-2.5 py-0.5 text-xs font-medium text-primary-800">
         {selectedIds.length} selected
       </span>
@@ -353,7 +533,11 @@ export function DataTable<T>({
         </div>
       )}
       {tools}
-      {columnsDropdown}
+      <div ref={colMenuRef} className="flex items-center gap-2">
+        {sortDropdown}
+        {columnsDropdown}
+        {!flat && viewsDropdown}
+      </div>
     </>
   );
 
@@ -364,10 +548,11 @@ export function DataTable<T>({
       className={
         flat
           ? "bg-pure-white"
-          : "portal-card rounded-xl border border-stone-border bg-pure-white shadow-seline-md"
+          : "portal-card rounded-[11px] border border-stone-border bg-pure-white"
       }
     >
       {!hideToolbar && (
+        <FilterRegistry.Provider value={registry}>
         <TableToolbar
           search={onSearchChange ? search : undefined}
           onSearchChange={onSearchChange}
@@ -377,8 +562,9 @@ export function DataTable<T>({
           onToggleDensity={hideDensityToggle ? undefined : toggleDensity}
           toolbar={toolbar}
           legend={legend}
-          className={flat ? "" : "rounded-t-xl px-4"}
+          className={flat ? "" : "rounded-t-[11px] px-3"}
         />
+        </FilterRegistry.Provider>
       )}
 
       {/* Scrollable Table Viewport */}
@@ -395,7 +581,7 @@ export function DataTable<T>({
               {hasSelection && (
                 <th
                   scope="col"
-                  className="sticky left-0 top-0 z-[3] h-10 w-11 whitespace-nowrap border-b border-stone-border bg-stone-canvas px-3 py-2 text-center"
+                  className="sticky left-0 top-0 z-[3] h-8 w-9 whitespace-nowrap border-b border-stone-border bg-stone-canvas px-3 py-2 text-center"
                 >
                   <input
                     type="checkbox"
@@ -411,6 +597,7 @@ export function DataTable<T>({
                 const serverActive = Boolean(serverKey) && sortField === serverKey && !localSort;
                 const localOk =
                   !serverKey &&
+                  allLoaded &&
                   col.sortable !== false &&
                   col.key !== "actions" &&
                   col.key !== "select" &&
@@ -436,7 +623,7 @@ export function DataTable<T>({
                     key={col.key}
                     scope="col"
                     aria-sort={activeDir ? (activeDir === "desc" ? "descending" : "ascending") : undefined}
-                    className={`group/th sticky top-0 z-[2] h-10 whitespace-nowrap border-b border-stone-border bg-stone-canvas px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-warm-gray ${
+                    className={`group/th sticky top-0 z-[2] h-8 whitespace-nowrap border-b border-stone-border bg-stone-canvas px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-warm-gray ${
                       pinFirst ? "left-0 z-[3]" : ""
                     } ${isRight ? "text-right" : isCenter ? "text-center" : "text-left"} ${col.headerClassName ?? ""}`}
                   >
@@ -457,7 +644,7 @@ export function DataTable<T>({
                     ) : localOk ? (
                       <button
                         type="button"
-                        title={total > data.length ? "Sorts the rows on this page" : "Sort"}
+                        title="Sort"
                         onClick={() =>
                           setLocalSort({
                             id: col.key,
@@ -510,7 +697,7 @@ export function DataTable<T>({
               </tr>
             ) : (
               orderedEntries.map(({ row, idx, id }) => {
-                const isSelected = selectedIds.includes(id);
+                const isSelected = chosen.includes(id);
 
                 return (
                   <tr
@@ -527,7 +714,7 @@ export function DataTable<T>({
                   >
                     {hasSelection && (
                       <td
-                        className={`sticky left-0 z-[1] w-11 border-b border-stone-border px-3 text-center transition-colors ${
+                        className={`sticky left-0 z-[1] w-9 border-b border-stone-border px-3 text-center transition-colors ${
                           isSelected ? "bg-primary-50" : "bg-pure-white group-hover:bg-stone-canvas"
                         } ${cellPad}`}
                         onClick={(e) => e.stopPropagation()}
@@ -574,10 +761,10 @@ export function DataTable<T>({
       </div>
 
       {/* Bottom Pagination Footer */}
-      {hasFooter && (
+      {(hasFooter || (!flat && total > 0)) && (
         <div
-          className={`flex flex-wrap items-center justify-between gap-3 border-t border-stone-border bg-pure-white py-3 text-xs text-warm-gray ${
-            flat ? "" : "rounded-b-xl px-4"
+          className={`flex flex-wrap items-center justify-between gap-3 border-t border-stone-border bg-pure-white py-2 text-xs text-warm-gray ${
+            flat ? "" : "rounded-b-[11px] px-3"
           }`}
         >
           <div className="flex items-center gap-4">
@@ -586,6 +773,14 @@ export function DataTable<T>({
               <span className="font-medium text-ink-black">{to.toLocaleString("en-IN")}</span> of{" "}
               <span className="font-medium text-ink-black">{total.toLocaleString("en-IN")}</span>
             </span>
+            {chosen.length > 0 && (
+              <span className="inline-flex items-center gap-2">
+                <span className="font-medium text-blue-signal">{chosen.length} selected</span>
+                <button type="button" onClick={exportChosen} className="inline-flex cursor-pointer items-center gap-1 font-semibold text-blue-signal hover:underline">
+                  <Download className="size-3" aria-hidden="true" /> Export selected
+                </button>
+              </span>
+            )}
             {onPageSizeChange && (
               <label className="flex items-center gap-2">
                 <span>Rows</span>

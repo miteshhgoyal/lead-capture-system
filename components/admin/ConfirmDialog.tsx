@@ -75,7 +75,7 @@ export function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-[100] grid place-items-center bg-backdrop p-4 backdrop-blur-[2px] animate-[f-fadein_.15s_ease-out]"
+      className="fixed inset-0 z-[100] grid place-items-center bg-backdrop p-4 animate-[f-fadein_.15s_ease-out]"
       onClick={(e) => {
         if (e.target === e.currentTarget) handleCancel();
       }}
@@ -84,11 +84,11 @@ export function ConfirmDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
-        className="w-full max-w-md rounded-[16px] border border-stone-border bg-pure-white p-6 text-ink-black shadow-seline-xl animate-[f-modalin_.2s_ease-out]"
+        className="w-full max-w-[420px] rounded-xl border border-stone-border bg-pure-white p-4 text-ink-black shadow-seline-xl animate-[f-modalin_.2s_ease-out]"
       >
         <div className="flex items-start gap-3.5">
           <div
-            className={`flex size-10 shrink-0 items-center justify-center rounded-[4px] border ${
+            className={`flex size-8 shrink-0 items-center justify-center rounded-[4px] border ${
               isDanger ? "border-down-border bg-down-bg text-down" : "border-stone-border bg-stone-canvas text-blue-signal"
             }`}
           >
@@ -99,10 +99,10 @@ export function ConfirmDialog({
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <h3 id="confirm-dialog-title" className="text-base font-semibold text-ink-black">
+            <h3 id="confirm-dialog-title" className="text-sm font-semibold text-ink-black">
               {title}
             </h3>
-            {displayMessage && <p className="mt-1.5 text-[14px] leading-[1.64] text-warm-gray">{displayMessage}</p>}
+            {displayMessage && <p className="mt-1.5 text-sm text-warm-gray">{displayMessage}</p>}
           </div>
           <button
             type="button"
@@ -128,7 +128,7 @@ export function ConfirmDialog({
           </div>
         )}
 
-        <div className="mt-6 flex justify-end gap-2.5">
+        <div className="mt-4 flex justify-end gap-2.5">
           <Button variant="secondary" disabled={loading} onClick={handleCancel}>
             {cancelLabel}
           </Button>

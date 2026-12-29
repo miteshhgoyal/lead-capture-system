@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Calendar, Check, ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
 
 export type FilterOption = {
@@ -61,6 +61,47 @@ export interface UnifiedFilterBarProps {
   className?: string;
 }
 
+/** Lets the table around the bar read and restore its filters for saved views. */
+export const FilterRegistry = createContext<RefObject<UnifiedFilterDef[]> | null>(null);
+
+const MAX_VISIBLE = 7;
+
+function chipColor(text: string): string {
+  const t = text.toLowerCase();
+  if (/not |inactive|fail|reject|block|disconnect|expired|cancel|error|deleted|disabled/.test(t)) return "#dc2626";
+  if (/contacted|pending|paused|partly|setup/.test(t)) return "#b45309";
+  if (/new|scheduled|waiting|draft|queued|rewrit|sending|generating|progress/.test(t)) return "#1d5fe0";
+  if (/active|joined|sent|live|paid|connected|done|success/.test(t)) return "#15803d";
+  return "#586883";
+}
+
+/** The status filter as one click per status. */
+function StatusChips({ def }: { def: SelectFilterDef }) {
+  const empty = def.emptyValue ?? "";
+  return (
+    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={def.label}>
+      <span className="text-xs text-warm-gray">{def.label}:</span>
+      {def.options.filter((o) => o.value !== empty).map((o) => {
+        const on = def.value === o.value;
+        const c = chipColor(o.label);
+        return (
+          <button
+            key={o.value}
+            type="button"
+            disabled={def.disabled}
+            aria-pressed={on}
+            onClick={() => def.onChange(on ? empty : o.value)}
+            style={on ? { background: c, borderColor: c, color: "#fff" } : { background: `color-mix(in srgb, ${c} 10%, #fff)`, borderColor: `color-mix(in srgb, ${c} 35%, #fff)`, color: c }}
+            className="cursor-pointer rounded-full border px-2.5 py-px text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function isoDate(d: Date): string {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, "0");
@@ -106,15 +147,15 @@ function activeDisplayValue(def: UnifiedFilterDef): string {
 
 function pillClass(active: boolean, open: boolean, disabled?: boolean): string {
   if (disabled) {
-    return "inline-flex h-8 min-w-0 items-center justify-between gap-1.5 rounded-lg border border-stone-border bg-stone-canvas px-2.5 text-xs font-medium text-ash-gray cursor-not-allowed";
+    return "inline-flex h-7 min-w-0 items-center justify-between gap-1.5 rounded-lg border border-stone-border bg-stone-canvas px-2.5 text-xs font-medium text-ash-gray cursor-not-allowed";
   }
   if (open) {
-    return "inline-flex h-8 min-w-0 items-center justify-between gap-1.5 rounded-lg border border-ink-black bg-pure-white px-2.5 text-xs font-medium text-ink-black ring-1 ring-ink-black/10 transition-colors";
+    return "inline-flex h-7 min-w-0 items-center justify-between gap-1.5 rounded-lg border border-ink-black bg-pure-white px-2.5 text-xs font-medium text-ink-black ring-1 ring-ink-black/10 transition-colors";
   }
   if (active) {
-    return "inline-flex h-8 min-w-0 items-center justify-between gap-1.5 rounded-lg border border-blue-signal bg-blue-wash/60 px-2.5 text-xs font-semibold text-blue-signal transition-colors hover:bg-blue-wash";
+    return "inline-flex h-7 min-w-0 items-center justify-between gap-1.5 rounded-lg border border-blue-signal bg-blue-wash/60 px-2.5 text-xs font-semibold text-blue-signal transition-colors hover:bg-blue-wash";
   }
-  return "inline-flex h-8 min-w-0 items-center justify-between gap-1.5 rounded-lg border border-stone-border bg-pure-white px-2.5 text-xs font-medium text-ink-black/80 transition-colors hover:bg-stone-canvas hover:text-ink-black";
+  return "inline-flex h-7 min-w-0 items-center justify-between gap-1.5 rounded-lg border border-stone-border bg-pure-white px-2.5 text-xs font-medium text-ink-black/80 transition-colors hover:bg-stone-canvas hover:text-ink-black";
 }
 
 /** Two columns on phones; popovers in the right column open leftwards so they stay on screen. */
@@ -553,10 +594,19 @@ export function UnifiedFilterBar({ filters, onClearAll, className = "" }: Unifie
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
 
-  const mainDefs = filters.filter((f) => f.section !== "more");
-  const moreDefs = filters.filter((f) => f.section === "more");
+  const registry = useContext(FilterRegistry);
+  useEffect(() => {
+    if (registry) registry.current = filters;
+  });
+
+  const isStatus = (f: UnifiedFilterDef): f is SelectFilterDef => f.kind === "select" && f.key.toLowerCase() === "status";
+  const statusDef = filters.find(isStatus);
+  // Up to seven on the row (main ones first), the rest under "More filters".
+  const ordered = [...filters.filter((f) => f.section !== "more"), ...filters.filter((f) => f.section === "more")].filter((f) => !isStatus(f));
+  const mainDefs = ordered.slice(0, MAX_VISIBLE);
+  const moreDefs = ordered.slice(MAX_VISIBLE);
   const moreActive = moreDefs.filter(isFilterActive).length;
-  const activeDefs = filters.filter(isFilterActive);
+  const anyActive = filters.some(isFilterActive);
 
   const clearOne = (def: UnifiedFilterDef) => {
     if (def.kind === "select") {
@@ -589,7 +639,7 @@ export function UnifiedFilterBar({ filters, onClearAll, className = "" }: Unifie
   };
 
   return (
-    <div className={`space-y-2.5 border-t border-stone-border pt-3 ${className}`}>
+    <div className={`space-y-2 border-t border-stone-border pt-2.5 ${className}`}>
       <div className={PILL_GRID}>
         {mainDefs.map(renderControl)}
 
@@ -603,10 +653,10 @@ export function UnifiedFilterBar({ filters, onClearAll, className = "" }: Unifie
             }}
             className={
               moreActive > 0
-                ? "inline-flex h-8 min-w-0 items-center justify-between gap-1.5 rounded-lg border border-blue-signal bg-blue-wash/60 px-2.5 text-xs font-semibold text-blue-signal transition-colors"
+                ? "inline-flex h-7 min-w-0 items-center justify-between gap-1.5 rounded-lg border border-blue-signal bg-blue-wash/60 px-2.5 text-xs font-semibold text-blue-signal transition-colors"
                 : moreOpen
-                  ? "inline-flex h-8 min-w-0 items-center justify-between gap-1.5 rounded-lg border border-ink-black bg-pure-white px-2.5 text-xs font-medium text-ink-black transition-colors"
-                  : "inline-flex h-8 min-w-0 items-center justify-between gap-1.5 rounded-lg border border-stone-border bg-pure-white px-2.5 text-xs font-medium text-ink-black/80 transition-colors hover:bg-stone-canvas hover:text-ink-black"
+                  ? "inline-flex h-7 min-w-0 items-center justify-between gap-1.5 rounded-lg border border-ink-black bg-pure-white px-2.5 text-xs font-medium text-ink-black transition-colors"
+                  : "inline-flex h-7 min-w-0 items-center justify-between gap-1.5 rounded-lg border border-stone-border bg-pure-white px-2.5 text-xs font-medium text-ink-black/80 transition-colors hover:bg-stone-canvas hover:text-ink-black"
             }
           >
             <span className="inline-flex items-center gap-1.5">
@@ -620,44 +670,20 @@ export function UnifiedFilterBar({ filters, onClearAll, className = "" }: Unifie
             />
           </button>
         )}
+        {anyActive && (
+          <button type="button" onClick={handleClearAll} className="h-7 cursor-pointer px-1.5 text-xs font-semibold text-blue-signal hover:underline">
+            Clear all
+          </button>
+        )}
       </div>
 
       {moreOpen && moreDefs.length > 0 && (
-        <div className="rounded-[10px] border border-stone-border bg-stone-canvas p-2.5">
+        <div className="rounded-[10px] bg-stone-canvas p-2">
           <div className={PILL_GRID}>{moreDefs.map(renderControl)}</div>
         </div>
       )}
 
-      {activeDefs.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-          {activeDefs.map((def) => (
-            <span
-              key={def.key}
-              className="inline-flex h-6 items-center gap-1 rounded-full border border-blue-signal/25 bg-blue-wash/60 pl-2.5 pr-1.5 text-[11px] font-medium text-blue-signal"
-            >
-              <span className="truncate max-w-[220px]">
-                <span className="opacity-75">{def.label}: </span>
-                <span className="font-semibold">{activeDisplayValue(def)}</span>
-              </span>
-              <button
-                type="button"
-                aria-label={`Remove ${def.label} filter`}
-                onClick={() => clearOne(def)}
-                className="inline-flex size-4 items-center justify-center rounded-full hover:bg-blue-signal/15"
-              >
-                <X className="size-3" strokeWidth={1.75} aria-hidden="true" />
-              </button>
-            </span>
-          ))}
-          <button
-            type="button"
-            onClick={handleClearAll}
-            className="ml-1 text-[11px] font-medium text-warm-gray transition hover:text-ink-black hover:underline"
-          >
-            Clear all
-          </button>
-        </div>
-      )}
+      {statusDef && <StatusChips def={statusDef} />}
     </div>
   );
 }

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Loader2, RefreshCw, Send, Sparkles, Unlink, X } from "lucide-react";
@@ -243,9 +242,7 @@ function GroupsCard({ groups, landingLink, expectedUsername }: { groups: GroupVi
                   {expectedUsername ? `@${expectedUsername}` : landingLink}
                 </a>
               ) : (
-                <Link href="/partner/portal/my-page" className="font-medium text-blue-edge hover:underline">
-                  add your channel link on My Page
-                </Link>
+                <span className="font-medium">your page has no channel link yet, ask your admin to add it</span>
               )}
             </p>
           </div>

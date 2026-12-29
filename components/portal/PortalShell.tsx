@@ -59,7 +59,6 @@ export function PortalShell({
   externalLink,
   user,
   onLogout,
-  title,
   children,
 }: PortalShellProps) {
   const pathname = usePathname();
@@ -78,10 +77,6 @@ export function PortalShell({
     if (href === homeHref || href === "/autodm") return pathname === href;
     return pathname === href || pathname.startsWith(`${href}/`);
   };
-
-  const currentItem = allItems.find((item) => isCurrent(item.href));
-  const pageTitle = title ?? currentItem?.label ?? "Overview";
-
 
   // Global keyboard shortcut: Cmd/Ctrl + K opens quick navigation
   useEffect(() => {
@@ -116,11 +111,11 @@ export function PortalShell({
         onClick={() => setMobileOpen(false)}
         title={collapsed ? item.label : undefined}
         aria-current={active ? "page" : undefined}
-        className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${collapsed ? "lg:justify-center lg:px-0" : ""} ${
-          active ? "bg-blue-signal/10 text-blue-signal" : "text-ink-black/70 hover:bg-stone-canvas hover:text-ink-black"
+        className={`flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm transition-colors ${collapsed ? "lg:justify-center lg:px-0" : ""} ${
+          active ? "bg-blue-wash font-semibold text-blue-signal" : "font-medium text-warm-gray hover:bg-stone-canvas hover:text-ink-black"
         }`}
       >
-        <Icon className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+        <Icon className="size-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
         <span className={`flex-1 truncate ${collapsed ? "lg:hidden" : ""}`}>{item.label}</span>
       </Link>
     );
@@ -138,107 +133,86 @@ export function PortalShell({
         {mobileOpen && <div className="fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={() => setMobileOpen(false)} aria-hidden="true" />}
 
         <aside
-          className={`fixed inset-y-0 left-0 z-40 flex w-60 shrink-0 flex-col border-r border-stone-border bg-pure-white transition-[transform,width] duration-200 lg:static lg:translate-x-0 ${
-            mobileOpen ? "translate-x-0" : "-translate-x-full"
-          } ${collapsed ? "lg:w-[68px]" : "lg:w-60"}`}
+          className={`fixed inset-y-0 left-0 z-40 flex w-[204px] shrink-0 flex-col border-r border-stone-border bg-pure-white transition-[transform,width] duration-200 lg:static lg:translate-x-0 ${
+            mobileOpen ? "translate-x-0" : "invisible -translate-x-full lg:visible"
+          } ${collapsed ? "lg:w-[56px]" : ""}`}
         >
-          <div className={`flex h-16 items-center gap-2 border-b border-stone-border ${collapsed ? "lg:justify-center lg:px-0" : ""} px-5`}>
+          <div className={`flex items-center gap-2 px-3.5 pb-1 pt-3 ${collapsed ? "lg:justify-center lg:px-0" : ""}`}>
             <Link href={homeHref} onClick={() => setMobileOpen(false)} aria-label={`${portalLabel} home`} className="flex min-w-0 items-center gap-2">
               {collapsed ? (
                 <>
-                  <SiteLogo forceLight className="h-7 lg:hidden" />
-                  <SiteLogoMark className="hidden size-8 lg:inline-flex" />
+                  <SiteLogo forceLight className="h-6 lg:hidden" />
+                  <SiteLogoMark className="hidden size-7 lg:inline-flex" />
                 </>
               ) : (
-                <SiteLogo forceLight className="h-7" />
+                <SiteLogo forceLight className="h-6" />
               )}
             </Link>
             <button
               type="button"
               onClick={() => setMobileOpen(false)}
               aria-label="Close menu"
-              className="ml-auto rounded-md p-1.5 text-warm-gray hover:bg-stone-canvas lg:hidden"
+              className="ml-auto rounded-md p-1 text-warm-gray hover:bg-stone-canvas lg:hidden"
             >
-              <X className="size-5" aria-hidden="true" />
+              <X className="size-4" aria-hidden="true" />
             </button>
           </div>
+          <p className={`px-3.5 pb-1 text-xs text-warm-gray ${collapsed ? "lg:hidden" : ""}`}>{user.subtitle}</p>
 
-          <nav className="flex-1 space-y-3 overflow-y-auto p-3" aria-label={`${portalLabel} navigation`}>
+          <nav className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2.5 pb-3 pt-1" aria-label={`${portalLabel} navigation`}>
             {sections.map((section, idx) => (
-              <div key={section.title} className={idx > 0 ? "border-t border-stone-border/70 pt-3" : ""}>
-                <p className={`px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-ink-black/45 ${collapsed ? "lg:hidden" : ""}`}>
-                  {section.title}
-                </p>
-                <div className="space-y-0.5">{section.items.map(renderNavLink)}</div>
+              <div key={section.title || idx} className={idx > 0 ? "mt-2 border-t border-stone-border pt-2" : ""}>
+                {section.title && (
+                  <p className={`px-2.5 pb-1 text-[11px] font-medium text-ash-gray ${collapsed ? "lg:hidden" : ""}`}>{section.title}</p>
+                )}
+                <div className="space-y-px">{section.items.map(renderNavLink)}</div>
               </div>
             ))}
+            {footerItems.length > 0 && <div className="mt-auto space-y-px border-t border-stone-border pt-2">{footerItems.map(renderNavLink)}</div>}
           </nav>
-
-          <div className="space-y-1 border-t border-stone-border p-3">
-            {footerItems.map(renderNavLink)}
-            <button
-              type="button"
-              onClick={onLogout}
-              className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-ink-black/70 transition-colors hover:bg-down-bg hover:text-down ${collapsed ? "lg:justify-center lg:px-0" : ""}`}
-            >
-              <LogOut className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-              <span className={collapsed ? "lg:hidden" : ""}>Sign out</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setCollapsed((c) => !c)}
-              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              className={`hidden w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-ink-black/50 transition-colors hover:bg-stone-canvas hover:text-ink-black lg:flex ${collapsed ? "lg:justify-center lg:px-0" : ""}`}
-            >
-              {collapsed ? <PanelLeftOpen className="size-4" aria-hidden="true" /> : <PanelLeftClose className="size-4" aria-hidden="true" />}
-              <span className={collapsed ? "lg:hidden" : ""}>Collapse</span>
-            </button>
-          </div>
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-          <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-stone-border bg-pure-white px-4 sm:px-6">
-            <div className="flex min-w-0 items-center gap-2">
+          <header className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-stone-border bg-pure-white px-3 sm:px-5">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
               <button
                 type="button"
                 onClick={() => setMobileOpen(true)}
-                className="rounded-md p-1.5 text-warm-gray hover:bg-stone-canvas lg:hidden"
+                className="rounded-md p-1 text-warm-gray hover:bg-stone-canvas lg:hidden"
                 aria-label="Open menu"
               >
                 <Menu className="size-5" aria-hidden="true" />
               </button>
-              <p className="truncate text-sm font-semibold text-ink-black">{pageTitle}</p>
+              <button
+                type="button"
+                onClick={() => setCollapsed((c) => !c)}
+                aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+                className="hidden rounded-md p-1 text-warm-gray hover:bg-stone-canvas hover:text-ink-black lg:block"
+              >
+                {collapsed ? <PanelLeftOpen className="size-4" aria-hidden="true" /> : <PanelLeftClose className="size-4" aria-hidden="true" />}
+              </button>
+              <button
+                type="button"
+                onClick={openSearch}
+                aria-label="Jump to a page"
+                className="inline-flex h-7 w-full max-w-64 items-center gap-2 rounded-[7px] bg-stone-canvas px-2.5 text-sm text-warm-gray transition hover:text-ink-black"
+              >
+                <Search className="size-3.5" aria-hidden="true" />
+                <span className="flex-1 truncate text-left">Jump to…</span>
+                <kbd className="hidden text-[11px] sm:inline">Ctrl+K</kbd>
+              </button>
             </div>
 
-            <div className="flex shrink-0 items-center gap-2">
-              <button
-                type="button"
-                onClick={openSearch}
-                aria-label="Quick navigation search"
-                className="hidden h-9 w-56 items-center justify-between rounded-lg border border-stone-border bg-stone-canvas px-3 text-sm text-warm-gray transition hover:border-stone-muted md:inline-flex"
-              >
-                <span className="inline-flex items-center gap-2">
-                  <Search className="size-4" aria-hidden="true" />
-                  Search
-                </span>
-                <kbd className="rounded border border-stone-border bg-pure-white px-1.5 text-[10px] font-medium text-warm-gray">⌘K</kbd>
-              </button>
-              <button
-                type="button"
-                onClick={openSearch}
-                aria-label="Quick navigation search"
-                className="inline-flex size-9 items-center justify-center rounded-lg text-warm-gray hover:bg-stone-canvas md:hidden"
-              >
-                <Search className="size-4" aria-hidden="true" />
-              </button>
+            <div className="flex shrink-0 items-center gap-1.5">
               {externalLink && (
                 <Link
                   href={externalLink.href}
                   target="_blank"
-                  className="hidden h-9 items-center gap-1.5 rounded-lg border border-stone-border px-3 text-sm font-medium text-ink-black transition hover:bg-stone-canvas sm:inline-flex"
+                  aria-label={externalLink.label}
+                  className="inline-flex h-7 items-center gap-1.5 rounded-[7px] px-2 text-sm font-medium text-warm-gray transition hover:bg-stone-canvas hover:text-ink-black"
                 >
-                  {externalLink.label}
-                  <ExternalLink className="size-3.5 text-warm-gray" aria-hidden="true" />
+                  <span className="hidden sm:inline">{externalLink.label}</span>
+                  <ExternalLink className="size-3.5" aria-hidden="true" />
                 </Link>
               )}
               <Dropdown
@@ -246,20 +220,20 @@ export function PortalShell({
                   <button
                     type="button"
                     aria-label="User account menu"
-                    className="inline-flex h-9 items-center gap-2 rounded-lg pl-1 pr-2 transition hover:bg-stone-canvas"
+                    className="inline-flex h-8 items-center gap-2 rounded-lg px-1 transition hover:bg-stone-canvas"
                   >
                     <Avatar src={user.avatarUrl} photo={user.avatarPhoto} name={user.name} size="sm" />
-                    <span className="hidden max-w-[140px] truncate text-sm font-medium text-ink-black xl:inline">{user.name}</span>
+                    <span className="hidden max-w-[160px] truncate text-sm font-semibold text-ink-black md:inline">{user.name}</span>
                   </button>
                 }
               >
-                <div className="border-b border-stone-border px-2.5 py-2">
+                <div className="border-b border-stone-border px-2.5 py-1.5">
                   <p className="truncate text-xs font-semibold text-ink-black">{user.name}</p>
                   <p className="truncate text-[11px] text-warm-gray">{user.subtitle}</p>
                 </div>
                 <div className="pt-1">
                   {user.settingsHref && (
-                    <Link href={user.settingsHref} className="flex items-center gap-2 rounded-md px-2.5 py-2 text-xs text-ink-black transition hover:bg-stone-canvas">
+                    <Link href={user.settingsHref} className="flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs text-ink-black transition hover:bg-stone-canvas">
                       <Settings className="size-3.5 text-warm-gray" aria-hidden="true" />
                       Settings
                     </Link>
@@ -267,7 +241,7 @@ export function PortalShell({
                   <button
                     type="button"
                     onClick={onLogout}
-                    className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-xs text-down transition hover:bg-down-bg"
+                    className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs text-down transition hover:bg-down-bg"
                   >
                     <LogOut className="size-3.5" aria-hidden="true" />
                     Sign out
@@ -278,12 +252,11 @@ export function PortalShell({
           </header>
 
           <main className="flex-1 overflow-y-auto bg-stone-canvas">
-            <div className="mx-auto w-full max-w-[1360px] px-4 py-6 sm:px-6 lg:px-8">{children}</div>
+            <div className="mx-auto w-full max-w-[1320px] px-3 pb-10 pt-4 sm:px-5">{children}</div>
           </main>
         </div>
-      </div>
 
-      {/* Quick Navigation Modal */}
+      {/* Quick navigation */}
       <Modal
         isOpen={searchOpen}
         onClose={() => setSearchOpen(false)}
@@ -330,6 +303,7 @@ export function PortalShell({
           </ul>
         </div>
       </Modal>
+      </div>
     </ToastProvider>
     </QueryClientProvider>
   );

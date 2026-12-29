@@ -43,7 +43,7 @@ export function TableToolbar({
   const hasSearchVal = typeof search === "string" && search.length > 0;
 
   return (
-    <div className={`flex flex-col gap-3 border-b border-stone-border bg-pure-white py-3 ${className}`}>
+    <div className={`flex flex-col gap-2.5 border-b border-stone-border bg-pure-white py-2.5 ${className}`}>
       {hasRow1 && (
         <div className="flex flex-wrap items-center justify-between gap-2">
           {onSearchChange ? (
@@ -59,7 +59,7 @@ export function TableToolbar({
                 value={search ?? ""}
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder={searchPlaceholder}
-                className="h-9 w-full rounded-[6px] border border-stone-muted bg-pure-white pl-9 pr-8 text-xs text-ink-black outline-none transition placeholder:text-warm-gray hover:border-ash-gray focus-visible:border-blue-edge focus-visible:ring-2 focus-visible:ring-blue-signal/25"
+                className="h-8 w-full rounded-[7px] border border-stone-muted bg-pure-white pl-9 pr-8 text-sm text-ink-black outline-none transition placeholder:text-warm-gray hover:border-ash-gray focus-visible:border-blue-edge focus-visible:ring-2 focus-visible:ring-blue-signal/25"
               />
               {hasSearchVal && (
                 <button
@@ -84,7 +84,7 @@ export function TableToolbar({
                   type="button"
                   onClick={onToggleDensity}
                   aria-label={density === "compact" ? "Comfortable rows" : "Compact rows"}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] border border-stone-border bg-pure-white text-ink-black transition hover:bg-stone-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-signal"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-stone-border bg-pure-white text-ink-black transition hover:bg-stone-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-signal"
                 >
                   {density === "compact" ? (
                     <Rows2 className="size-4" strokeWidth={1.35} aria-hidden="true" />

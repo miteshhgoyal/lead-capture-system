@@ -134,7 +134,7 @@ export function AnalyticsClient({ role }: { role: Role }) {
   const view = tabs.some((t) => t.value === tab) ? tab : tabs[0].value;
   return (
     <Shell>
-      <PageHeader title="Analytics" description="Followers, views and traffic quality from Telegram and our own links." />
+      <PageHeader title="Analytics" description="Followers, views and traffic quality." />
       {tabs.length > 1 && <Tabs value={view} onChange={(t) => { setOpen(""); set({ tab: t === tabs[0].value ? "" : t }); }} items={tabs} />}
       {view !== "summary" && <FilterBar options={options} filters={filters} set={set} />}
       {view === "summary" ? <Summary trader={trader} /> : view === "partners" ? (

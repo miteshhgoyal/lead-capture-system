@@ -150,16 +150,11 @@ export default async function PartnerDashboardPage() {
   const stateBreakdown = toItems(stateRaw);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-3">
       <PageHeader
         title="Welcome,"
         highlight={partner.name}
-        description="Your leads, earnings, and public page performance."
-        typed={[
-          "Share your link. Every signup lands here.",
-          "Company updates post to your Telegram in your own voice.",
-          "Track earnings from every lead you bring.",
-        ]}
+        description="Your leads and earnings."
       />
 
       <ShareLinkCard slug={partner.slug} />
@@ -170,7 +165,7 @@ export default async function PartnerDashboardPage() {
 
       {pendingTelegram > 0 && (
         <Link href="/partner/portal/telegram" className="block">
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-warn-border bg-warn-bg p-4 transition hover:opacity-95 sm:px-6">
+          <div className="flex items-center justify-between gap-3 rounded-[11px] border border-warn-border bg-warn-bg px-4 py-2.5 transition hover:opacity-95">
             <div className="flex items-center gap-3">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-[4px] border border-warn-border bg-pure-white text-warn">
                 <BellRing className="size-4" strokeWidth={1.35} aria-hidden="true" />
@@ -185,11 +180,11 @@ export default async function PartnerDashboardPage() {
       )}
 
       {/* Leads KPI Bento Row */}
-      <section className="space-y-4">
+      <section className="space-y-2.5">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-base font-semibold text-ink-black">Leads</h2>
-            <p className="text-[13px] text-warm-gray">People who signed up through your page.</p>
+            <h2 className="text-sm font-semibold text-ink-black">Leads</h2>
+            
           </div>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -230,11 +225,11 @@ export default async function PartnerDashboardPage() {
       </section>
 
       {/* Earnings KPI Bento Row */}
-      <section className="space-y-4">
+      <section className="space-y-2.5">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-base font-semibold text-ink-black">Earnings</h2>
-            <p className="text-[13px] text-warm-gray">Revenue from your leads and your business share.</p>
+            <h2 className="text-sm font-semibold text-ink-black">Earnings</h2>
+            
           </div>
           <Link href="/partner/portal/revenue" className="text-xs font-medium text-blue-edge hover:underline">
             Revenue details →
@@ -296,10 +291,9 @@ export default async function PartnerDashboardPage() {
 
       {/* Recent Leads */}
       <Card className="overflow-hidden p-0">
-        <div className="border-b border-stone-border px-6 py-4">
+        <div className="border-b border-stone-border px-4 py-2.5">
           <CardHeader
             title="Recent leads"
-            description="Latest registrations attributed to your page"
             actionLabel="View all"
             actionHref="/partner/portal/leads"
           />
@@ -322,7 +316,7 @@ export default async function PartnerDashboardPage() {
                     <th
                       key={h}
                       scope="col"
-                      className="sticky top-0 z-[2] h-10 whitespace-nowrap border-b border-stone-border bg-stone-canvas px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-warm-gray first:sticky first:left-0 first:z-[3]"
+                      className="sticky top-0 z-[2] h-8 whitespace-nowrap border-b border-stone-border bg-stone-canvas px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-warm-gray first:sticky first:left-0 first:z-[3]"
                     >
                       {h}
                     </th>

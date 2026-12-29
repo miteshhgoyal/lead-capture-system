@@ -169,7 +169,7 @@ export function MessagesClient({ role }: { role: Role }) {
 
   return (
     <Shell>
-      <PageHeader title="Messages" description="Write, send and schedule Telegram messages, and manage the channels they go to." />
+      <PageHeader title="Messages" description="Write, schedule and track Telegram messages." />
       <Tabs value={view} onChange={(t) => { setLogScope({}); set({ tab: t === "compose" ? "" : t }); }} items={tabs} />
       {view === "compose" && (waiting ?? <Compose modes={modes} options={options.data ?? null} onSent={sent} />)}
       {view === "calendar" && (waiting ?? (

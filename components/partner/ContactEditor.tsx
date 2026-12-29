@@ -56,6 +56,7 @@ function ContactField({ kind, c }: { kind: "phone" | "email"; c: ContactState })
   const [sent, setSent] = useState<Sent | null>(null);
   const [otp, setOtp] = useState("");
   const [now, setNow] = useState(() => Date.now());
+  const [error, setError] = useState("");
 
   useEffect(() => {
     setCode(c.phoneCountryCode || "+91");
@@ -77,6 +78,7 @@ function ContactField({ kind, c }: { kind: "phone" | "email"; c: ContactState })
   const resendIn = sent?.resendAt ? Math.max(0, Math.ceil((new Date(sent.resendAt).getTime() - now) / 1000)) : 0;
 
   const done = (d: Record<string, unknown>, text: string) => {
+    setError("");
     showToast(d.clubSynced ? `${text} Your club account login now uses it.` : text, "success");
     setSent(null);
     setOtp("");
@@ -84,41 +86,44 @@ function ContactField({ kind, c }: { kind: "phone" | "email"; c: ContactState })
   };
 
   const save = async () => {
+    setError("");
     setBusy("save");
     try {
       const body = isPhone ? { phoneCountryCode: code, phoneNumber: number } : { email: email.trim() };
       const { ok, data } = await post("/api/partner/me", body, "PATCH");
       if (ok) done(data, isPhone ? "Phone number saved." : "Email saved.");
-      else showToast(msg(data, "Could not save."), "error");
+      else setError(msg(data, "Could not save."));
     } catch {
-      showToast("Network error. Please try again.", "error");
+      setError("Network error. Please try again.");
     } finally {
       setBusy("");
     }
   };
 
   const send = async () => {
+    setError("");
     setBusy("send");
     try {
       const body = isPhone ? { action: "send", channel: "phone", phoneCountryCode: code, phoneNumber: number } : { action: "send", channel: "email", email: email.trim() };
       const { ok, data } = await post("/api/partner/contact/otp", body);
-      if (!ok) return showToast(msg(data, "Could not send the code."), "error");
+      if (!ok) return setError(msg(data, "Could not send the code."));
       if (data.alreadyVerified) return done(data, isPhone ? "Phone number already verified." : "Email already verified.");
       setSent({ id: String(data.id), masked: String(data.masked ?? ""), resendAt: (data.resendAt as string | null) ?? null });
       setOtp("");
     } catch {
-      showToast("Network error. Please try again.", "error");
+      setError("Network error. Please try again.");
     } finally {
       setBusy("");
     }
   };
 
   const resend = async () => {
+    setError("");
     if (!sent) return;
     setBusy("resend");
     try {
       const { ok, data } = await post("/api/partner/contact/otp", { action: "resend", id: sent.id });
-      if (!ok) return showToast(msg(data, "Could not resend the code."), "error");
+      if (!ok) return setError(msg(data, "Could not resend the code."));
       setSent({ ...sent, resendAt: (data.resendAt as string | null) ?? null });
       showToast("A new code is on its way.", "info");
     } finally {
@@ -127,17 +132,18 @@ function ContactField({ kind, c }: { kind: "phone" | "email"; c: ContactState })
   };
 
   const verify = async (value = otp) => {
+    setError("");
     if (!sent || !/^\d{4,8}$/.test(value)) return;
     setBusy("verify");
     try {
       const { ok, data } = await post("/api/partner/contact/otp", { action: "verify", id: sent.id, code: value });
       if (ok) done(data, isPhone ? "Phone number verified." : "Email verified.");
       else {
-        showToast(msg(data, "Wrong code."), "error");
+        setError(msg(data, "Wrong code."));
         setOtp("");
       }
     } catch {
-      showToast("Network error. Please try again.", "error");
+      setError("Network error. Please try again.");
     } finally {
       setBusy("");
     }
@@ -146,13 +152,13 @@ function ContactField({ kind, c }: { kind: "phone" | "email"; c: ContactState })
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (sent) return void verify();
-    if (!valid) return showToast(isPhone ? "Enter a valid mobile number first." : "Enter a valid email first.", "error");
+    if (!valid) return setError(isPhone ? "Enter a valid mobile number first." : "Enter a valid email first.");
     if (needsCode) return void send();
     if (dirty) return void save();
   };
 
   return (
-    <form onSubmit={submit} className="space-y-3 portal-card rounded-xl border border-stone-border bg-pure-white p-4 shadow-seline-md">
+    <form onSubmit={submit} className="min-w-0 space-y-2 rounded-[10px] border border-stone-border bg-pure-white p-3">
       <div className="flex items-center justify-between gap-2">
         <label className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-warm-gray">
           {isPhone ? (
@@ -201,7 +207,7 @@ function ContactField({ kind, c }: { kind: "phone" | "email"; c: ContactState })
               }}
               placeholder="••••••"
               aria-label="Verification code"
-              className="h-9 w-36 rounded-[6px] border border-stone-muted bg-stone-canvas px-3 text-center font-mono text-base tracking-[0.35em] text-ink-black outline-none focus-visible:border-blue-edge focus-visible:ring-2 focus-visible:ring-blue-signal/30"
+              className="h-8 w-32 rounded-[7px] border border-stone-muted bg-stone-canvas px-3 text-center font-mono text-base tracking-[0.35em] text-ink-black outline-none focus-visible:border-blue-edge focus-visible:ring-2 focus-visible:ring-blue-signal/30"
             />
             <Button type="submit" size="sm" loading={busy === "verify"} disabled={!!busy || otp.length < 4}>
               Verify
@@ -222,6 +228,11 @@ function ContactField({ kind, c }: { kind: "phone" | "email"; c: ContactState })
             {needsCode ? "Send verification code" : "Save"}
           </Button>
         )
+      )}
+      {(error || (dirty && !empty && !valid)) && (
+        <p role="alert" className="text-xs font-medium text-down">
+          {error || (isPhone ? "Enter a valid mobile number." : "Enter a valid email address.")}
+        </p>
       )}
     </form>
   );

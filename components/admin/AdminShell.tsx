@@ -24,10 +24,10 @@ const ANALYTICS: PortalNavItem = { href: "/admin/analytics", label: "Analytics",
 const BYNIX: PortalNavItem = { href: "/admin/bynix", label: "Bynix links", Icon: Landmark, keywords: "account tracking invite" };
 
 const ADMIN_SECTIONS: PortalNavSection[] = [
+  { title: "", items: [{ href: "/admin", label: "Dashboard", Icon: LayoutDashboard, keywords: "overview stats kpi signups clicks traffic" }] },
   {
     title: "Growth",
     items: [
-      { href: "/admin", label: "Dashboard", Icon: LayoutDashboard, keywords: "overview stats kpi signups clicks traffic" },
       MESSAGES,
       ANALYTICS,
       { href: "/admin/autodm", label: "AutoDM", Icon: MessageCircle, keywords: "instagram facebook meta dm automation" },
@@ -40,33 +40,32 @@ const ADMIN_SECTIONS: PortalNavSection[] = [
       { href: "/admin/leads", label: "Leads", Icon: FileText, keywords: "registrations contacts csv webhooks api integrations" },
       { href: "/admin/payments", label: "Payments", Icon: CreditCard, keywords: "sales crm rules transactions" },
       BYNIX,
-      { href: "/admin/users", label: "Team", Icon: ShieldCheck, keywords: "trader subadmin staff tree revenue created by" },
     ],
   },
 ];
 
+/** Pinned to the bottom of the sidebar. */
 const ADMIN_FOOTER: PortalNavItem[] = [
+  { href: "/admin/users", label: "Team", Icon: ShieldCheck, keywords: "trader subadmin staff tree revenue created by" },
   { href: "/admin/settings", label: "Settings", Icon: Settings, keywords: "password defaults disclaimer" },
 ];
 
 /** Sub-admins only manage the partners they created and see their own tree. */
 const SUBADMIN_SECTIONS: PortalNavSection[] = [
+  { title: "", items: [{ href: "/admin/overview", label: "Dashboard", Icon: LayoutDashboard, keywords: "signups clicks traffic calendar" }] },
+  { title: "Growth", items: [MESSAGES, ANALYTICS] },
   {
-    title: "Growth",
-    items: [{ href: "/admin/overview", label: "Dashboard", Icon: LayoutDashboard, keywords: "signups clicks traffic calendar" }, MESSAGES, ANALYTICS],
-  },
-  {
-    title: "My Area",
+    title: "My area",
     items: [
-      { href: "/admin/partners", label: "My Partners", Icon: Users, keywords: "affiliates mentors create" },
+      { href: "/admin/partners", label: "My partners", Icon: Users, keywords: "affiliates mentors create" },
       BYNIX,
-      { href: "/admin/team", label: "My Tree", Icon: Network, keywords: "revenue leads stats tree" },
+      { href: "/admin/team", label: "My tree", Icon: Network, keywords: "revenue leads stats tree" },
     ],
   },
 ];
 
 /** Traders push messages to the partners' channels and watch how they are seen. */
-const TRADER_SECTIONS: PortalNavSection[] = [{ title: "Trader", items: [MESSAGES, ANALYTICS] }];
+const TRADER_SECTIONS: PortalNavSection[] = [{ title: "", items: [MESSAGES, ANALYTICS] }];
 
 export function AdminShell({
   children,

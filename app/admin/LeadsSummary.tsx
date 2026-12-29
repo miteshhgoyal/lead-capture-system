@@ -4,14 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   Activity,
-  Briefcase,
-  GraduationCap,
-  MapPin,
-  Globe,
   TrendingUp,
   UserCheck,
   Users,
-  Wallet,
 } from "lucide-react";
 import {
   Card,
@@ -67,7 +62,7 @@ export function LeadsSummary() {
   const deltaPct = weeklyPace > 0 ? Math.round(((todayCount - dailyAvg7) / Math.max(1, dailyAvg7)) * 100) : null;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SegmentedControl
           value={range}
@@ -76,7 +71,7 @@ export function LeadsSummary() {
         />
         <Link
           href="/admin/leads"
-          className="inline-flex h-9 items-center gap-2 rounded-full border border-blue-edge bg-blue-signal px-4 text-xs font-medium text-pure-white shadow-seline-subtle transition hover:bg-blue-edge"
+          className="inline-flex h-7 items-center rounded-[7px] border border-stone-border bg-pure-white px-2.5 text-xs font-semibold text-ink-black transition hover:border-blue-signal hover:text-blue-signal"
         >
           View All Leads
         </Link>
@@ -87,12 +82,12 @@ export function LeadsSummary() {
       )}
 
       {/* Row 1: KPI strip */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {loading ? (
             <>
-              <Skeleton className="h-[112px] rounded-xl" />
-              <Skeleton className="h-[112px] rounded-xl" />
-              <Skeleton className="h-[112px] rounded-xl" />
+              <Skeleton className="portal-stat h-[76px] rounded-none" />
+              <Skeleton className="portal-stat h-[76px] rounded-none" />
+              <Skeleton className="portal-stat h-[76px] rounded-none" />
             </>
           ) : (
             <>
@@ -133,21 +128,20 @@ export function LeadsSummary() {
       </div>
 
       {/* Row 2: trend chart + leaderboard */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
         <div className="lg:col-span-8">
           <Card className="flex h-full flex-col justify-between">
             <CardHeader
               title="Leads Over Time"
-              description={`Daily registrations across all partners (${range.toUpperCase()})`}
             />
-            <div className="mt-5">
+            <div className="mt-3">
               {loading ? (
-                <Skeleton className="h-[280px] rounded-xl" />
+                <Skeleton className="h-[190px]" />
               ) : (
                 <PortalAreaChart
                   data={chartData}
                   seriesLabel="Daily leads"
-                  height={280}
+                  height={190}
                   emptyTitle="No lead submissions yet"
                   emptyDescription="No lead submissions were recorded in this period."
                 />
@@ -159,7 +153,6 @@ export function LeadsSummary() {
           <Card className="h-full">
             <CardHeader
               title="Top Partners by Leads"
-              description={`Highest performing referral partners (${range.toUpperCase()})`}
               actionLabel="Manage Partners"
               actionHref="/admin/partners"
             />
@@ -179,12 +172,12 @@ export function LeadsSummary() {
                 />
               </div>
             ) : (
-              <div className="mt-4 divide-y divide-stone-border">
+              <div className="mt-2 divide-y divide-stone-border">
                 {data.partnerBreakdown.map((p, i) => (
-                  <div key={p.slug} className="flex items-center justify-between gap-3 py-3">
+                  <div key={p.slug} className="flex items-center justify-between gap-3 py-1.5">
                     <div className="flex min-w-0 items-center gap-3">
                       <span
-                        className={`flex size-7 shrink-0 items-center justify-center rounded-md text-xs font-semibold tabular-nums ${
+                        className={`flex size-5 shrink-0 items-center justify-center rounded text-xs font-semibold tabular-nums ${
                           i === 0 ? "bg-blue-signal text-white" : "bg-stone-canvas text-warm-gray"
                         }`}
                       >
@@ -209,101 +202,53 @@ export function LeadsSummary() {
         </div>
       </div>
 
-      {/* Row 3: audience mix */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <BreakdownCard
-          title="Trading Capital"
-          subtitle="Declared investment range"
-          loading={loading}
-          icon={<Wallet className="size-4" strokeWidth={1.5} aria-hidden="true" />}
-          items={(data?.capitalBreakdown ?? []).map((c) => ({ label: c.capital, count: c.count }))}
-        />
-        <BreakdownCard
-          title="Profession"
-          subtitle="Declared background"
-          loading={loading}
-          icon={<Briefcase className="size-4" strokeWidth={1.5} aria-hidden="true" />}
-          items={(data?.professionBreakdown ?? []).map((p) => ({ label: p.profession, count: p.count }))}
-        />
-        <BreakdownCard
-          title="Top Countries"
-          subtitle="Geography"
-          loading={loading}
-          icon={<Globe className="size-4" strokeWidth={1.5} aria-hidden="true" />}
-          items={(data?.countryBreakdown ?? []).map((c) => ({ label: c.country, count: c.count }))}
-        />
-        <BreakdownCard
-          title="Top States"
-          subtitle="Where leads are in India"
-          loading={loading}
-          icon={<MapPin className="size-4" strokeWidth={1.5} aria-hidden="true" />}
-          items={(data?.stateBreakdown ?? []).map((s) => ({ label: s.state, count: s.count }))}
-        />
-        <BreakdownCard
-          title="Trading Experience"
-          subtitle="Declared level"
-          loading={loading}
-          icon={<GraduationCap className="size-4" strokeWidth={1.5} aria-hidden="true" />}
-          items={(data?.experienceBreakdown ?? []).map((e) => ({ label: e.experience, count: e.count }))}
-        />
-      </div>
+      {/* Row 3: audience mix, one breakdown at a time */}
+      <Breakdown
+        loading={loading}
+        groups={[
+          { title: "Trading Capital", items: (data?.capitalBreakdown ?? []).map((c) => ({ label: c.capital, count: c.count })) },
+          { title: "Profession", items: (data?.professionBreakdown ?? []).map((p) => ({ label: p.profession, count: p.count })) },
+          { title: "Top Countries", items: (data?.countryBreakdown ?? []).map((c) => ({ label: c.country, count: c.count })) },
+          { title: "Top States", items: (data?.stateBreakdown ?? []).map((s) => ({ label: s.state, count: s.count })) },
+          { title: "Trading Experience", items: (data?.experienceBreakdown ?? []).map((e) => ({ label: e.experience, count: e.count })) },
+        ]}
+      />
     </div>
   );
 }
 
-function BreakdownCard({
-  title,
-  subtitle,
-  icon,
-  items,
-  loading,
-}: {
-  title: string;
-  subtitle: string;
-  icon: React.ReactNode;
-  items: { label: string; count: number }[];
-  loading: boolean;
-}) {
+function Breakdown({ groups, loading }: { groups: { title: string; items: { label: string; count: number }[] }[]; loading: boolean }) {
+  const [tab, setTab] = useState(groups[0].title);
+  const items = groups.find((g) => g.title === tab)?.items ?? [];
   const max = Math.max(1, ...items.map((i) => i.count));
   return (
-    <Card className="flex flex-col">
-      <div className="flex items-center gap-2.5">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-wash text-blue-signal">
-          {icon}
-        </span>
-        <div className="min-w-0">
-          <h4 className="truncate text-[15px] font-semibold text-ink-black">{title}</h4>
-          <p className="text-xs text-warm-gray">{subtitle}</p>
-        </div>
+    <Card>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold text-ink-black">Breakdown</h3>
+        <SegmentedControl value={tab} onChange={setTab} items={groups.map((g) => ({ value: g.title, label: g.title }))} />
       </div>
-
       {loading ? (
-        <div className="mt-4 space-y-2.5">
-          <Skeleton className="h-6 w-full" />
-          <Skeleton className="h-6 w-full" />
-          <Skeleton className="h-6 w-full" />
+        <div className="mt-3 space-y-2">
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-full" />
         </div>
       ) : items.length === 0 ? (
-        <p className="mt-6 text-center text-xs text-warm-gray">No data yet.</p>
+        <p className="py-4 text-center text-xs text-warm-gray">No data yet.</p>
       ) : (
-        <div className="mt-4 space-y-3">
+        <ul className="mt-3 space-y-1.5">
           {items.map((item) => (
-            <div key={item.label} className="space-y-1">
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="truncate text-ink-black" title={item.label}>
-                  {item.label}
-                </span>
-                <span className="shrink-0 font-medium text-ink-black tabular-nums">{item.count.toLocaleString()}</span>
-              </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-blue-wash">
-                <div
-                  style={{ width: `${Math.max(8, Math.round((item.count / max) * 100))}%` }}
-                  className="h-full rounded-full bg-blue-signal"
-                />
-              </div>
-            </div>
+            <li key={item.label} className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_3rem] items-center gap-2.5 text-xs">
+              <span className="truncate text-ink-black" title={item.label}>
+                {item.label}
+              </span>
+              <span className="h-1.5 overflow-hidden rounded-full bg-blue-wash">
+                <span className="block h-full rounded-full bg-blue-signal" style={{ width: `${Math.round((item.count / max) * 100)}%` }} />
+              </span>
+              <span className="text-right font-semibold text-ink-black tabular-nums">{item.count.toLocaleString()}</span>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </Card>
   );

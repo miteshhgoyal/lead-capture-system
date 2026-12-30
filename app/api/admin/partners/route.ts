@@ -14,6 +14,7 @@ import { isProLibraryEnabled } from "@/lib/page-builder/flags";
 import { getRevenueForPartners, shareOf } from "@/lib/partner-revenue";
 import { TelegramGroup } from "@/lib/models/TelegramGroup";
 import { checkMobile } from "@/lib/validation/contact";
+import { claimSignupChannel, pendingSignupChannel } from "@/lib/signup-channel";
 import { emailVerified, phoneVerified, verificationPolicy } from "@/lib/contact-verification";
 
 async function listPartners(admin: AdminClaims) {
@@ -168,6 +169,10 @@ export async function POST(req: Request) {
       );
     }
 
+    // A channel made with "Create channel instantly", if the form still links to it.
+    const channelToken = typeof body.channelToken === "string" ? body.channelToken : "";
+    const channel = channelToken ? await pendingSignupChannel(channelToken) : null;
+
     // Randomize the landing page once, at creation. Page views only ever read what is saved here.
     const partner = await Partner.create({
       ...data,
@@ -181,6 +186,10 @@ export async function POST(req: Request) {
       }),
     });
 
+    // The partner exists either way: a failed connection can be redone from their portal.
+    if (channel?.link === partner.telegramLink) {
+      await claimSignupChannel(channelToken, partner).catch((e) => console.error("[api/admin/partners POST] channel", e instanceof Error ? e.message : e));
+    }
     void invalidateAdminTree().catch(() => {});
 
     // On-demand revalidation for instant zero-redeploy updates

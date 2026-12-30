@@ -3,6 +3,7 @@
 import { LogoStylePicker } from "@/components/ui/LogoStylePicker";
 import { PageStylePicker } from "@/components/ui/PageStylePicker";
 import { ColorModePicker } from "@/components/ui/ColorModePicker";
+import { InstantChannel, useChannelDraft } from "@/components/admin/InstantChannel";
 import type { ColorMode } from "@/lib/color-mode";
 import type { PageStyle } from "@/lib/page-style";
 import { PROFILE_IMAGE, type LogoStyle } from "@/lib/logo-style";
@@ -168,6 +169,7 @@ export default function PartnersPage() {
   const [phoneCountryCode, setPhoneCountryCode] = useState("+91");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [telegramLink, setTelegramLink] = useState("");
+  const channelDraft = useChannelDraft();
   const [whatsappLink, setWhatsappLink] = useState("");
   const [zoomLink, setZoomLink] = useState("");
   const [tagline, setTagline] = useState("");
@@ -262,6 +264,7 @@ export default function PartnersPage() {
     setPhoneCountryCode("+91");
     setPhoneNumber("");
     setTelegramLink("");
+    channelDraft.reset();
     setWhatsappLink("");
     setZoomLink("");
     setTagline("");
@@ -480,6 +483,7 @@ export default function PartnersPage() {
           isActive,
           sharePercent: Math.min(100, Math.max(0, Number(sharePercent) || 0)),
           theme: { primaryColor },
+          channelToken: editingPartner ? undefined : channelDraft.matching(telegramLink.trim()),
         };
 
         const isEdit = !!editingPartner;
@@ -1161,6 +1165,7 @@ export default function PartnersPage() {
                   />
                 </Field>
               </div>
+              {!editingPartner && <InstantChannel name={name} email={email} link={telegramLink} draft={channelDraft} onMade={setTelegramLink} />}
             </FormSection>
           </div>
 

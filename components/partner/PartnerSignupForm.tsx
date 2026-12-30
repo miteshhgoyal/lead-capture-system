@@ -9,6 +9,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, ImagePlus, Loader2, Zap } from "lucide-react";
 import { Button, Field, Input, Textarea } from "@/components/admin/AdminPrimitives";
 import { slugify } from "@/lib/validation/partner";
+import { newChannelToken } from "@/lib/channel-token";
 import { getReadableTextColor } from "@/lib/theme-utils";
 import { PhoneInput } from "@/components/partner/ContactFields";
 import { partnerSignupAction } from "./signup-action";
@@ -29,8 +30,7 @@ function channelToken(): string {
     /* private mode */
   }
   if (!token) {
-    // randomUUID needs https; this also works on a plain http preview.
-    token = "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) => (Number(c) ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (Number(c) / 4)))).toString(16));
+    token = newChannelToken();
     try {
       sessionStorage.setItem(TOKEN_KEY, token);
     } catch {

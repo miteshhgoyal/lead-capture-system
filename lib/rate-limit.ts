@@ -1,4 +1,4 @@
-import { redisRateLimit } from "./redis";
+import { redisRateLimit, redisRateLimitReset } from "./redis";
 
 export interface RateLimitResult {
   ok: boolean;
@@ -11,6 +11,15 @@ export async function hit(key: string, limit: number, windowSeconds: number): Pr
   } catch (err) {
     console.error("[rate-limit] Error:", err);
     return { ok: true, retryAfter: 0 };
+  }
+}
+
+/** Forget a key's attempts, e.g. after a successful login. */
+export async function reset(key: string): Promise<void> {
+  try {
+    await redisRateLimitReset(key);
+  } catch (err) {
+    console.error("[rate-limit] Error:", err);
   }
 }
 

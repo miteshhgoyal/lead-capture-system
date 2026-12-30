@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { cacheDel, cacheDelPrefix, cacheGet, cacheSet, cacheWrap, redisRateLimit } from "../lib/redis";
+import { cacheDel, cacheDelPrefix, cacheGet, cacheSet, cacheWrap, redisRateLimit, redisRateLimitReset } from "../lib/redis";
 import { hashPasswordAsync, verifyPasswordAsync } from "../lib/admin-auth";
 
 describe("Redis cache fallback & async scrypt", () => {
@@ -42,6 +42,9 @@ describe("Redis cache fallback & async scrypt", () => {
     assert.equal(r2.ok, true);
     assert.equal(r3.ok, false);
     assert.ok(r3.retryAfter >= 1);
+
+    await redisRateLimitReset(key);
+    assert.equal((await redisRateLimit(key, 2, 60)).ok, true);
   });
 
   it("hashes and verifies passwords asynchronously", async () => {

@@ -221,6 +221,11 @@ function memoryRateLimit(key: string, limit: number, windowSeconds: number): { o
   };
 }
 
+export async function redisRateLimitReset(key: string): Promise<void> {
+  state.rlFallback.delete(key);
+  await cacheDel(`rl:${key}`);
+}
+
 export async function redisRateLimit(
   key: string,
   limit: number,

@@ -20,6 +20,10 @@ export interface SiteSettingsData {
   primaryColor?: string;
   faqs: { q: string; a: string }[];
   disclaimer: string;
+  /** Shown on /contact and the legal pages; an empty one is hidden. */
+  contactEmail?: string;
+  contactPhone?: string;
+  contactAddress?: string;
   /** Where "Open Bynix Club account" sends partners (onboarding). */
   bynixSignupUrl: string;
   /** Names used by the admin in broadcasts; replaced with each partner's name in their channels. */
@@ -55,6 +59,9 @@ export const DEFAULT_SETTINGS: SiteSettingsData = {
   brandTagline: "Zero To Profitable Trader",
   logoUrl: "/logo-light.png",
   primaryColor: "",
+  contactEmail: "",
+  contactPhone: "",
+  contactAddress: "",
   bynixSignupUrl: "",
   telegramSenderNames: [],
   clubAccountApiUrl: "",

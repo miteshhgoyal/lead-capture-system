@@ -25,6 +25,15 @@ export async function PUT(req: Request) {
     if (body.primaryColor !== undefined && body.primaryColor !== "" && !/^#[0-9a-f]{6}$/i.test(body.primaryColor)) {
       return NextResponse.json({ ok: false, error: "Brand colour must be a hex value like #0f766e" }, { status: 400 });
     }
+    for (const k of ["contactEmail", "contactPhone", "contactAddress"] as const) {
+      if (body[k] !== undefined) body[k] = String(body[k] ?? "").trim().slice(0, 300);
+    }
+    if (body.contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.contactEmail)) {
+      return NextResponse.json({ ok: false, error: "Contact email does not look right" }, { status: 400 });
+    }
+    if (body.contactPhone && !/^\+?[\d\s()-]{6,20}$/.test(body.contactPhone)) {
+      return NextResponse.json({ ok: false, error: "Contact phone can only have digits, spaces, brackets, hyphens and a leading +" }, { status: 400 });
+    }
     if (body.bynixSignupUrl !== undefined) {
       const u = String(body.bynixSignupUrl ?? "").trim();
       if (u && !/^https:\/\/\S+$/i.test(u)) {
@@ -61,6 +70,8 @@ export async function PUT(req: Request) {
     const updated = await updateSettings(body);
     try {
       revalidatePath("/");
+      revalidatePath("/contact");
+      revalidatePath("/disclaimer");
     } catch {
       // Ignore cache revalidation errors
     }

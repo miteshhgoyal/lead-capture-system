@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, useTransition } from "react";
-import { Shuffle, X } from "lucide-react";
+import { X } from "lucide-react";
 import {
   Button,
   Checkbox,
@@ -14,8 +14,6 @@ import {
 } from "@/components/admin/AdminPrimitives";
 import { SettingsSection } from "@/components/admin/FormField";
 import { useToast } from "@/components/admin/Toast";
-import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
-import { DEFAULT_LANDING_ACCENT } from "@/lib/theme-utils";
 import type { SiteSettingsData } from "@/lib/defaults";
 
 const NAV_SECTIONS = [
@@ -32,7 +30,6 @@ export default function SettingsPage() {
   const [error, setError] = useState<string | null>(null);
   const [isSaving, startSaving] = useTransition();
   const [uploadingLogo, setUploadingLogo] = useState(false);
-  const [shuffleOpen, setShuffleOpen] = useState(false);
   const [namesText, setNamesText] = useState("");
   const [activeNav, setActiveNav] = useState<string>("landing-defaults");
 
@@ -85,26 +82,6 @@ export default function SettingsPage() {
       showToast("Network error uploading logo", "error");
     } finally {
       setUploadingLogo(false);
-    }
-  };
-
-  const handleShuffle = async (original: boolean) => {
-    try {
-      const res = await fetch("/api/admin/settings/regenerate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ original }),
-      });
-      const json = await res.json();
-      if (res.ok && json.ok) {
-        showToast(original ? "Root page restored to the original design" : "Root page shuffled", "success");
-      } else {
-        showToast(json.error || "Failed to shuffle page", "error");
-      }
-    } catch {
-      showToast("Network error", "error");
-    } finally {
-      setShuffleOpen(false);
     }
   };
 
@@ -218,7 +195,7 @@ export default function SettingsPage() {
               <SettingsSection
                 id="landing-defaults"
                 title="Default Landing Page & Webinar"
-                description="Applied to the generic root page (domain.com/) and used as default template for new partners."
+                description="Used on partner pages wherever the partner has nothing of their own."
                 footer={
                   <Button type="submit" loading={isSaving}>
                     {isSaving ? "Saving Settings..." : "Save Settings"}
@@ -282,33 +259,6 @@ export default function SettingsPage() {
                 </p>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <Field label="Root Page Brand Colour">
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="color"
-                        value={settings.primaryColor || DEFAULT_LANDING_ACCENT}
-                        onChange={(e) => setSettings({ ...settings, primaryColor: e.target.value })}
-                        className="size-10 shrink-0 cursor-pointer rounded-lg border border-hairline bg-card p-0.5"
-                        aria-label="Brand colour"
-                      />
-                      <Input
-                        value={settings.primaryColor || ""}
-                        placeholder="Original palette"
-                        onChange={(e) => setSettings({ ...settings, primaryColor: e.target.value })}
-                      />
-                      {settings.primaryColor && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setSettings({ ...settings, primaryColor: "" })}
-                        >
-                          Reset
-                        </Button>
-                      )}
-                    </div>
-                  </Field>
-
                   <Field label="Logo (PNG, JPG, SVG, WebP · Max 2 MB)">
                     <div className="flex items-center gap-3">
                       {settings.logoUrl && (
@@ -336,27 +286,6 @@ export default function SettingsPage() {
                   </Field>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-hairline bg-bg/60 p-4">
-                  <div>
-                    <p className="text-sm font-semibold text-ink">Root page layout</p>
-                    <p className="text-xs text-mute">Shuffle picks a new layout, copy, theme and section order for the root page.</p>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button type="button" variant="secondary" size="sm" onClick={() => handleShuffle(true)}>
-                      Use original
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="soft"
-                      size="sm"
-                      onClick={() => setShuffleOpen(true)}
-                      icon={<Shuffle className="size-3.5" strokeWidth={1.5} aria-hidden="true" />}
-                    >
-                      Shuffle page
-                    </Button>
-                  </div>
-                </div>
-
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <Field label="Default Mentor / Speaker Name">
                     <Input
@@ -381,6 +310,22 @@ export default function SettingsPage() {
                     onChange={(e) => setSettings({ ...settings, defaultMentorBio: e.target.value })}
                   />
                 </Field>
+
+                <div className="space-y-3 rounded-xl border border-hairline bg-bg/50 p-4">
+                  <p className="text-sm font-semibold text-ink">Public contact details</p>
+                  <p className="text-xs text-mute">Shown on the Contact page. Leave empty to hide.</p>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <Field label="Contact email">
+                      <Input type="email" value={settings.contactEmail || ""} onChange={(e) => setSettings({ ...settings, contactEmail: e.target.value })} />
+                    </Field>
+                    <Field label="Contact phone">
+                      <Input type="tel" value={settings.contactPhone || ""} onChange={(e) => setSettings({ ...settings, contactPhone: e.target.value })} />
+                    </Field>
+                  </div>
+                  <Field label="Company name and address">
+                    <Textarea rows={2} value={settings.contactAddress || ""} onChange={(e) => setSettings({ ...settings, contactAddress: e.target.value })} />
+                  </Field>
+                </div>
 
                 <Field label="Mandatory Risk Disclaimer">
                   <Textarea
@@ -542,16 +487,6 @@ export default function SettingsPage() {
           </div>
         </div>
       )}
-
-      <ConfirmDialog
-        isOpen={shuffleOpen}
-        title="Shuffle root page"
-        description="Pick a brand new layout, copy, theme and section order for the root page? The current look will be replaced."
-        confirmText="Shuffle"
-        variant="primary"
-        onConfirm={() => handleShuffle(false)}
-        onCancel={() => setShuffleOpen(false)}
-      />
     </div>
   );
 }

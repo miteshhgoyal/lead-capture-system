@@ -36,6 +36,10 @@ export interface ISiteSettings {
   variantConfig?: ComponentVariantMap | null;
   faqs: { q: string; a: string }[];
   disclaimer: string;
+  /** Public contact details (/contact and the legal pages). */
+  contactEmail?: string;
+  contactPhone?: string;
+  contactAddress?: string;
   /** Sign-up link partners are sent to by the "Open Bynix Club account" onboarding step. */
   bynixSignupUrl?: string;
   /** Names the admin writes in broadcasts; each is replaced with the partner's name in their channels. */
@@ -82,6 +86,9 @@ const siteSettingsSchema = new Schema<ISiteSettings>(
       default: "https://t.me/onestockacademy",
     },
     defaultWhatsappLink: { type: String, default: "" },
+    contactEmail: { type: String, default: "" },
+    contactPhone: { type: String, default: "" },
+    contactAddress: { type: String, default: "" },
     defaultZoomLink: { type: String, default: "" },
     defaultMentorName: { type: String, default: "OneStock Trading Academy" },
     defaultMentorBio: {

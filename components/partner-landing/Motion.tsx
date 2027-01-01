@@ -31,7 +31,10 @@ export function Motion() {
         }
         for (const el of gsap.utils.toArray<HTMLElement>("[data-strike]")) gsap.fromTo(el, { scaleX: 0 }, { scaleX: 1, ease: "none", scrollTrigger: { trigger: el, start: "top 72%", end: "top 48%", scrub: 0.4 } });
         for (const el of gsap.utils.toArray<HTMLElement>("[data-week-line]")) gsap.fromTo(el, { scaleY: 0 }, { scaleY: 1, ease: "none", scrollTrigger: { trigger: el, start: "top 65%", end: "bottom 65%", scrub: 0.4 } });
-        if (wide) for (const el of gsap.utils.toArray<HTMLElement>("[data-journey]")) ScrollTrigger.create({ trigger: el, start: "top top", end: "bottom bottom", onUpdate: (s) => el.dispatchEvent(new CustomEvent("journey", { detail: s.progress })) });
+        for (const el of gsap.utils.toArray<HTMLElement>("[data-journey]")) {
+          const tell = (p: number) => el.dispatchEvent(new CustomEvent("journey", { detail: p }));
+          ScrollTrigger.create({ trigger: el, start: wide ? "top top" : "top 40%", end: wide ? "bottom bottom" : "bottom 90%", onUpdate: (s) => tell(s.progress), onRefresh: (s) => tell(s.progress) });
+        }
       });
       undo = () => mm.revert();
       document.fonts?.ready.then(() => { if (!dead) ScrollTrigger.refresh(); });

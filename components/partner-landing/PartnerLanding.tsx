@@ -37,9 +37,9 @@ export function PartnerLanding() {
       <ForcedColorMode mode="light" />
       <div data-partner-landing className="partner-landing bg-pure-white text-ink-black">
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-ink-black focus:px-5 focus:py-3 focus:text-pure-white">Skip to content</a>
-        <header className="sticky top-0 z-50 border-b border-stone-border bg-pure-white/95">
+        <header className="sticky top-0 z-50 border-b border-stone-border bg-pure-white">
           <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
-            <Link href="/" prefetch={false} aria-label="Free Course Link home"><SiteLogo forceLight className="h-8" /></Link>
+            <Link href="/" prefetch={false} aria-label="Free Course Link home" className="inline-flex min-h-11 items-center"><SiteLogo forceLight className="h-8" /></Link>
             <nav aria-label="On this page" className="hidden gap-7 text-sm font-medium text-warm-gray lg:flex">{NAV.map(([h, l]) => <a key={h} href={h} className="py-3 hover:text-ink-black">{l}</a>)}</nav>
             <div className="flex items-center gap-4"><Link href="/partner/login" prefetch={false} className="inline-flex min-h-11 items-center text-sm font-medium text-warm-gray hover:text-ink-black">Sign in</Link><JoinButton place="header" size="sm" className="max-md:hidden" /></div>
           </div>
@@ -102,7 +102,7 @@ export function PartnerLanding() {
                 <p className="mt-2 max-w-2xl font-display text-2xl font-medium leading-tight tracking-tight sm:text-3xl">Learn Structured Chart Reading &amp; Risk Control Live</p>
                 <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-warm-gray">{EXAMPLE_POINTS.map((p) => <li key={p} className="flex items-center gap-2"><Check aria-hidden="true" className="size-4 text-blue-signal" />{p}</li>)}</ul>
               </div>
-              <a href={EXAMPLE_PAGE} target="_blank" rel="noopener" className="inline-flex min-h-12 items-center justify-center break-all rounded-full border-2 border-blue-signal px-6 font-semibold text-blue-edge transition-colors hover:bg-blue-signal hover:text-pure-white">{LINK_HOST}{EXAMPLE_PAGE}</a>
+              <a href={EXAMPLE_PAGE} target="_blank" rel="noopener" className="inline-flex min-h-12 items-center justify-center rounded-full border-2 border-blue-signal px-4 text-sm font-semibold sm:px-6 sm:text-base text-blue-edge transition-colors hover:bg-blue-signal hover:text-pure-white">{LINK_HOST}{EXAMPLE_PAGE}</a>
             </div>
             <p className="mt-6 text-warm-gray">After signing up, your leads are sent to your Telegram.</p>
           </Section>
@@ -138,7 +138,7 @@ export function PartnerLanding() {
           <Section className="bg-stone-canvas">
             <Title>Three things grow your earnings.</Title>
             <div data-stagger className="mt-12 grid gap-10 lg:grid-cols-3">{LEVERS.map((l) => <div key={l.title} className="border-t-4 border-blue-signal pt-5"><p className="text-sm font-semibold text-blue-edge">{l.who}</p><h3 className="mt-1 font-display text-2xl font-medium tracking-tight">{l.title}</h3><ul className="mt-4 space-y-2 text-warm-gray">{l.items.map((i) => <li key={i}>{i}</li>)}</ul></div>)}</div>
-            <p data-reveal className="mt-14 max-w-3xl font-display text-2xl font-medium leading-snug tracking-tight text-blue-edge sm:text-3xl">One good reel can keep bringing sign-ups long after you post it.</p>
+            <p data-reveal className="mt-14 max-w-3xl text-balance font-display text-2xl font-medium leading-snug tracking-tight text-blue-edge sm:text-3xl">One good reel can keep bringing sign-ups long after you post it.</p>
           </Section>
 
           <Section id="portal">

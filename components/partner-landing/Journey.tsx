@@ -5,7 +5,7 @@ import { JOURNEY } from "./content";
 
 /** Large screens: the block stays in view (CSS sticky) while scrolling walks through the steps. Elsewhere it is a plain list. */
 export function Journey() {
-  const [at, setAt] = useState(0);
+  const [at, setAt] = useState(JOURNEY.length - 1); // all lit until scrolling drives it
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // Motion.tsx reports the scroll progress; without it every step simply stays readable.

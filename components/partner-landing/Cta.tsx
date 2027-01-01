@@ -32,7 +32,7 @@ export function StickyJoin() {
     return () => io.disconnect();
   }, []);
   return (
-    <div ref={ref} inert={!show} className={`fixed inset-x-0 bottom-0 z-40 border-t border-stone-border bg-pure-white/95 px-4 pt-3 pb-[max(.75rem,env(safe-area-inset-bottom))] transition-transform duration-300 ease-out motion-reduce:transition-none md:hidden ${show ? "translate-y-0" : "translate-y-full"}`}>
+    <div ref={ref} inert={!show} className={`fixed inset-x-0 bottom-0 z-40 border-t border-stone-border bg-pure-white px-4 pt-3 pb-[max(.75rem,env(safe-area-inset-bottom))] transition-transform duration-300 ease-out motion-reduce:transition-none md:hidden ${show ? "translate-y-0" : "translate-y-full"}`}>
       <JoinButton place="sticky_mobile" className="w-full" />
     </div>
   );

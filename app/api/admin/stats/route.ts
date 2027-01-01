@@ -3,13 +3,15 @@ import { dbConnect } from "@/lib/db";
 import { Lead } from "@/lib/models/Lead";
 import { Partner } from "@/lib/models/Partner";
 import { requireAdmin } from "@/lib/admin-auth";
+import { addDays, APP_TZ, dayOf, zonedInstant } from "@/lib/app-time";
 import { cacheWrap } from "@/lib/redis";
 
 export async function GET(req: Request) {
   try {
     await requireAdmin();
     const { searchParams } = new URL(req.url);
-    const range = searchParams.get("range") || "30d"; // 7d, 30d, 90d, all
+    const asked = searchParams.get("range") ?? "";
+    const range = ["7d", "30d", "90d", "all"].includes(asked) ? asked : "30d";
 
     const payload = await cacheWrap(
       `admin:stats:${range}`,
@@ -17,64 +19,57 @@ export async function GET(req: Request) {
       async () => {
         await dbConnect();
 
-        const now = new Date();
-        const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-        const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+        // Whole Indian days, like every other screen.
+        const today = dayOf(new Date());
+        const todayStart = zonedInstant(today);
+        const sevenDaysAgo = zonedInstant(addDays(today, -6));
+        const thirtyDaysAgo = zonedInstant(addDays(today, -29));
 
-        let filterDate: Date | null = thirtyDaysAgo;
-        if (range === "7d") filterDate = sevenDaysAgo;
-        else if (range === "90d") filterDate = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
-        else if (range === "all") filterDate = null;
-
+        const filterDate = range === "all" ? null : range === "7d" ? sevenDaysAgo : range === "90d" ? zonedInstant(addDays(today, -89)) : thirtyDaysAgo;
+        // First in the pipeline, so the createdAt index is used and only the chosen period is read.
         const matchStage = filterDate ? [{ $match: { createdAt: { $gte: filterDate } } }] : [];
+        const since = (d: Date) => Lead.countDocuments({ createdAt: { $gte: d } });
 
-        const [[leadAgg], activePartnersCount] = await Promise.all([
+        const [[leadAgg], activePartnersCount, totalLeads, todayLeads, last7DaysLeads, last30DaysLeads] = await Promise.all([
           Lead.aggregate([
+            ...matchStage,
             {
               $facet: {
-                totalLeads: [{ $count: "n" }],
-                todayLeads: [{ $match: { createdAt: { $gte: todayStart } } }, { $count: "n" }],
-                last7DaysLeads: [{ $match: { createdAt: { $gte: sevenDaysAgo } } }, { $count: "n" }],
-                last30DaysLeads: [{ $match: { createdAt: { $gte: thirtyDaysAgo } } }, { $count: "n" }],
-                statusBreakdown: [...matchStage, { $group: { _id: "$status", count: { $sum: 1 } } }],
+                statusBreakdown: [{ $group: { _id: "$status", count: { $sum: 1 } } }],
                 partnerCounts: [
-                  ...matchStage,
                   { $group: { _id: "$partnerSlug", name: { $first: "$partnerName" }, count: { $sum: 1 } } },
                   { $sort: { count: -1 } },
                   { $limit: 10 },
                 ],
-                capitalBreakdown: [...matchStage, { $group: { _id: "$capital", count: { $sum: 1 } } }, { $sort: { count: -1 } }],
-                professionBreakdown: [...matchStage, { $group: { _id: "$profession", count: { $sum: 1 } } }, { $sort: { count: -1 } }],
-                countryBreakdown: [...matchStage, { $group: { _id: "$country", count: { $sum: 1 } } }, { $sort: { count: -1 } }, { $limit: 8 }],
+                capitalBreakdown: [{ $group: { _id: "$capital", count: { $sum: 1 } } }, { $sort: { count: -1 } }],
+                professionBreakdown: [{ $group: { _id: "$profession", count: { $sum: 1 } } }, { $sort: { count: -1 } }],
+                countryBreakdown: [{ $group: { _id: "$country", count: { $sum: 1 } } }, { $sort: { count: -1 } }, { $limit: 8 }],
                 stateBreakdown: [
-                  ...matchStage,
                   { $match: { state: { $nin: [null, ""] } } },
                   { $group: { _id: "$state", count: { $sum: 1 } } },
                   { $sort: { count: -1 } },
                   { $limit: 10 },
                 ],
                 experienceBreakdown: [
-                  ...matchStage,
                   { $match: { experience: { $nin: [null, ""] } } },
                   { $group: { _id: "$experience", count: { $sum: 1 } } },
                   { $sort: { count: -1 } },
                 ],
                 overTimeData: [
-                  ...matchStage,
-                  { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } }, count: { $sum: 1 } } },
+                  { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: APP_TZ } }, count: { $sum: 1 } } },
                   { $sort: { _id: 1 } },
                 ],
               },
             },
           ]),
           Partner.countDocuments({ isActive: true }),
+          Lead.countDocuments({}),
+          since(todayStart),
+          since(sevenDaysAgo),
+          since(thirtyDaysAgo),
         ]);
 
-        const totalLeads: number = leadAgg?.totalLeads?.[0]?.n ?? 0;
-        const todayLeads: number = leadAgg?.todayLeads?.[0]?.n ?? 0;
-        const last7DaysLeads: number = leadAgg?.last7DaysLeads?.[0]?.n ?? 0;
-        const last30DaysLeads: number = leadAgg?.last30DaysLeads?.[0]?.n ?? 0;
+        const inRange: number = (leadAgg?.statusBreakdown ?? []).reduce((n: number, x: { count: number }) => n + x.count, 0);
 
         return {
           ok: true,
@@ -90,7 +85,7 @@ export async function GET(req: Request) {
             slug: p._id,
             name: p.name || p._id,
             count: p.count,
-            sharePct: totalLeads > 0 ? Math.round((p.count / totalLeads) * 100) : 0,
+            sharePct: inRange > 0 ? Math.round((p.count / inRange) * 100) : 0,
           })),
           capitalBreakdown: (leadAgg?.capitalBreakdown ?? []).map((c: { _id?: string; count: number }) => ({ capital: c._id || "Unknown", count: c.count })),
           professionBreakdown: (leadAgg?.professionBreakdown ?? []).map((p: { _id?: string; count: number }) => ({

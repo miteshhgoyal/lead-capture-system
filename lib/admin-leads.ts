@@ -1,3 +1,4 @@
+import { dayBounds } from "./app-time";
 import { escapeRegex } from "./partner-leads";
 import { LEAD_AGE_MAX, LEAD_AGE_MIN } from "./validation/lead-client";
 
@@ -49,18 +50,16 @@ export function buildAdminLeadFilter(sp: URLSearchParams): Record<string, unknow
   if (duplicate === "yes") query.isDuplicate = true;
   else if (duplicate === "no") query.isDuplicate = { $ne: true };
 
-  const startDate = sp.get("startDate");
-  const endDate = sp.get("endDate");
-  if (startDate || endDate) {
-    const range: Record<string, Date> = {};
-    if (startDate) range.$gte = new Date(startDate);
-    if (endDate) {
-      const end = new Date(endDate);
-      end.setHours(23, 59, 59, 999);
-      range.$lte = end;
-    }
-    query.createdAt = range;
-  }
+  const created = dayBounds(sp.get("startDate"), sp.get("endDate"));
+  if (created) query.createdAt = created;
 
   return query;
+}
+
+const SORTABLE = new Set(["createdAt", "name", "email", "age", "capital", "country", "state", "experience", "partnerName", "status"]);
+
+/** Newest first unless a known column is asked for; the id keeps pages stable when values repeat. */
+export function adminLeadSort(sp: URLSearchParams): Record<string, 1 | -1> {
+  const field = sp.get("sortField") ?? "";
+  return { [SORTABLE.has(field) ? field : "createdAt"]: sp.get("sortOrder") === "asc" ? 1 : -1, _id: -1 };
 }

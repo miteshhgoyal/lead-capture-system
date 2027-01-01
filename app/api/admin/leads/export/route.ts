@@ -2,13 +2,11 @@ import { NextResponse } from "next/server";
 import { dbConnect } from "@/lib/db";
 import { Lead } from "@/lib/models/Lead";
 import { requireAdmin } from "@/lib/admin-auth";
+import { csvCell } from "@/lib/tables";
 import { buildAdminLeadFilter } from "@/lib/admin-leads";
 
-function escapeCsvCell(val: any): string {
-  if (val === null || val === undefined) return '""';
-  const str = String(val).replace(/"/g, '""');
-  return `"${str}"`;
-}
+/** "+91..." stays a phone number; anything else typed into the field is neutralised. */
+const phoneCell = (p: string) => (/^\+?\d+$/.test(p ?? "") ? `"${p}"` : csvCell(p));
 
 export async function GET(req: Request) {
   try {
@@ -18,7 +16,10 @@ export async function GET(req: Request) {
     const query = buildAdminLeadFilter(searchParams);
 
     await dbConnect();
-    const leads = await Lead.find(query as never).sort({ createdAt: -1 }).lean();
+    const leads = await Lead.find(query as never)
+      .select("createdAt name phone email age profession capital country state experience partnerName partnerSlug source status isDuplicate utm_source utm_medium utm_campaign referrer ip device notes")
+      .sort({ createdAt: -1 })
+      .lean();
 
     const headers = [
       "Date (UTC)",
@@ -46,28 +47,28 @@ export async function GET(req: Request) {
     ];
 
     const rows = leads.map((l) => [
-      escapeCsvCell(l.createdAt ? l.createdAt.toISOString() : ""),
-      escapeCsvCell(l.name),
-      escapeCsvCell(l.phone),
-      escapeCsvCell(l.email),
-      escapeCsvCell(l.age),
-      escapeCsvCell(l.profession),
-      escapeCsvCell(l.capital),
-      escapeCsvCell(l.country),
-      escapeCsvCell(l.state || ""),
-      escapeCsvCell(l.experience || ""),
-      escapeCsvCell(l.partnerName),
-      escapeCsvCell(l.partnerSlug),
-      escapeCsvCell(l.source),
-      escapeCsvCell(l.status),
-      escapeCsvCell(l.isDuplicate ? "Yes" : "No"),
-      escapeCsvCell(l.utm_source || ""),
-      escapeCsvCell(l.utm_medium || ""),
-      escapeCsvCell(l.utm_campaign || ""),
-      escapeCsvCell(l.referrer || ""),
-      escapeCsvCell(l.ip || ""),
-      escapeCsvCell(l.device || ""),
-      escapeCsvCell(l.notes || ""),
+      csvCell(l.createdAt ? l.createdAt.toISOString() : ""),
+      csvCell(l.name),
+      phoneCell(l.phone),
+      csvCell(l.email),
+      csvCell(l.age),
+      csvCell(l.profession),
+      csvCell(l.capital),
+      csvCell(l.country),
+      csvCell(l.state || ""),
+      csvCell(l.experience || ""),
+      csvCell(l.partnerName),
+      csvCell(l.partnerSlug),
+      csvCell(l.source),
+      csvCell(l.status),
+      csvCell(l.isDuplicate ? "Yes" : "No"),
+      csvCell(l.utm_source || ""),
+      csvCell(l.utm_medium || ""),
+      csvCell(l.utm_campaign || ""),
+      csvCell(l.referrer || ""),
+      csvCell(l.ip || ""),
+      csvCell(l.device || ""),
+      csvCell(l.notes || ""),
     ]);
 
     const csvContent =

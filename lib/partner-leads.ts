@@ -1,3 +1,4 @@
+import { dayBounds } from "./app-time";
 import { partnerLeadMatch, phoneKey, type PartnerRevenue } from "./partner-revenue";
 import { EXPERIENCE_OPTIONS, LEAD_STATUS_OPTIONS } from "./validation/lead";
 
@@ -28,15 +29,8 @@ export function buildPortalLeadFilter(
   const experience = sp.get("experience");
   if (experience && (EXPERIENCE_OPTIONS as readonly string[]).includes(experience)) and.push({ experience });
 
-  const range: Record<string, Date> = {};
-  const from = sp.get("startDate") ? new Date(sp.get("startDate")!) : null;
-  const to = sp.get("endDate") ? new Date(sp.get("endDate")!) : null;
-  if (from && !Number.isNaN(from.getTime())) range.$gte = from;
-  if (to && !Number.isNaN(to.getTime())) {
-    to.setHours(23, 59, 59, 999);
-    range.$lte = to;
-  }
-  if (Object.keys(range).length) and.push({ createdAt: range });
+  const created = dayBounds(sp.get("startDate"), sp.get("endDate"));
+  if (created) and.push({ createdAt: created });
 
   const paid = sp.get("paid");
   if (revenue.available && (paid === "yes" || paid === "no")) {

@@ -28,6 +28,11 @@ export function zonedInstant(day: string, time = "00:00"): Date {
   t = wall - offsetMs(t); // second pass: right next to a clock change
   return new Date(t);
 }
+/** Two picked days (either may be empty or wrong) → a filter on an instant, both days included. null = no limit. */
+export function dayBounds(from: unknown, to: unknown): { $gte?: Date; $lt?: Date } | null {
+  const b = { ...(isDay(from) ? { $gte: zonedInstant(from) } : {}), ...(isDay(to) ? { $lt: zonedInstant(addDays(to, 1)) } : {}) };
+  return Object.keys(b).length ? b : null;
+}
 /** Value for <input type="datetime-local"> on the app timezone's clock, and back. */
 export const toZonedInput = (d: Date | string): string => {
   const t = new Date(d).getTime();
@@ -40,6 +45,8 @@ export function fromZonedInput(v: string): Date | null {
 
 export const fmtDateTime = (d: Date | string | null | undefined): string =>
   d ? new Date(d).toLocaleString("en-IN", { timeZone: APP_TZ, day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : "—";
+export const fmtDate = (d: Date | string | null | undefined): string =>
+  d ? new Date(d).toLocaleDateString("en-IN", { timeZone: APP_TZ, day: "numeric", month: "short", year: "numeric" }) : "—";
 export const fmtTime = (d: Date | string): string => new Date(d).toLocaleTimeString("en-IN", { timeZone: APP_TZ, hour: "numeric", minute: "2-digit" });
 export const fmtDay = (day: string, withYear = false): string =>
   new Date(`${day}T00:00:00Z`).toLocaleDateString("en-IN", { timeZone: "UTC", day: "numeric", month: "short", ...(withYear ? { year: "numeric" } : {}) });

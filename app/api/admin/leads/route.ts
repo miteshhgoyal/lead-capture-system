@@ -4,7 +4,7 @@ import { dbConnect } from "@/lib/db";
 import { Lead } from "@/lib/models/Lead";
 import { requireAdmin } from "@/lib/admin-auth";
 import { LEAD_STATUS_OPTIONS, INDIAN_STATES, OUTSIDE_INDIA, type LeadStatus } from "@/lib/validation/lead";
-import { buildAdminLeadFilter } from "@/lib/admin-leads";
+import { adminLeadSort, buildAdminLeadFilter } from "@/lib/admin-leads";
 import { cacheDel, cacheDelPrefix, cacheWrap } from "@/lib/redis";
 
 export async function GET(req: Request) {
@@ -12,16 +12,13 @@ export async function GET(req: Request) {
     await requireAdmin();
     const { searchParams } = new URL(req.url);
 
-    const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
-    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit") || "20", 10)));
+    const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit") || "20", 10) || 20));
     const skip = (page - 1) * limit;
 
     const query = buildAdminLeadFilter(searchParams);
 
-    // Sorting
-    const sortField = searchParams.get("sortField") || "createdAt";
-    const sortOrder = searchParams.get("sortOrder") === "asc" ? 1 : -1;
-    const sort: any = { [sortField]: sortOrder };
+    const sort = adminLeadSort(searchParams);
 
     await dbConnect();
     const countryParam = searchParams.get("country");

@@ -5,6 +5,7 @@ const cloud = process.env.CLOUDINARY_CLOUD_NAME;
 const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
+    agentUpgrade: "security",
   },
   turbopack: {
     rules: {

@@ -15,7 +15,7 @@ export function Confetti() {
     const width = (canvas.width = canvas.parentElement?.clientWidth || window.innerWidth);
     const height = (canvas.height = canvas.parentElement?.clientHeight || 400);
 
-    const colors = ["#3b36e0", "#7a5cff", "#0f8f4f", "#f2b33d", "#ec4899", "#06b6d4"];
+    const colors = ["#3b36e0", "#7a5cff", "#0f8f4f", "#4be3b6", "#ec4899", "#06b6d4"];
     const pieces: {
       x: number;
       y: number;

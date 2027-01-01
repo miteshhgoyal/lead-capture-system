@@ -1,5 +1,5 @@
 export const DEFAULT_LANDING_ACCENT = "#3b36e0";
-export const LANDING_ACCENT_PRESETS = ["#004fec", "#3b36e0", "#0ea5e9", "#10b981", "#f59e0b", "#ef4444", "#ec4899", "#0f172a"] as const;
+export const LANDING_ACCENT_PRESETS = ["#004fec", "#3b36e0", "#0ea5e9", "#10b981", "#0d9488", "#ef4444", "#ec4899", "#0f172a"] as const;
 
 export function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
   const clean = hex.replace("#", "").trim();

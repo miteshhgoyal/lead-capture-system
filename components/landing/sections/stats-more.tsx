@@ -128,7 +128,7 @@ export function Stats9({ content }: StatsProps) {
           <div className="flex items-center justify-between border-b border-hairline bg-bg-alt/70 px-5 py-3">
             <span className="flex gap-1.5" aria-hidden>
               <span className="size-2.5 rounded-full bg-down/70" />
-              <span className="size-2.5 rounded-full bg-gold/80" />
+              <span className="size-2.5 rounded-full bg-accent/60" />
               <span className="size-2.5 rounded-full bg-up/70" />
             </span>
           </div>

@@ -89,7 +89,7 @@ function ChannelView({ id, query, back }: { id: string; query: string; back: () 
         <Stat label="Engagement rate" now={c.engagementRate} kind="pct" tooltip="Reactions and forwards ÷ views" />
         {([["1 day", c.retention.d1], ["7 days", c.retention.d7], ["30 days", c.retention.d30]] as const).map(([l, r]) => <Stat key={l} label={`Stayed ${l}`} now={r.percent} kind="pct" note={r.joined ? `${r.stayed} of ${r.joined} new members` : "No members old enough yet"} />)}
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 *:min-w-0 lg:grid-cols-2">
         <Card><CardHeader title="Followers" />{followers.length > 1 ? <PortalAreaChart data={followers.map((d) => ({ label: fmtDay(d.day), fullLabel: fmtDay(d.day, true), value: d.followers! }))} seriesLabel="Followers" /> : <EmptyState bare title="Not available yet" description="The chart appears after two daily snapshots." />}</Card>
         <Card><CardHeader title="Joined and left" />{moves.length ? <PortalAreaChart data={moves.map((d) => ({ label: fmtDay(d.day), fullLabel: fmtDay(d.day, true), value: d.joins!, secondary: d.leaves ?? 0 }))} seriesLabel="Joined" secondaryLabel="Left" /> : <EmptyState bare title="Not available" description="Joins are tracked once a bot is an admin of the channel." />}</Card>
       </div>

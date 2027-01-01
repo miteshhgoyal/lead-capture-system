@@ -45,7 +45,7 @@ export function OverviewClient({ embedded = false }: { embedded?: boolean }) {
             <Stat label="Channel followers" now={data.now.followers} before={data.before.followers} />
             <Stat label="Post views" now={data.now.views} before={data.before.views} />
           </div>
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-4 *:min-w-0 lg:grid-cols-2">
             <Card>
               <CardHeader title="Clicks and registrations" />
               <PortalAreaChart data={data.series.map((d) => ({ label: fmtDay(d.day), fullLabel: fmtDay(d.day, true), value: d.clicks, secondary: d.signups }))} seriesLabel="Clicks" secondaryLabel="Registrations" />

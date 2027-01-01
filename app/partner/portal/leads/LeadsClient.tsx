@@ -108,8 +108,8 @@ export function LeadsClient() {
   };
 
   const columns: Column<Row>[] = [
-    { key: "name", header: "Name", sortable: true, render: (r) => <span className="font-medium text-ink">{r.name}</span> },
-    { key: "phone", header: "Phone", render: (r) => <span className="font-mono text-xs text-mute">{r.phone}</span> },
+    { key: "name", header: "Name", sortable: true, render: (r) => <span className="whitespace-nowrap font-medium text-ink">{r.name}</span> },
+    { key: "phone", header: "Phone", render: (r) => <span className="whitespace-nowrap font-mono text-xs text-mute">{r.phone}</span> },
     { key: "email", header: "Email", render: (r) => <span className="font-mono text-xs text-mute">{r.email}</span> },
     { key: "country", header: "Country", sortable: true },
     { key: "state", header: "State", sortable: true, render: (r) => <span className="whitespace-nowrap text-xs text-ink">{r.state || "–"}</span> },

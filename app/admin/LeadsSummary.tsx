@@ -18,6 +18,7 @@ import {
   StatTile,
 } from "@/components/admin/AdminPrimitives";
 import { PortalAreaChart } from "@/components/portal/PortalCharts";
+import { fmtDate, fmtDay } from "@/lib/app-time";
 import { useApi } from "@/lib/use-api";
 
 interface StatsData {
@@ -50,8 +51,8 @@ export function LeadsSummary() {
   const { data, loading, error, reload } = useApi<StatsData>(`/api/admin/stats?range=${range}`);
 
   const chartData = (data?.overTime ?? []).map((d) => ({
-    label: d.date.slice(5),
-    fullLabel: d.date,
+    label: fmtDay(d.date),
+    fullLabel: fmtDate(d.date),
     value: d.count,
   }));
 

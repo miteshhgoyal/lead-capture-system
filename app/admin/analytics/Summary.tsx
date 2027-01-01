@@ -44,7 +44,7 @@ export function Summary({ trader }: { trader: boolean }) {
 
       {error ? (
         <ErrorState message={error} onRetry={() => void reload()} />
-      ) : !data || !t || loading ? (
+      ) : !data || !t ? (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
           {Array.from({ length: 6 }, (_, i) => (
             <Skeleton key={i} className="h-24 w-full" />
@@ -55,7 +55,8 @@ export function Summary({ trader }: { trader: boolean }) {
           <EmptyState title="No connected channels yet" description="Numbers appear once partners connect their Telegram channels." icon={<Send className="size-5" strokeWidth={1.5} aria-hidden="true" />} bare />
         </Card>
       ) : (
-        <>
+        // A new period keeps the old numbers, dimmed, until its own arrive.
+        <div aria-busy={loading} className={`space-y-5 transition-opacity ${loading ? "pointer-events-none opacity-50" : ""}`}>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
             <StatTile label="Total audience" value={num(t.followers)} subtext={data.counted < data.channels ? `${data.counted} of ${data.channels} channels counted` : `${data.channels} channels, ${data.partners} partners`} icon={icon(Users)} />
             <StatTile label="Audience growth" value={signed(t.growth)} subtext="In this period" icon={icon(TrendingUp)} />
@@ -76,7 +77,7 @@ export function Summary({ trader }: { trader: boolean }) {
             </p>
           )}
 
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-4 *:min-w-0 lg:grid-cols-2">
             <Card className="space-y-3">
               <CardHeader title="Total audience" description="Followers added across all channels, day by day." />
               <PortalAreaChart data={followers} seriesLabel="Followers" emptyTitle="No follower counts yet" />
@@ -130,7 +131,7 @@ export function Summary({ trader }: { trader: boolean }) {
               </Table>
             </Card>
           )}
-        </>
+        </div>
       )}
     </div>
   );

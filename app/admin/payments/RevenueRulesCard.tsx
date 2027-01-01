@@ -19,6 +19,7 @@ export function RevenueRulesCard({ onSaved }: { onSaved?: () => void }) {
   // Unsaved edits sit on top of the saved rules.
   const [draft, setDraft] = useState<Partial<Rules> | null>(null);
   const [saving, setSaving] = useState(false);
+  const [open, setOpen] = useState(false);
   const r: Rules = { useDateWindow: false, startDate: null, endDate: null, afterLeadOnly: false, ...data?.rules, ...draft };
   const summary = data?.summary ?? "";
   const dirty = draft !== null;
@@ -50,21 +51,28 @@ export function RevenueRulesCard({ onSaved }: { onSaved?: () => void }) {
 
   // Never show switches that look off while the real rules are unknown.
   if (error && !data) return <ErrorState title="Could not load the revenue rules" message={error} onRetry={() => void reload()} />;
-  if (!data) return <Skeleton className="h-56 rounded-xl" />;
+  if (!data) return <Skeleton className="h-20 rounded-xl" />;
 
   return (
     <Card className="space-y-4">
       <CardHeader
         title="Revenue rules"
-        description={`Applies to every revenue number: partners table, partner portal, revenue pages and this list. ${summary}`}
+        description={open ? `Applies to every revenue number: partners table, partner portal, revenue pages and this list. ${summary}` : summary}
         action={
-          <Button size="sm" onClick={save} loading={saving} disabled={!dirty}>
-            Save rules
-          </Button>
+          <div className="flex items-center gap-2">
+            {(open || dirty) && (
+              <Button size="sm" onClick={save} loading={saving} disabled={!dirty}>
+                Save rules
+              </Button>
+            )}
+            <Button size="sm" variant="secondary" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+              {open ? "Close" : "Change"}
+            </Button>
+          </div>
         }
       />
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div hidden={!open} className={open ? "grid gap-4 md:grid-cols-2" : undefined}>
         <div className="rounded-[10px] border border-stone-border bg-stone-canvas p-4">
           <Switch
             label="Only count payments paid between dates"

@@ -97,12 +97,15 @@ export async function PartnerRevenueView({ partnerId: id, mask, admin, page: ask
               <ArrowLeft className="size-3.5" strokeWidth={1.35} aria-hidden="true" />
               Partners
             </Link>
+            {/* Masked = a sub-admin, who cannot open Payments. */}
+            {!mask && (
             <Link
               href="/admin/payments"
               className="inline-flex h-8 items-center gap-1.5 rounded-full border border-blue-edge/35 bg-blue-wash/60 px-3.5 text-xs font-medium text-ink-black transition hover:bg-blue-wash"
             >
               Revenue rules &amp; all payments →
             </Link>
+            )}
           </div>
         )}
       </PageHeader>

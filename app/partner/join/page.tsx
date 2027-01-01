@@ -32,6 +32,7 @@ export default async function PartnerJoinPage() {
         <div className="mb-6 text-center">
           <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Capture leads. Earn on the revenue.</h1>
           <p className="mt-3 text-mute">Create your page in a minute and earn a share of the revenue your leads bring in.</p>
+          <Link href="/partner" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-accent underline underline-offset-4">See how the program works</Link>
         </div>
         <PartnerSignupForm />
       </div>

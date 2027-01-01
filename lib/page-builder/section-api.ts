@@ -18,6 +18,10 @@ import {
 } from "./section-ops";
 import type { LayoutConfig, SectionKey } from "./types";
 
+/**
+ * Saves below write sectionHistory and originalLayoutConfig whole: both are null until a page is first edited,
+ * and MongoDB cannot set a dotted path inside null.
+ */
 async function loadState(partner: IPartner): Promise<PartnerLayoutState> {
   const page = await ensurePartnerPage(partner);
   return {
@@ -70,7 +74,7 @@ export async function handleSectionShuffleAction(partner: IPartner, rawBody: unk
       {
         $set: {
           [`layoutConfig.${section}`]: res.layoutConfig[section],
-          [`sectionHistory.${section}`]: res.sectionHistory[section] ?? [],
+          sectionHistory: res.sectionHistory,
         },
       }
     );
@@ -96,8 +100,8 @@ export async function handleSectionShuffleAction(partner: IPartner, rawBody: unk
       {
         $set: {
           [`layoutConfig.${section}`]: res.layoutConfig[section],
-          [`sectionHistory.${section}`]: res.sectionHistory[section] ?? [],
-          [`originalLayoutConfig.${section}`]: (res.originalLayoutConfig as Partial<LayoutConfig>)[section] ?? res.layoutConfig[section],
+          sectionHistory: res.sectionHistory,
+          originalLayoutConfig: res.originalLayoutConfig,
         },
       }
     );
@@ -125,8 +129,8 @@ export async function handleSectionShuffleAction(partner: IPartner, rawBody: unk
       {
         $set: {
           [`layoutConfig.${section}`]: res.layoutConfig[section],
-          [`sectionHistory.${section}`]: res.sectionHistory[section] ?? [],
-          [`originalLayoutConfig.${section}`]: (res.originalLayoutConfig as Partial<LayoutConfig>)[section] ?? state.layoutConfig[section],
+          sectionHistory: res.sectionHistory,
+          originalLayoutConfig: res.originalLayoutConfig,
         },
       }
     );
@@ -257,8 +261,8 @@ export async function handleSectionChooseAction(partner: IPartner, rawBody: unkn
       {
         $set: {
           [`layoutConfig.${section}`]: res.layoutConfig[section],
-          [`sectionHistory.${section}`]: res.sectionHistory[section] ?? [],
-          [`originalLayoutConfig.${section}`]: (res.originalLayoutConfig as Partial<LayoutConfig>)[section] ?? state.layoutConfig[section],
+          sectionHistory: res.sectionHistory,
+          originalLayoutConfig: res.originalLayoutConfig,
         },
       }
     );

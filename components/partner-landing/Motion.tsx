@@ -11,6 +11,24 @@ export function Motion() {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let dead = false;
     let undo = () => {};
+    // Measuring the page cancels a smooth scroll that is still running, so a link to a section (/#earnings) would stop
+    // half way. It is finished after the measuring, unless the visitor has started to scroll.
+    let moved = false;
+    const mine = () => { moved = true; };
+    const INPUTS = ["wheel", "touchmove", "pointerdown", "keydown"];
+    INPUTS.forEach((n) => addEventListener(n, mine, { once: true, passive: true }));
+    const settle = () => {
+      const el = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+      if (!el) return;
+      // The browser still adds the rest of its own scroll for a few frames, so the place is held until that is over.
+      const until = performance.now() + 500;
+      const hold = () => {
+        if (dead || moved) return;
+        el.scrollIntoView({ behavior: "instant" });
+        if (performance.now() < until) requestAnimationFrame(hold);
+      };
+      hold();
+    };
     const start = async () => {
       const [{ gsap }, { ScrollTrigger }] = await Promise.all([import("gsap"), import("gsap/ScrollTrigger")]);
       if (dead) return;
@@ -30,19 +48,23 @@ export function Motion() {
           gsap.to(n, { v: to, duration: 1, ease: "power2.out", onUpdate: () => { el.textContent = String(Math.round(n.v)); }, onComplete: () => { el.textContent = text; }, scrollTrigger: { trigger: el, start: "top 88%", once: true } });
         }
         for (const el of gsap.utils.toArray<HTMLElement>("[data-strike]")) gsap.fromTo(el, { scaleX: 0 }, { scaleX: 1, ease: "none", scrollTrigger: { trigger: el, start: "top 72%", end: "top 48%", scrub: 0.4 } });
+        for (const el of gsap.utils.toArray<HTMLElement>("[data-marquee]")) gsap.to(el, { xPercent: 22 * Number(el.dataset.marquee), ease: "none", scrollTrigger: { trigger: el.parentElement, start: "top bottom", end: "bottom top", scrub: 0.6 } });
+        for (const el of pick("[data-tilt]")) gsap.fromTo(el, { rotateX: wide ? 24 : 10, scale: wide ? 0.93 : 0.97, transformOrigin: "50% 100%" }, { rotateX: 0, scale: 1, ease: "none", scrollTrigger: { trigger: el, start: "top 96%", end: "top 34%", scrub: 0.5 } });
         for (const el of gsap.utils.toArray<HTMLElement>("[data-week-line]")) gsap.fromTo(el, { scaleY: 0 }, { scaleY: 1, ease: "none", scrollTrigger: { trigger: el, start: "top 65%", end: "bottom 65%", scrub: 0.4 } });
         for (const el of gsap.utils.toArray<HTMLElement>("[data-journey]")) {
           const tell = (p: number) => el.dispatchEvent(new CustomEvent("journey", { detail: p }));
-          ScrollTrigger.create({ trigger: el, start: wide ? "top top" : "top 40%", end: wide ? "bottom bottom" : "bottom 90%", onUpdate: (s) => tell(s.progress), onRefresh: (s) => tell(s.progress) });
+          ScrollTrigger.create({ trigger: el, start: "top 62%", end: "bottom 92%", onUpdate: (s) => tell(s.progress), onRefresh: (s) => tell(s.progress) });
         }
       });
       undo = () => mm.revert();
-      document.fonts?.ready.then(() => { if (!dead) ScrollTrigger.refresh(); });
+      settle();
+      document.fonts?.ready.then(() => { if (!dead) { ScrollTrigger.refresh(); settle(); } });
     };
     const idle = window.requestIdleCallback ?? ((f: () => void) => window.setTimeout(f, 600));
     const id = idle(() => void start(), { timeout: 2500 });
     return () => {
       dead = true;
+      INPUTS.forEach((n) => removeEventListener(n, mine));
       (window.cancelIdleCallback ?? clearTimeout)(id as number);
       undo();
     };

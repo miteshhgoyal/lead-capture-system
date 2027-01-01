@@ -16,7 +16,7 @@ function Rows({ paid }: { paid: boolean }) {
     </table></div>
   );
 }
-const Totals = () => <dl className="grid grid-cols-2 gap-3 xl:grid-cols-4">{TOTALS.map(([l, v]) => <div key={l} className="rounded-xl border border-stone-border p-4"><dt className="text-xs text-warm-gray">{l}</dt><dd className="mt-1 font-display text-xl font-medium tabular-nums text-ink-black sm:text-2xl">{v}</dd></div>)}</dl>;
+const Totals = () => <dl className="grid grid-cols-2 gap-3 xl:grid-cols-4">{TOTALS.map(([l, v]) => <div key={l} className="lift rounded-xl p-4"><dt className="text-xs text-warm-gray">{l}</dt><dd className="mt-1 font-display text-xl font-medium tabular-nums text-ink-black sm:text-2xl">{v}</dd></div>)}</dl>;
 
 function Trend() {
   const [hover, setHover] = useState<number | null>(null);
@@ -40,13 +40,13 @@ export function PortalPreview() {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const go = (i: number) => { const n = (i + TABS.length) % TABS.length; setTab(n); refs.current[n]?.focus(); };
   return (
-    <figure>
-      <div className="overflow-hidden rounded-[24px] border border-stone-border bg-pure-white shadow-[0_40px_90px_-50px_rgba(15,31,61,.5)] md:grid md:min-h-[480px] md:grid-cols-[200px_1fr]">
-        <div role="tablist" aria-label="Sample portal menu" className="flex gap-1 overflow-x-auto bg-ink-black p-3 md:flex-col md:p-4">
+    <figure className="scene">
+      <div data-tilt className="overflow-hidden rounded-[24px] border border-stone-border bg-pure-white shadow-[0_2px_4px_rgba(15,31,61,.06),0_30px_60px_-20px_rgba(23,70,168,.35),0_90px_120px_-60px_rgba(7,19,48,.55)] md:grid md:min-h-[480px] md:grid-cols-[200px_1fr]">
+        <div role="tablist" aria-label="Sample portal menu" className="flex gap-1 overflow-x-auto bg-[linear-gradient(180deg,#14306e,#071330)] p-3 md:flex-col md:p-4">
           {TABS.map((t, i) => (
             <button key={t} ref={(el) => { refs.current[i] = el; }} id={`pt-${i}`} role="tab" type="button" aria-selected={tab === i} aria-controls="pt-panel" tabIndex={tab === i ? 0 : -1} onClick={() => setTab(i)}
               onKeyDown={(e) => { if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); go(i + 1); } if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); go(i - 1); } }}
-              className={`min-h-11 shrink-0 rounded-xl px-4 text-left text-sm font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-gold ${tab === i ? "bg-blue-signal text-pure-white" : "text-stone-muted hover:bg-pure-white/10 hover:text-pure-white"}`}>{t}</button>
+              className={`min-h-12 shrink-0 rounded-xl px-4 text-left text-sm font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-mint ${tab === i ? "bg-blue-signal text-pure-white" : "text-stone-muted hover:bg-pure-white/10 hover:text-pure-white"}`}>{t}</button>
           ))}
         </div>
         <div role="tabpanel" id="pt-panel" aria-labelledby={`pt-${tab}`} className="min-w-0 p-5 sm:p-7">

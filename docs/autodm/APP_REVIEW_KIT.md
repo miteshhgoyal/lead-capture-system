@@ -27,7 +27,7 @@ We never message people who did not interact first, we send one private reply pe
 
 ## Test-user instructions for reviewers
 
-* Test login: create a Partner account at `/partner/join`, or use the credentials we supply in the submission form.
+* Test login: create a Partner account at `/join`, or use the credentials we supply in the submission form.
 * The app's tester Instagram Professional account is added under App Roles. Comment `GUIDE` on the latest reel of the connected account.
 * The master switch and per-feature toggles are admin-only; the review environment is pre-configured with AutoDM on.
 

@@ -14,7 +14,10 @@ import { getReadableTextColor } from "@/lib/theme-utils";
 import { PhoneInput } from "@/components/partner/ContactFields";
 import { partnerSignupAction } from "./signup-action";
 
-const PRESETS = ["#3b36e0", "#0ea5e9", "#10b981", "#f59e0b", "#ef4444", "#ec4899", "#8b5cf6", "#0f172a"];
+const PRESETS = ["#3b36e0", "#0ea5e9", "#10b981", "#0d9488", "#ef4444", "#ec4899", "#8b5cf6", "#0f172a"];
+
+/** What the live preview on /join shows. */
+export interface SignupDraft { name: string; slug: string; tagline: string; logoUrl: string; logoStyle: LogoStyle; primaryColor: string; pageStyle: PageStyle; colorMode: ColorMode; hasChannel: boolean; step: number }
 
 type SlugState = "idle" | "checking" | "ok" | "taken";
 
@@ -59,10 +62,12 @@ function RadioCards<T extends string>({ legend, name, value, onChange, options }
 
 /**
  * Partner sign-up in four steps: account, Telegram channel, page branding, design.
- * Used in the hero of `/` and on /partner/join. On success the partner is signed in and sent to the portal.
+ * Used on /join. On success the partner is signed in and sent to the portal.
+ * `suggestedName` fills the name until the visitor types their own here.
  */
-export function PartnerSignupForm() {
-  const [name, setName] = useState("");
+export function PartnerSignupForm({ suggestedName = "", onDraft, bare = false }: { suggestedName?: string; onDraft?: (d: SignupDraft) => void; bare?: boolean }) {
+  const [typedName, setName] = useState<string | null>(null);
+  const name = typedName ?? suggestedName;
   const [password, setPassword] = useState("");
   const [email, setEmail] = useState("");
   const [phoneCountryCode, setPhoneCountryCode] = useState("+91");
@@ -70,8 +75,8 @@ export function PartnerSignupForm() {
   const [telegramLink, setTelegramLink] = useState("");
   const [whatsappGroupLink, setWhatsappGroupLink] = useState("");
 
-  const [slug, setSlug] = useState("");
-  const [slugTouched, setSlugTouched] = useState(false);
+  const [typedSlug, setSlug] = useState<string | null>(null);
+  const slug = typedSlug ?? slugify(name);
   const [slugState, setSlugState] = useState<SlugState>("idle");
   const [slugReason, setSlugReason] = useState("");
   const [tagline, setTagline] = useState("");
@@ -95,9 +100,15 @@ export function PartnerSignupForm() {
   const [busy, startSubmit] = useTransition();
   const [error, setError] = useState("");
 
-  // Live availability check for the page link
+  const hasChannel = /^https?:\/\/\S+/i.test(telegramLink.trim());
   useEffect(() => {
-    if (slug.length < 2) {
+    onDraft?.({ name, slug, tagline, logoUrl, logoStyle, primaryColor, pageStyle, colorMode, hasChannel, step });
+  }, [onDraft, name, slug, tagline, logoUrl, logoStyle, primaryColor, pageStyle, colorMode, hasChannel, step]);
+
+  // Live availability check for the page link, from the step before it is shown
+  const checkSlug = step > 0 && slug.length > 1;
+  useEffect(() => {
+    if (!checkSlug) {
       setSlugState("idle");
       return;
     }
@@ -113,12 +124,7 @@ export function PartnerSignupForm() {
       }
     }, 350);
     return () => clearTimeout(t);
-  }, [slug]);
-
-  const onName = (v: string) => {
-    setName(v);
-    if (!slugTouched) setSlug(slugify(v));
-  };
+  }, [slug, checkSlug]);
 
   const onLogo = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -217,10 +223,10 @@ export function PartnerSignupForm() {
 
   return (
     <div id="lead-form" data-solid className="scroll-mt-24 rounded-3xl border border-hairline bg-card p-6 shadow-xl sm:p-7">
-      <div className="mb-5">
+      {!bare && <div className="mb-5">
         <h2 className="text-xl font-bold tracking-tight text-ink">Become a partner</h2>
         <p className="mt-1 text-sm text-mute">Free. Your page goes live the moment you finish.</p>
-      </div>
+      </div>}
 
       <ol className="mb-5 grid grid-cols-4 gap-2">
         {STEPS.map((label, i) => (
@@ -243,7 +249,7 @@ export function PartnerSignupForm() {
       {step === 0 && (
         <>
           <Field label="Your / brand name" required>
-            <Input value={name} onChange={(e) => onName(e.target.value)} required maxLength={100} placeholder="Rahul Trading Academy" autoComplete="organization" />
+            <Input value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} placeholder="Rahul Trading Academy" autoComplete="organization" />
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Email (Login ID)" required hint="Used to sign in">
@@ -294,7 +300,7 @@ export function PartnerSignupForm() {
             error={slugState === "taken" ? slugReason || "That link is taken." : undefined}
             hint={slugState === "ok" ? `Available: /${slug}` : slugState === "checking" ? "Checking…" : "Letters, numbers and hyphens"}
           >
-            <Input value={slug} onChange={(e) => { setSlugTouched(true); setSlug(slugify(e.target.value)); }} required maxLength={50} placeholder="rahul-trading" />
+            <Input value={slug} onChange={(e) => { setSlug(slugify(e.target.value)); }} required maxLength={50} placeholder="rahul-trading" />
           </Field>
           <Field label="Tagline"><Input value={tagline} onChange={(e) => setTagline(e.target.value)} maxLength={200} placeholder="Learn price action live, for free" /></Field>
           <Field label="About you"><Textarea value={mentorBio} onChange={(e) => setMentorBio(e.target.value)} rows={2} maxLength={1000} /></Field>

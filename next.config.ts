@@ -15,9 +15,11 @@ const nextConfig: NextConfig = {
       },
     },
   },
-  // Screens that were merged into others.
+  // Screens that were moved or merged into others.
   async redirects() {
     return [
+      { source: "/partner", destination: "/", permanent: false },
+      { source: "/partner/join", destination: "/join", permanent: false },
       { source: "/admin/telegram", destination: "/admin/messages", permanent: false },
       { source: "/admin/telegram-dashboard", destination: "/admin/analytics", permanent: false },
       { source: "/admin/webhooks", destination: "/admin/leads?tab=webhooks", permanent: false },

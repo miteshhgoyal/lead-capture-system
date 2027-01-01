@@ -55,7 +55,7 @@ export function PartnerLoginForm() {
 
         <p className="mt-6 text-center text-xs text-warm-gray">
           New here?{" "}
-          <Link href="/partner/join" className="font-medium text-blue-edge hover:underline">
+          <Link href="/join" className="font-medium text-blue-edge hover:underline">
             Become a partner
           </Link>
         </p>

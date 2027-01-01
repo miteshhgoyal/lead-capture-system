@@ -7,9 +7,9 @@ export const contentType = "image/png";
 export default function Image() {
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", background: "#0f1f3d", color: "#ffffff", padding: 72 }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", background: "#071330", color: "#ffffff", padding: 72 }}>
         <div style={{ display: "flex", fontSize: 34, color: "#c8d5ec" }}>Free Course Link Partner Program</div>
-        <div style={{ display: "flex", flexDirection: "column", fontSize: 96, lineHeight: 1.05, letterSpacing: -4 }}><span>Bring your audience.</span><span style={{ color: "#f2b33d" }}>We handle the rest.</span></div>
+        <div style={{ display: "flex", flexDirection: "column", fontSize: 96, lineHeight: 1.05, letterSpacing: -4 }}><span>Bring your audience.</span><span style={{ color: "#4be3b6" }}>We handle the rest.</span></div>
         <div style={{ display: "flex", alignSelf: "flex-start", background: "#1d5fe0", borderRadius: 24, padding: "20px 34px", fontSize: 36 }}>freecourselink.com/yourname</div>
       </div>
     ),

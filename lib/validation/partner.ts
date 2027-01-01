@@ -52,6 +52,10 @@ export const RESERVED_SLUGS = new Set([
   "autodm",
   "bot",
   "data-deletion",
+  "join",
+  "cookies",
+  "disclaimer",
+  "partner-rules",
 ]);
 
 export function isReservedSlug(slug: string): boolean {

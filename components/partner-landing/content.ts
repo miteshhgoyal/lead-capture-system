@@ -1,6 +1,6 @@
-/** All copy of the Partner Program page (/partner). Facts come from the FCL partner brief: do not add numbers, quotes or rules here. */
-export const JOIN_PATH = "/partner/join";
-export const JOIN_URL = "https://freecourselink.com/partner/join";
+/** All copy of the Partner Program page (the home page). Facts come from the FCL partner brief: do not add numbers, quotes or rules here. */
+export const JOIN_PATH = "/join";
+export const JOIN_URL = "https://freecourselink.com/join";
 export const LINK_HOST = "freecourselink.com";
 export const EXAMPLE_PAGE = "/yash-aggarwal";
 
@@ -12,14 +12,8 @@ export const rupees = (n: number) => inr.format(n);
 /** What a visitor's name looks like as a partner link. The real check happens in the join form. */
 export const toSlug = (name: string) => name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "yourname";
 
-export const WORK = [
-  { task: "Design a page", effort: "Build it, host it, keep it fresh" },
-  { task: "Collect leads", effort: "Set up forms, save every reply safely" },
-  { task: "Post every day", effort: "Keep a channel alive even on busy days" },
-  { task: "Run live classes", effort: "Plan, remind, teach, take questions" },
-  { task: "Sell and follow up", effort: "Answer doubts one person at a time" },
-  { task: "Track who paid", effort: "Match names and payments across apps" },
-];
+/** Headline words: they roll past once and stay on the last one. */
+export const HERO_WORDS = ["pages", "classes", "sales", "rest"];
 
 export const DEAL = [
   { title: "You share a link", body: "In your bio, stories, videos and channel.", detail: "One link. No website, no cost." },
@@ -27,10 +21,6 @@ export const DEAL = [
   { title: "You earn a share", body: "When your leads pay, a share of that revenue is yours.", detail: "Tagged to your name, matched to real payments, shown in your portal." },
 ];
 
-export const YOUR_JOB = [
-  { title: "Create content", body: "Reels, videos and posts, the way you do now." },
-  { title: "Share your link", body: "Put it where your followers already look." },
-];
 export const OUR_JOB = [
   { title: "Your branded page", body: "Built, hosted and kept online" },
   { title: "Page changes", body: "You ask, we update it" },
@@ -44,7 +34,7 @@ export const OUR_JOB = [
 
 export const PAGE_STYLES = [
   { id: "priya", name: "Priya's Trading Room", tagline: "Charts, explained calmly", color: "#1d5fe0", ink: "#ffffff", paper: "#ffffff", text: "#0f1f3d", radius: 14 },
-  { id: "karan", name: "Karan Charts", tagline: "One setup at a time", color: "#f2b33d", ink: "#0f1f3d", paper: "#0f1f3d", text: "#ffffff", radius: 4 },
+  { id: "karan", name: "Karan Charts", tagline: "One setup at a time", color: "#4be3b6", ink: "#0f1f3d", paper: "#0f1f3d", text: "#ffffff", radius: 4 },
   { id: "desk", name: "The Market Desk", tagline: "Your morning market class", color: "#0f1f3d", ink: "#ffffff", paper: "#eaf1ff", text: "#0f1f3d", radius: 999 },
 ];
 export const PAGE_CHANGES = ["Logo and brand colour", "Headline, tagline and bio", "Layout, fonts and style", "Sections and their order", "Telegram and WhatsApp links", "Your own student reviews"];
@@ -86,20 +76,6 @@ export const TELEGRAM_SAMPLES = [
 ];
 
 export const EARNING_BARS = [10, 25, 50, 100].map((leads) => ({ leads, share: leads * 5000 * 0.2 }));
-
-export const LEVERS = [
-  { who: "You lead", title: "More people click", items: ["Link in every bio", "Mention the class in each video", "Reshare it in stories every week"] },
-  { who: "Together", title: "More people register", items: ["A clear page in your name and colours", "A short form made for phones", "Headline changes to test"] },
-  { who: "We lead", title: "More people enrol", items: ["Daily posts", "Live classes with Q&A", "Follow-up and closing"] },
-];
-
-export const SETUP = [
-  { title: "Create your page", body: "Name, logo, colour and Telegram channel link. It takes a few minutes, and your page goes live as soon as the form is filled in." },
-  { title: "Ask for changes", body: "Send us an example you like." },
-  { title: "Connect Telegram", body: "Add the bot as an admin, on the same channel as your page." },
-  { title: "Finish setup", body: "A short checklist in your portal. Keep your phone and email ready." },
-  { title: "Share your link", body: "Bio first, then your next story and video." },
-];
 
 export const WEEK = [
   { title: "Go live", body: "Create your page and put the link in every bio." },

@@ -1,11 +1,36 @@
-/* /partner only: the calculator's slider and in-page scrolling. */
+/* Home page only: form colours, hero, the calculator's slider and in-page scrolling. */
 .fcl-range { appearance: none; width: 100%; height: 44px; background: transparent; cursor: pointer; }
 .fcl-range::-webkit-slider-runnable-track { height: 8px; border-radius: 8px; background: linear-gradient(to right, #1d5fe0 var(--fill), #c8d5ec var(--fill)); }
 .fcl-range::-moz-range-track { height: 8px; border-radius: 8px; background: linear-gradient(to right, #1d5fe0 var(--fill), #c8d5ec var(--fill)); }
-.fcl-range::-webkit-slider-thumb { appearance: none; width: 30px; height: 30px; margin-top: -11px; border-radius: 50%; border: 4px solid #0f1f3d; background: #f2b33d; transition: transform .18s ease-out; }
-.fcl-range::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; border: 4px solid #0f1f3d; background: #f2b33d; transition: transform .18s ease-out; }
+.fcl-range::-webkit-slider-thumb { appearance: none; width: 30px; height: 30px; margin-top: -11px; border-radius: 50%; border: 4px solid #0f1f3d; background: #4be3b6; transition: transform .18s ease-out; }
+.fcl-range::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; border: 4px solid #0f1f3d; background: #4be3b6; transition: transform .18s ease-out; }
 .fcl-range:active::-webkit-slider-thumb { transform: scale(1.18); }
 .fcl-range:active::-moz-range-thumb { transform: scale(1.18); }
 .fcl-range:focus-visible { outline: 3px solid #1d5fe0; outline-offset: 2px; border-radius: 12px; }
 @media (prefers-reduced-motion: no-preference) { html:has(.partner-landing) { scroll-behavior: smooth; } }
 @media (prefers-reduced-motion: reduce) { .partner-landing *, .partner-landing *::before { transition-duration: .01ms !important; } }
+.partner-landing { --accent: #1d5fe0; --accent-ink: #fff; --bg: #f4f7fd; --card: #fff; --ink: #0f1f3d; --mute: #586883; --hairline: #e0e8f5; --hairline-strong: #c8d5ec; }
+.hero-bg { background: radial-gradient(52rem 40rem at 78% 46%, #1749ad 0%, transparent 68%), radial-gradient(40rem 26rem at 8% 100%, rgba(75, 227, 182, .16) 0%, transparent 65%), #071330; }
+.hero-beam { mask-image: linear-gradient(90deg, transparent 2%, #000 32%, #000 78%, transparent 100%); animation: fade-in 1.6s ease-out; }
+.hero-veil { background: linear-gradient(0deg, #071330 0%, transparent 26%), linear-gradient(90deg, rgba(7, 19, 48, .75) 0%, transparent 52%); }
+.hero-float { animation: hero-float 7s ease-in-out infinite; }
+@keyframes hero-float { 50% { translate: 0 -12px; } }
+@keyframes fade-in { from { opacity: 0; } }
+/* Two paper strips that cross where the hero ends. */
+.ribbon { width: 112vw; margin-left: -6vw; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 -8px 14px rgba(7, 19, 48, .16), 0 26px 44px -16px rgba(7, 19, 48, .55); }
+.scene { perspective: 1500px; }
+.deal-card::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(30rem 20rem at 88% 0%, rgba(255, 255, 255, .3), transparent 65%); pointer-events: none; }
+/* The last word of the headline. At rest it shows the final word, so it is right without motion. */
+.word-reel { display: inline-block; height: 1.16em; overflow: hidden; vertical-align: top; }
+.word-reel > span { display: block; transform: translateY(-75%); }
+.word-reel > span > span { display: block; height: 1.16em; line-height: 1.02; }
+@media (prefers-reduced-motion: no-preference) { .word-reel > span { animation: word-reel 3.6s .5s cubic-bezier(.7, 0, .2, 1) backwards; } }
+@keyframes word-reel { 0%, 14% { transform: none; } 32%, 46% { transform: translateY(-25%); } 64%, 78% { transform: translateY(-50%); } 100% { transform: translateY(-75%); } }
+.partner-landing #lead-form ol button, .partner-landing #lead-form button[type="submit"] { min-height: 44px; }
+@media (prefers-reduced-motion: reduce) { .hero-float { animation: none; } }
+@media (prefers-reduced-motion: no-preference) { .toolkit-pop { animation: pop .5s cubic-bezier(.2, .8, .2, 1) backwards; } }
+@keyframes pop { from { opacity: 0; transform: translateY(18px) scale(.98); } }
+.join-threads { mask-image: linear-gradient(180deg, #000 0%, #000 70%, transparent 100%); animation: fade-in-soft 1.4s ease-out; }
+@keyframes fade-in-soft { from { opacity: 0; } }
+/* On phones the light starts below the text: fade its top edge in. */
+@media (max-width: 1023px) { .beam-edge { mask-image: linear-gradient(180deg, transparent 0%, #000 38%); } }

@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { INFO_PAGES } from "@/components/site/links";
 import { dbConnect } from "@/lib/db";
 import { Partner } from "@/lib/models/Partner";
 
@@ -12,18 +13,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "daily",
       priority: 1.0,
     },
-    {
-      url: `${siteUrl}/partner`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.9,
-    },
-    {
-      url: `${siteUrl}/partner/join`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.6,
-    },
+    { url: `${siteUrl}/join`, changeFrequency: "monthly", priority: 0.8 },
+    ...INFO_PAGES.map(([path]) => ({ url: `${siteUrl}${path}`, changeFrequency: "yearly" as const, priority: 0.3 })),
   ];
 
   try {

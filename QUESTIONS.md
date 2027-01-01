@@ -17,7 +17,7 @@ Nothing here was guessed on the site. Each item says what is shown today.
 8. **Old admin password.** After the admin password is changed in Settings, the server's `ADMIN_PASSWORD` still works (`lib/admin-auth.ts:169`). Close it once a database password exists? It is also your way back in if you forget the new one.
 9. **Changing the admin password** does not require the current one for full admins (`app/api/admin/change-password/route.ts:36`). Require it?
 10. **API keys in Settings** are sent to the admin's browser in full (`lib/settings.ts:37`, `lib/settings.ts:43`). Show only the last 4 characters?
-11. **Package updates.** `pnpm audit --prod` lists 20 known issues: 1 critical, 4 high, 15 moderate, including Next.js and Mongoose.
+11. **Package updates.** Next.js is upgraded to 16.5.3. `pnpm audit --prod` still lists 12 known issues: 11 in Mongoose and the MongoDB driver (1 critical, 4 high, 6 moderate) and 1 moderate in `semver`, inside Next.js. Upgrade Mongoose too?
 
 ## Panels
 

@@ -89,7 +89,7 @@ export async function buildAdminTree(): Promise<AdminTree> {
         { $group: { _id: "$partnerSlug", total: { $sum: 1 }, last30: { $sum: { $cond: [{ $gte: ["$createdAt", since30] }, 1, 0] } } } },
       ]),
     ]);
-    const revenue = await getRevenueForPartners(partners);
+    const revenue = await getRevenueForPartners();
     const leadMap = new Map(leadStats.map((s) => [s._id, s]));
 
     const nodes = new Map<string, TreeNode>();

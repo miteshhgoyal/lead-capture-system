@@ -6,6 +6,7 @@ import { Partner } from "@/lib/models/Partner";
 import { PartnerSchema, isReservedSlug } from "@/lib/validation/partner";
 import { canAccessPartner } from "@/lib/admin-scope";
 import { isSubadmin, requireAdmin } from "@/lib/admin-auth";
+import { forgetPayments } from "@/lib/partner-payments";
 import { applyContactChange } from "@/lib/partner-contact";
 import { invalidatePartnerCache } from "@/lib/partner-auth";
 import { fitPageToColorMode } from "@/lib/page-builder/persist";
@@ -124,6 +125,7 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
     const updated = await existing.save();
     if (data.colorMode !== undefined) await fitPageToColorMode(updated);
     await invalidatePartnerCache(id, oldSlug);
+    if (data.sharePercent !== undefined) await forgetPayments(id);
     if (updated.slug !== oldSlug) await invalidatePartnerCache(id, updated.slug);
 
     // Revalidate old and new paths for instant zero-redeploy updates

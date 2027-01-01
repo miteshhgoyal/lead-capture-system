@@ -1,5 +1,6 @@
 import { dbConnect } from "./db";
 import { Lead } from "./models/Lead";
+import { Partner } from "./models/Partner";
 import { getSalesDb, isSalesDbConfigured } from "./sales-db";
 import { getRevenueRules, paymentCounts } from "./revenue-rules";
 import { cacheWrap } from "./redis";
@@ -37,7 +38,9 @@ export interface PartnerRevenue {
 
 const EMPTY: PartnerRevenue = { available: true, totalRevenue: 0, transactions: 0, payingCustomers: 0, byPhone: {}, payingLeadIds: [] };
 const CACHE_MS = 60_000;
-const CHUNK = 800;
+/** Phone spellings per query, and how many queries run at once. */
+const CHUNK = 2000;
+const PARALLEL = 6;
 
 const g = globalThis as unknown as { _revCache?: Map<string, { at: number; v: unknown }> };
 const cache = (g._revCache ??= new Map());
@@ -110,8 +113,8 @@ export async function fetchTxns(keys: Set<string>, forms: string[]): Promise<Txn
 
   const payments: Record<string, unknown>[] = [];
   const webhooks: Record<string, unknown>[] = [];
-  for (let i = 0; i < forms.length; i += CHUNK) {
-    const chunk = forms.slice(i, i + CHUNK);
+  const chunks = Array.from({ length: Math.ceil(forms.length / CHUNK) }, (_, i) => forms.slice(i * CHUNK, (i + 1) * CHUNK));
+  const read = async (chunk: string[]) => {
     const [p, w] = await Promise.all([
       db
         .collection("payments")
@@ -140,9 +143,10 @@ export async function fetchTxns(keys: Set<string>, forms: string[]): Promise<Txn
         )
         .toArray(),
     ]);
-    payments.push(...(p as Record<string, unknown>[]));
-    webhooks.push(...(w as Record<string, unknown>[]));
-  }
+    for (const d of p) payments.push(d);
+    for (const d of w) webhooks.push(d);
+  };
+  for (let i = 0; i < chunks.length; i += PARALLEL) await Promise.all(chunks.slice(i, i + PARALLEL).map(read));
 
   for (const d of payments) {
     const amount = Number(d.amount);
@@ -256,9 +260,7 @@ export interface PartnerRevenueRow {
  * Revenue for every partner in one pass (admin table): all leads are read once, the Sales CRM is
  * queried once, and the result is split per partner. Keyed by partner id (string).
  */
-export async function getRevenueForPartners(
-  partners: { _id: unknown; slug: string }[]
-): Promise<{ available: boolean; reason?: PartnerRevenue["reason"]; byPartner: Map<string, PartnerRevenueRow> }> {
+export async function getRevenueForPartners(): Promise<{ available: boolean; reason?: PartnerRevenue["reason"]; byPartner: Map<string, PartnerRevenueRow> }> {
   const byPartner = new Map<string, PartnerRevenueRow>();
   if (!isSalesDbConfigured()) return { available: false, reason: "not_configured", byPartner };
 
@@ -272,7 +274,8 @@ export async function getRevenueForPartners(
       const localMap = new Map<string, PartnerRevenueRow>();
       try {
         await dbConnect();
-        const idBySlug = new Map(partners.map((p) => [p.slug, String(p._id)]));
+        // Every partner, whoever asks: the answer is shared, and older leads only carry the slug of their partner.
+        const idBySlug = new Map((await Partner.find({}).select("slug").lean()).map((p) => [p.slug, String(p._id)]));
         // Oldest first: the first partner lead for a phone owns it (first-partner rule, see ownersOf).
         const leads = await Lead.find({ partnerSlug: { $ne: "direct" } }).select("partnerId partnerSlug phone createdAt").sort({ createdAt: 1, _id: 1 }).lean();
 

@@ -6,6 +6,12 @@ import { isSalesDbConfigured } from "./sales-db";
 import { getRevenueRules, paymentCounts } from "./revenue-rules";
 import { cacheDel, cacheWrap } from "./redis";
 
+/** A partner's share changed: their payments were cached with the old percentage. */
+export async function forgetPayments(partnerId: unknown): Promise<void> {
+  g._payRowsCache = undefined;
+  await cacheDel("revenue:payments:all", `revenue:partner_payments:${String(partnerId)}`);
+}
+
 /** One payment from the Sales CRM, tied to the partner lead it came from. Admin-only (unmasked contact details). */
 export interface PaymentRow {
   /** Unique row id: transaction + partner. */
@@ -368,13 +374,17 @@ export function applyPaymentFilters(rows: PaymentRow[], f: PaymentFilters): { ro
   const partners = new Set<string>();
   let revenue = 0;
   let share = 0;
+  let payments = 0;
   for (const r of out) {
+    // A shared number is listed under each partner, but its payment counts once: for the partner who brought the person first.
+    if (!r.owner) continue;
+    payments += 1;
     revenue += r.amount;
     share += r.share;
     customers.add(phoneKey(r.leadPhone));
     partners.add(r.partnerId);
   }
-  return { rows: out, summary: { revenue, share, payments: out.length, payingCustomers: customers.size, partners: partners.size } };
+  return { rows: out, summary: { revenue, share, payments, payingCustomers: customers.size, partners: partners.size } };
 }
 
 export interface PartnerEarningsPoint {

@@ -1,0 +1,17 @@
+/* Public pages: the shared surfaces. Light comes from above, so every raised thing has a bright top edge and a blue-tinted shadow. */
+.lift { background: linear-gradient(180deg, #fff 0%, #f6f9ff 100%); border: 1px solid rgba(23, 70, 168, .1); box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(15, 31, 61, .06), 0 14px 28px -14px rgba(23, 70, 168, .2), 0 48px 72px -44px rgba(23, 70, 168, .38); }
+.lift-hover { transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s; }
+@media (hover: hover) { .lift-hover:hover { transform: translateY(-6px); box-shadow: inset 0 1px 0 #fff, 0 2px 4px rgba(15, 31, 61, .06), 0 24px 40px -16px rgba(23, 70, 168, .3), 0 70px 90px -44px rgba(23, 70, 168, .5); } }
+.glass { background: linear-gradient(160deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .07)); border: 1px solid rgba(255, 255, 255, .22); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 24px 48px -18px rgba(2, 8, 26, .8); backdrop-filter: blur(16px) saturate(1.3); }
+/* Dark glass: stays readable over a white screen. */
+.float-card { background: linear-gradient(160deg, rgba(32, 62, 128, .94), rgba(7, 19, 48, .94)); border: 1px solid rgba(140, 180, 255, .35); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 26px 44px -14px rgba(2, 8, 26, .8); }
+.tile { display: grid; place-items: center; flex: none; color: #fff; background: linear-gradient(160deg, #5b97ff 0%, #1d5fe0 55%, #1746a8 100%); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .55), inset 0 -4px 8px rgba(7, 19, 48, .28), 0 12px 20px -8px rgba(29, 95, 224, .65); }
+.tile-mint { color: #071330; background: linear-gradient(160deg, #a5f8de 0%, #4be3b6 55%, #22b78b 100%); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .75), inset 0 -4px 8px rgba(7, 70, 52, .25), 0 12px 20px -8px rgba(34, 183, 139, .65); }
+.btn-mint { color: #071330; background: linear-gradient(180deg, #8ff5d4 0%, #4be3b6 50%, #33cfa1 100%); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .7), inset 0 -2px 0 rgba(7, 70, 52, .22), 0 14px 30px -10px rgba(75, 227, 182, .55); }
+.btn-blue { color: #fff; background: linear-gradient(180deg, #4d8bff 0%, #1d5fe0 50%, #174fc2 100%); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .45), inset 0 -2px 0 rgba(7, 19, 48, .28), 0 14px 30px -10px rgba(29, 95, 224, .65); }
+.btn-mint:hover, .btn-blue:hover { filter: brightness(1.07); }
+.soft { background: radial-gradient(48rem 30rem at 12% 0%, #fff 0%, transparent 70%), radial-gradient(46rem 34rem at 100% 100%, #cfe0ff 0%, transparent 65%), radial-gradient(34rem 26rem at 78% 8%, #dcfaf0 0%, transparent 65%), #e9f1ff; box-shadow: inset 0 2px 0 #fff, inset 0 0 0 1px rgba(23, 70, 168, .06); }
+.night { background: radial-gradient(56rem 34rem at 88% 0%, rgba(29, 95, 224, .6) 0%, transparent 65%), radial-gradient(44rem 30rem at 0% 100%, rgba(75, 227, 182, .2) 0%, transparent 62%), #071330; }
+/* A fine grid that fades out, so dark areas have a floor. */
+.grid-floor { background-image: linear-gradient(rgba(140, 180, 255, .13) 1px, transparent 1px), linear-gradient(90deg, rgba(140, 180, 255, .13) 1px, transparent 1px); background-size: 56px 56px; mask-image: radial-gradient(70% 80% at 70% 20%, #000, transparent); }
+@media (prefers-reduced-motion: reduce) { .lift-hover:hover { transform: none; } }

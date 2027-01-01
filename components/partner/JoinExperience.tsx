@@ -69,8 +69,8 @@ export function JoinExperience() {
       <JoinBackground />
       <div className="relative mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-start gap-10 px-4 pb-20 pt-10 sm:px-8 lg:grid-cols-[1.1fr_.9fr] lg:gap-16 lg:pt-14">
         <div>
-          <h1 className="font-display text-[clamp(2.2rem,5vw,3.6rem)] font-medium leading-[1.02] tracking-[-.04em]">Build your page. <span className="text-mint">Watch it happen.</span></h1>
-          <p className="mt-3 text-stone-muted">Free to join. Your page goes live when you finish.</p>
+          <h1 className="font-display text-[clamp(2.2rem,5vw,3.6rem)] font-medium leading-[1.02] tracking-[-.04em]">Build your page. <span className="hand mt-2 block text-mint">Watch it happen.</span></h1>
+          <p className="mt-4 text-stone-muted">Free to join. Your page goes live when you finish.</p>
           <MiniPreview d={draft} />
           <div className="glass mt-7 rounded-[34px] max-lg:mt-3 p-2 text-ink-black sm:p-2.5"><PartnerSignupForm key={suggested} suggestedName={suggested} onDraft={setDraft} bare /></div>
           <p className="mt-5 text-sm text-stone-muted">By joining you agree to the <Link href="/terms" prefetch={false} className="underline underline-offset-4 hover:text-pure-white">Terms</Link> and the <Link href="/partner-rules" prefetch={false} className="underline underline-offset-4 hover:text-pure-white">Partner rules</Link>.</p>

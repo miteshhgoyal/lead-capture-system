@@ -21,7 +21,7 @@
 .scene { perspective: 1500px; }
 .deal-card::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(30rem 20rem at 88% 0%, rgba(255, 255, 255, .3), transparent 65%); pointer-events: none; }
 /* The last word of the headline. At rest it shows the final word, so it is right without motion. */
-.word-reel { display: inline-block; height: 1.16em; overflow: hidden; vertical-align: top; }
+.word-reel { display: inline-block; height: 1.16em; margin-bottom: -.22em; overflow: hidden; vertical-align: top; }
 .word-reel > span { display: block; transform: translateY(-75%); }
 .word-reel > span > span { display: block; height: 1.16em; line-height: 1.02; }
 @media (prefers-reduced-motion: no-preference) { .word-reel > span { animation: word-reel 3.6s .5s cubic-bezier(.7, 0, .2, 1) backwards; } }

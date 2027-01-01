@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { ForcedColorMode } from "@/components/landing/ForcedColorMode";
 import { JoinExperience } from "@/components/partner/JoinExperience";
 import { SiteFooter } from "@/components/site/SiteFooter";
+import { SITE_TYPE } from "@/components/site/fonts";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { getPartnerSession } from "@/lib/partner-auth";
 import "@/components/partner-landing/landing.css";
@@ -16,7 +17,7 @@ export const dynamic = "force-dynamic";
 export default async function JoinPage() {
   if (await getPartnerSession()) redirect("/partner/portal");
   return (
-    <div className="partner-landing flex min-h-dvh flex-col bg-night text-pure-white">
+    <div className={`${SITE_TYPE} partner-landing flex min-h-dvh flex-col bg-night text-pure-white`}>
       <ForcedColorMode mode="light" />
       <SiteHeader joining />
       <JoinExperience />

@@ -15,7 +15,7 @@ const LOOK = [
 export function Deal() {
   const first = EARNING_BARS[0];
   const art = [
-    <p key="link" className="glass self-center rounded-full px-4 py-4 text-center font-display text-base font-medium text-mint sm:px-5 sm:py-5 sm:text-2xl"><MyLink /></p>,
+    <p key="link" className="glass self-center rounded-full px-4 py-4 text-center text-base font-semibold text-mint sm:px-5 sm:py-5 sm:text-2xl"><MyLink /></p>,
     <ul key="jobs" className="grid gap-2.5 sm:grid-cols-2">{OUR_JOB.map((j) => <li key={j.title} className="glass flex items-center gap-2.5 rounded-xl px-3.5 py-3 font-medium max-sm:py-2 max-sm:text-sm"><Check aria-hidden="true" className="size-4 shrink-0 text-mint" />{j.title}</li>)}</ul>,
     <div key="share" className="rounded-3xl border border-pure-white/60 bg-pure-white/45 p-6 shadow-[inset_0_1.5px_0_#fff,0_30px_50px_-24px_rgba(7,70,52,.55)] sm:p-9"><p className="font-display text-[clamp(2.6rem,6vw,4.5rem)] font-medium leading-none tracking-[-.04em] tabular-nums">{rupees(first.share)}</p><p className="mt-3 font-medium">Example only: {first.leads} customers × ₹5,000 × 20%</p></div>,
   ];
@@ -25,7 +25,7 @@ export function Deal() {
         <ScrollStackItem key={d.title} itemClassName={`!h-auto min-h-[21rem] deal-card !p-7 sm:!p-12 ${LOOK[i].card}`}>
           <div className="grid min-h-[inherit] gap-8 lg:grid-cols-2 lg:items-center lg:gap-14">
             <div>
-              <p className={`font-semibold ${LOOK[i].label}`}>{LOOK[i].who}</p>
+              <p className={`hand text-[2rem] leading-none ${LOOK[i].label}`}>{LOOK[i].who}</p>
               <h3 className="mt-3 font-display text-[clamp(2.1rem,4.4vw,3.4rem)] font-medium leading-[1.02] tracking-[-.035em]">{d.title}</h3>
               <p className={`mt-4 max-w-md text-lg leading-relaxed ${LOOK[i].body}`}>{d.body}</p>
               <p className={`mt-3 max-w-md font-medium ${LOOK[i].body}`}>{d.detail}</p>

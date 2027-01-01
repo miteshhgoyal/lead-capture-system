@@ -3,6 +3,7 @@ import { Check, Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import { ForcedColorMode } from "@/components/landing/ForcedColorMode";
 import { SiteFooter } from "@/components/site/SiteFooter";
+import { SITE_TYPE } from "@/components/site/fonts";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { EXAMPLE_PAGE, EXAMPLE_POINTS, FAQ, JOIN_PATH, LINK_HOST, OUR_JOB } from "./content";
 import { JoinButton, StickyJoin } from "./Cta";
@@ -34,7 +35,7 @@ export function PartnerLanding() {
   return (
     <NameProvider>
       <ForcedColorMode mode="light" />
-      <div data-partner-landing className="partner-landing bg-pure-white text-ink-black">
+      <div data-partner-landing className={`${SITE_TYPE} partner-landing bg-pure-white text-ink-black`}>
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-ink-black focus:px-5 focus:py-3 focus:text-pure-white">Skip to content</a>
         <SiteHeader />
 
@@ -95,8 +96,8 @@ export function PartnerLanding() {
             <div aria-hidden="true" className="grid-floor absolute inset-0" />
             <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 py-20 sm:px-8 lg:grid-cols-[1fr_auto] lg:py-28">
               <div data-reveal>
-                <h2 className="font-display text-[clamp(2.6rem,7vw,5rem)] font-medium leading-[.98] tracking-[-.045em]">Your link could be live today.</h2>
-                <p className="mt-6 font-display text-xl font-medium text-mint sm:text-2xl"><MyLink /></p>
+                <h2 className="font-display text-[clamp(2.6rem,7vw,5rem)] font-medium leading-[.98] tracking-[-.045em]">Your link could be live <span className="hand text-mint">today.</span></h2>
+                <p className="mt-9 text-xl font-semibold text-mint sm:text-2xl"><MyLink /></p>
                 <div className="mt-8"><JoinButton place="final" tone="mint">Build your page</JoinButton></div>
                 <p className="mt-4 text-sm text-stone-muted">Free to join. No setup cost.</p>
               </div>

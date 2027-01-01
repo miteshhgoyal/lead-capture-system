@@ -1,4 +1,16 @@
 /* Public pages: the shared surfaces. Light comes from above, so every raised thing has a bright top edge and a blue-tinted shadow. */
+/* Type. Headlines are serif, reading text and controls stay in Inter, and .hand is for a few words only (see fonts.ts). */
+html { --page-display: var(--font-roobert); }
+.site-type { --font-roobert: var(--font-site-serif), Georgia, "Times New Roman", serif; }
+.site-type .font-display, .site-type main h2.font-display { font-weight: 400; letter-spacing: -.012em; }
+.site-type :is(h1, h2).font-display { line-height: 1.06; letter-spacing: -.02em; }
+/* Amounts stay in the sans: even figures, and a rupee sign that belongs to the same font. */
+.site-type .font-display.tabular-nums { font-family: var(--font-inter); font-weight: 600; letter-spacing: -.035em; }
+/* A drawing of a partner page shows the fonts that page really has. */
+.site-type .page-type { --font-roobert: var(--page-display); }
+.site-type .page-type .font-display { font-weight: 500; letter-spacing: -.025em; }
+.site-type .hand { font-family: var(--font-site-hand), "Segoe Print", cursive; font-weight: 400; letter-spacing: 0; word-spacing: -.14em; }
+.site-type :is(h1, h2) .hand { font-size: 1.16em; line-height: .9; }
 .lift { background: linear-gradient(180deg, #fff 0%, #f6f9ff 100%); border: 1px solid rgba(23, 70, 168, .1); box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(15, 31, 61, .06), 0 14px 28px -14px rgba(23, 70, 168, .2), 0 48px 72px -44px rgba(23, 70, 168, .38); }
 .lift-hover { transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s; }
 @media (hover: hover) { .lift-hover:hover { transform: translateY(-6px); box-shadow: inset 0 1px 0 #fff, 0 2px 4px rgba(15, 31, 61, .06), 0 24px 40px -16px rgba(23, 70, 168, .3), 0 70px 90px -44px rgba(23, 70, 168, .5); } }

@@ -27,7 +27,7 @@ export function Hero() {
       <div className="relative mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-12 px-5 pb-36 pt-14 sm:px-8 lg:grid-cols-[1.15fr_.85fr] lg:pb-40 lg:pt-16">
         <div>
           <h1 className="font-display text-[clamp(2.6rem,7vw,4.9rem)] font-medium leading-[1.02] tracking-[-.04em]">
-            Bring your audience. <span className="block">We handle <span className="whitespace-nowrap">the <span className="sr-only">rest.</span><span aria-hidden="true" className="word-reel text-mint"><span>{HERO_WORDS.map((w) => <span key={w}>{w}.</span>)}</span></span></span></span>
+            Bring your audience. <span className="block">We handle <span className="whitespace-nowrap">the <span className="sr-only">rest.</span><span aria-hidden="true" className="word-reel hand text-mint"><span>{HERO_WORDS.map((w) => <span key={w}>{w}.</span>)}</span></span></span></span>
           </h1>
           <p className="mt-6 max-w-[34rem] text-lg leading-relaxed text-stone-muted">Share one link. Our team builds, runs and sells. You earn a share of what your leads bring in.</p>
           <form className="mt-8 max-w-[34rem]" onSubmit={(e) => { e.preventDefault(); router.push(JOIN_PATH); }}>
@@ -44,6 +44,10 @@ export function Hero() {
           <p className="mt-4 text-sm text-stone-muted">Free to join. No setup cost.</p>
         </div>
         <div className="relative mx-auto w-[272px]">
+          <div aria-hidden="true" className="absolute -left-[178px] top-0 hidden -rotate-6 text-mint lg:block">
+            <p className="hand text-[1.9rem] leading-[.95]">this could be<br />your page</p>
+            <svg viewBox="0 0 70 34" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="absolute left-[112px] top-[36px] w-[54px]"><path d="M3 6c14 20 34 24 61 15M52 12l13 8-10 11" /></svg>
+          </div>
           <TiltedCard containerWidth="272px" containerHeight="560px" imageWidth="272px" imageHeight="560px" radius={40} rotateAmplitude={9} scaleOnHover={1.02} glare={0.5} showTooltip={false} trackWindow className="mx-auto">
             <Phone url={link} label={`Preview of a partner page for ${shown}`}>
               <div className="p-5">

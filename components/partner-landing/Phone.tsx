@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 /** A plain phone outline around a small drawing of a page. Decorative unless given a label. */
 export function Phone({ url, children, label, className = "" }: { url: string; children: ReactNode; label: string; className?: string }) {
   return (
-    <div role="img" aria-label={label} className={`relative mx-auto w-[272px] rounded-[40px] bg-[linear-gradient(145deg,#4a5a7c_0%,#0f1f3d_22%,#071330_70%,#3a4a6c_100%)] p-2.5 shadow-[inset_0_0_0_1.5px_rgba(255,255,255,.18),0_50px_90px_-30px_rgba(7,19,48,.75)] ${className}`}>
+    <div role="img" aria-label={label} className={`page-type relative mx-auto w-[272px] rounded-[40px] bg-[linear-gradient(145deg,#4a5a7c_0%,#0f1f3d_22%,#071330_70%,#3a4a6c_100%)] p-2.5 shadow-[inset_0_0_0_1.5px_rgba(255,255,255,.18),0_50px_90px_-30px_rgba(7,19,48,.75)] ${className}`}>
       <div className="h-[540px] overflow-hidden rounded-[31px] bg-pure-white">
         <div className="flex h-11 items-end justify-center bg-stone-canvas pb-1.5">
           <span className="max-w-[210px] truncate rounded-full bg-pure-white px-3 py-1 text-[11px] font-medium text-warm-gray">{url}</span>

@@ -125,7 +125,9 @@ describe("legacy backward compatibility", () => {
         writeFileSync(join(__dirname, "fixtures", "legacy-baseline", file), JSON.stringify({ ...fixture, sectionsHtml }, null, 2));
         return;
       }
-      assert.equal(sectionsHtml, fixture.sectionsHtml, `${fixture.name}: section HTML drifted`);
+      // The footer prints the current year; the baselines were captured in 2026.
+      const sameYear = sectionsHtml.replaceAll(String(new Date().getFullYear()), "2026");
+      assert.equal(sameYear, fixture.sectionsHtml, `${fixture.name}: section HTML drifted`);
     });
   }
 });

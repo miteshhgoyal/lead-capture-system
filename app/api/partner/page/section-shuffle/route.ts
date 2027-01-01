@@ -6,8 +6,8 @@ import { hit } from "@/lib/rate-limit";
 
 /** Partner-scoped per-section shuffle / preview / apply / undo / reset / lock. */
 export async function POST(req: Request): Promise<Response> {
-  if (!PARTNER_PAGE_EDITING) return fail(404, "not found");
   if (!sameOrigin(req)) return fail(403, "forbidden");
+  if (!PARTNER_PAGE_EDITING) return fail(404, "not found");
   const session = await partnerOr401();
   if (session instanceof Response) return session;
 

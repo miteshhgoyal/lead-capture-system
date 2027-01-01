@@ -1,0 +1,11 @@
+/* /partner only: the calculator's slider and in-page scrolling. */
+.fcl-range { appearance: none; width: 100%; height: 44px; background: transparent; cursor: pointer; }
+.fcl-range::-webkit-slider-runnable-track { height: 8px; border-radius: 8px; background: linear-gradient(to right, #1d5fe0 var(--fill), #c8d5ec var(--fill)); }
+.fcl-range::-moz-range-track { height: 8px; border-radius: 8px; background: linear-gradient(to right, #1d5fe0 var(--fill), #c8d5ec var(--fill)); }
+.fcl-range::-webkit-slider-thumb { appearance: none; width: 30px; height: 30px; margin-top: -11px; border-radius: 50%; border: 4px solid #0f1f3d; background: #f2b33d; transition: transform .18s ease-out; }
+.fcl-range::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; border: 4px solid #0f1f3d; background: #f2b33d; transition: transform .18s ease-out; }
+.fcl-range:active::-webkit-slider-thumb { transform: scale(1.18); }
+.fcl-range:active::-moz-range-thumb { transform: scale(1.18); }
+.fcl-range:focus-visible { outline: 3px solid #1d5fe0; outline-offset: 2px; border-radius: 12px; }
+@media (prefers-reduced-motion: no-preference) { html:has(.partner-landing) { scroll-behavior: smooth; } }
+@media (prefers-reduced-motion: reduce) { .partner-landing *, .partner-landing *::before { transition-duration: .01ms !important; } }

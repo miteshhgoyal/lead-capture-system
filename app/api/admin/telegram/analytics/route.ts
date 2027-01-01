@@ -1,3 +1,4 @@
+import { cachedRead } from "@/lib/api-cache";
 import { json } from "@/lib/http";
 import { broadcasterOr401 } from "@/lib/admin-auth";
 import { parseRange } from "@/lib/app-time";
@@ -8,5 +9,5 @@ export async function GET(req: Request): Promise<Response> {
   const admin = await broadcasterOr401();
   if (admin instanceof Response) return admin;
   const { range } = parseRange(new URL(req.url).searchParams);
-  return json({ ok: true, ...(await telegramAnalytics(range)) });
+  return json(await cachedRead(req, admin, async () => ({ ok: true, ...(await telegramAnalytics(range)) }), 60));
 }

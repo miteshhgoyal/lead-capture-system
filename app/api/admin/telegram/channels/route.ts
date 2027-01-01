@@ -33,11 +33,10 @@ export async function GET(req: Request): Promise<Response> {
   }
 
   const groups = await TelegramGroup.find(filter).sort({ active: -1, lastSentAt: -1, connectedAt: -1 }).limit(1000).lean();
-  const partners = await Partner.find({ _id: { $in: groups.map((g) => g.partnerId ?? null) } }).select("name slug telegramLink isActive").lean();
-  const pById = new Map(partners.map((p) => [String(p._id), p]));
-
   const dayAgo = new Date(Date.now() - 24 * 3600 * 1000);
-  const stats = await Delivery.aggregate<{ _id: unknown; failed: number; pending: number; sent24h: number }>([
+  const [partners, stats] = await Promise.all([
+    Partner.find({ _id: { $in: groups.map((g) => g.partnerId ?? null) } }).select("name slug telegramLink isActive").lean(),
+    Delivery.aggregate<{ _id: unknown; failed: number; pending: number; sent24h: number }>([
     { $match: { groupId: { $in: groups.map((g) => g._id) } } },
     {
       $group: {
@@ -47,7 +46,9 @@ export async function GET(req: Request): Promise<Response> {
         sent24h: { $sum: { $cond: [{ $and: [{ $eq: ["$status", "sent"] }, { $gte: ["$sentAt", dayAgo] }] }, 1, 0] } },
       },
     },
+  ]),
   ]);
+  const pById = new Map(partners.map((p) => [String(p._id), p]));
   const sById = new Map(stats.map((s) => [String(s._id), s]));
 
   let rows = groups.map((g) => {

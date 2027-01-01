@@ -176,9 +176,14 @@ export function Overview() {
           </Link>
         )}
         {features && !features.oauth && <span className="text-sm text-warm-gray">New connections are currently disabled.</span>}
-        <Link href="/autodm/automations" className="ml-auto inline-flex items-center gap-1 text-sm font-medium text-blue-edge hover:underline">
-          Automations <ArrowRight className="size-4" strokeWidth={1.35} aria-hidden="true" />
-        </Link>
+        {/* The only way to these screens: AutoDM has no sidebar entry. */}
+        <nav aria-label="AutoDM pages" className="flex flex-wrap gap-x-5 gap-y-2 sm:ml-auto">
+          {[["Automations", "automations"], ["Leads", "leads"], ["Conversations", "conversations"], ["Analytics", "analytics"]].map(([label, page]) => (
+            <Link key={page} href={`/autodm/${page}`} className="inline-flex items-center gap-1 text-sm font-medium text-blue-edge hover:underline">
+              {label} <ArrowRight className="size-4" strokeWidth={1.35} aria-hidden="true" />
+            </Link>
+          ))}
+        </nav>
       </div>
 
       {accounts.length === 0 ? (

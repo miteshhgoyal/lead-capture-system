@@ -2,14 +2,14 @@
 
 Nothing here was guessed on the site. Each item says what is shown today.
 
-## Partner Program page (`/partner`)
+## Partner Program page (`/`)
 
 1. **Share %.** New partners start at 0% and the portal says "Not set yet. Contact the admin." (`lib/models/Partner.ts:253`, `app/partner/portal/page.tsx:255`). What is the standard share, and who agrees it? The calculator uses your example of 20%.
 2. **Payouts.** When are partners paid, how, and is there a minimum? The page gives no dates or methods.
 3. **Page changes.** The page says partners can change their page any time. Editing in the portal is switched off (`lib/partner-features.ts:6`), so only your team can do it. Whom does a partner contact, or should editing be switched on?
-4. **Contact details.** `/contact` says "reach out to us:" and then gives no email, phone or form (`app/contact/page.tsx`). What should it show?
+4. **Contact details.** `/contact` shows your email, phone and company address once you fill them in under Admin > Settings > Public contact details. Until then it shows only the Telegram and WhatsApp links from Settings. Which details should be public?
 5. **Analytics.** The page sends events (join click, text copied, calculator used) only when Google Analytics or Meta Pixel is loaded, and nothing on the site loads them. Do you have IDs to add?
-6. **Home page.** `/` still shows the short sign-up page. Should it link or move to `/partner`?
+6. **Refund policy.** There is no refund page, because the rules are not written down anywhere. What are they (time limit, method, exceptions)? The legal pages also need a check by your lawyer, including the company name, governing law and how long class sign-ups are kept.
 
 ## Security decisions
 

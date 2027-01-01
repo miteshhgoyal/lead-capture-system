@@ -39,6 +39,242 @@ export interface RegistryEntry {
   conflicts: readonly string[];
 }
 
+/**
+ * Layouts the visitor can play with (components/landing/pro/sections/*-interactive.tsx). They draw only with the
+ * page's theme variables, so they suit every mood. `moment` ones never sit next to another moment; the shuffle
+ * uses at most one `canvas` layout per page.
+ */
+const INTERACTIVE: readonly { section: SectionKey; n: number; slot: RegistrySlot; name: string; about: string; moment?: boolean; canvas?: boolean }[] = [
+  {
+    section: "hero",
+    n: 17,
+    slot: "hero-visual",
+    name: "Living Dots",
+    about: "Dots that swell toward the pointer around a centred form",
+    canvas: true,
+  },
+  {
+    section: "hero",
+    n: 18,
+    slot: "hero-visual",
+    name: "Bending Lines",
+    about: "A field of lines that bends around the pointer under the highlights",
+    canvas: true,
+  },
+  {
+    section: "hero",
+    n: 19,
+    slot: "hero-visual",
+    name: "Cell Trail",
+    about: "Graph cells light up behind the pointer; highlights open one at a time",
+    canvas: true,
+  },
+  {
+    section: "hero",
+    n: 20,
+    slot: "hero-visual",
+    name: "Dealt Cards",
+    about: "Highlights dealt like a hand of cards that make room for the chosen one",
+  },
+  {
+    section: "hero",
+    n: 21,
+    slot: "hero-visual",
+    name: "Turning Tiles",
+    about: "Highlight tiles that flip over to show their detail",
+  },
+  {
+    section: "hero",
+    n: 22,
+    slot: "hero-visual",
+    name: "Compass Panel",
+    about: "A wide panel of needles that turn to the pointer, with the form set in",
+    canvas: true,
+  },
+  {
+    section: "hero",
+    n: 23,
+    slot: "hero-visual",
+    name: "Rising Board",
+    about: "A board that stands up under the headline as the page scrolls",
+  },
+  {
+    section: "hero",
+    n: 24,
+    slot: "hero-visual",
+    name: "Highlight Dial",
+    about: "Highlights on a dial the visitor can turn",
+  },
+  {
+    section: "hero",
+    n: 25,
+    slot: "hero-visual",
+    name: "Pixel Bento",
+    about: "Bento cards that bloom with pixels under the pointer",
+  },
+  {
+    section: "features",
+    n: 13,
+    slot: "features",
+    name: "Pixel Cards",
+    about: "Cards that bloom with pixels under the pointer",
+  },
+  {
+    section: "features",
+    n: 14,
+    slot: "features",
+    name: "Sideways Track",
+    about: "Scrolling down moves the cards sideways; they swipe on phones",
+    moment: true,
+  },
+  {
+    section: "features",
+    n: 15,
+    slot: "features",
+    name: "Opening Panels",
+    about: "Panels side by side; the chosen one opens wide",
+  },
+  {
+    section: "steps",
+    n: 11,
+    slot: "steps",
+    name: "Winding Path",
+    about: "A path that draws itself from step to step while scrolling",
+    moment: true,
+  },
+  {
+    section: "steps",
+    n: 12,
+    slot: "steps",
+    name: "Following Counter",
+    about: "A counter that stays in view and follows the step being read",
+  },
+  {
+    section: "mentor",
+    n: 9,
+    slot: "mentor",
+    name: "Inked Bio",
+    about: "The bio inks itself in word by word beside a tilting plate",
+  },
+  {
+    section: "stats",
+    n: 9,
+    slot: "stats",
+    name: "Departures Board",
+    about: "Values flip into place like a departures board",
+  },
+  {
+    section: "testimonials",
+    n: 10,
+    slot: "proof",
+    name: "Quote Pile",
+    about: "A pile of quotes to flick through by dragging",
+  },
+  {
+    section: "offer",
+    n: 10,
+    slot: "offer",
+    name: "Self-ticking List",
+    about: "What is included ticks itself off beside a price card that stays in view",
+  },
+  {
+    section: "faq",
+    n: 9,
+    slot: "faq",
+    name: "Conversation",
+    about: "Questions are sent like messages and the answers arrive",
+  },
+  {
+    section: "cta",
+    n: 9,
+    slot: "cta",
+    name: "Dot Field Close",
+    about: "The closing line on dots that part for the pointer",
+    canvas: true,
+  },
+  {
+    section: "cta",
+    n: 10,
+    slot: "cta",
+    name: "Widening Band",
+    about: "A block of brand colour that widens to the full page",
+    moment: true,
+  },
+  {
+    section: "topics",
+    n: 5,
+    slot: "topics",
+    name: "Passing Lines",
+    about: "Two lines of topics that slide past each other with the scroll",
+  },
+  {
+    section: "audience",
+    n: 5,
+    slot: "audience",
+    name: "Fit Switch",
+    about: "One list at a time behind a sliding switch",
+  },
+  {
+    section: "outcomes",
+    n: 6,
+    slot: "outcomes",
+    name: "Lit Lines",
+    about: "Large lines that light up as they cross the screen",
+  },
+  {
+    section: "compare",
+    n: 5,
+    slot: "compare",
+    name: "Struck Out",
+    about: "Old habits are struck out and replaced as each row is reached",
+  },
+  {
+    section: "agenda",
+    n: 6,
+    slot: "agenda",
+    name: "Session Scrubber",
+    about: "A slider to scrub through the session",
+  },
+  {
+    section: "navbar",
+    n: 12,
+    slot: "navbar",
+    name: "Gliding Highlight",
+    about: "A highlight glides between links and rests on the current section",
+  },
+  {
+    section: "navbar",
+    n: 13,
+    slot: "navbar",
+    name: "Three Islands",
+    about: "Floating islands; the middle one shows progress and opens the menu",
+  },
+  {
+    section: "footer",
+    n: 7,
+    slot: "footer",
+    name: "Rising Letters",
+    about: "The brand name across the page; letters rise to the pointer",
+  },
+  {
+    section: "footer",
+    n: 8,
+    slot: "footer",
+    name: "Cell Trail Footer",
+    about: "Graph cells light up behind a plain sign-off card",
+    canvas: true,
+  },
+];
+
+const ALL_MOODS: readonly MoodTag[] = ["editorial", "playful", "technical", "cinematic", "minimal", "warm", "bold"];
+const ALL_NICHES: readonly NicheTag[] = ["coding", "trading", "exams", "design", "creator", "general"];
+const interactiveId = (e: { section: SectionKey; n: number }) => `${e.section}_pro${e.n}`;
+const INTERACTIVE_IDS = new Set(INTERACTIVE.map(interactiveId));
+const CANVAS_IDS = new Set(INTERACTIVE.filter((e) => e.canvas).map(interactiveId));
+
+export const isInteractiveVariant = (id: string) => INTERACTIVE_IDS.has(id);
+export const isCanvasVariant = (id: string) => CANVAS_IDS.has(id);
+
 export const PRO_REGISTRY: readonly RegistryEntry[] = [
   {
     id: "backdrop_fine-grid",
@@ -1724,6 +1960,22 @@ export const PRO_REGISTRY: readonly RegistryEntry[] = [
     inspiredBy: "Centred List layout",
     conflicts: [],
   },
+  ...INTERACTIVE.map(
+    (e): RegistryEntry => ({
+      id: interactiveId(e),
+      name: e.name,
+      slot: e.slot,
+      section: e.section,
+      moods: ALL_MOODS,
+      niches: ALL_NICHES,
+      costTier: "light-js",
+      aboveFoldSafe: true,
+      mobileBehavior: "full",
+      attentionLevel: e.moment ? "heroic" : "accent",
+      inspiredBy: e.about,
+      conflicts: [],
+    })
+  ),
 ];
 
 export function findRegistryEntry(id: string): RegistryEntry | undefined {

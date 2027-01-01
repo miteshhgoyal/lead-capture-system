@@ -581,11 +581,20 @@ export function SectionControlsPanel(props: Props) {
                     {section === "hero" && findImageHero(currentId) && (
                       <option value={currentId}>{currentMeta.label} (image hero)</option>
                     )}
-                    {available.map((opt) => (
-                      <option key={opt.id} value={opt.id}>
-                        {opt.label} ({opt.id})
-                      </option>
-                    ))}
+                    {[
+                      { title: "Interactive", options: available.filter((opt) => opt.interactive) },
+                      { title: "Classic", options: available.filter((opt) => !opt.interactive) },
+                    ].map((group) =>
+                      group.options.length > 0 ? (
+                        <optgroup key={group.title} label={group.title}>
+                          {group.options.map((opt) => (
+                            <option key={opt.id} value={opt.id}>
+                              {opt.label} ({opt.id})
+                            </option>
+                          ))}
+                        </optgroup>
+                      ) : null
+                    )}
                   </select>
 
                   <button

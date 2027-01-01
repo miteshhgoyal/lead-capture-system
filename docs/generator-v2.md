@@ -28,6 +28,11 @@ Every Pro component and backdrop exposes multiple orthogonal visual axes (79 exp
   1. Add/extend the entry in `COMPONENT_VARIANT_SPECS` (`lib/page-builder/variants.ts`) with a `defaultValue` matching the baseline visual.
   2. Read resolved axes in React components via `resolveVariant(componentId, ctx.variantConfig)`.
   3. Register structural rules or conflict tags in `PRO_REGISTRY` / `STRUCTURAL_META_OVERRIDES` (`lib/page-builder/pro-registry.ts`).
+- **Interactive layouts** (`components/landing/pro/sections/*-interactive.tsx`, listed in `INTERACTIVE` in `pro-registry.ts`): 30 layouts built on `interactive/live.tsx`.
+  - `LiveField` / `PixelSurface` paint React Bits canvases in the page's own theme colours; `useScrollVar` writes scroll progress to `--p`, and styles must read `var(--p, 1)` so the finished state shows without JavaScript or with reduced motion.
+  - Put `data-gsap-skip` on any part that sets its own transforms, or the page-wide GSAP pass will clear them.
+  - The shuffle goes straight to an interactive layout 35% of the time per section and uses at most one `canvas` layout per page. The picker lists them in their own group, for every style.
+  - Keep them distinct from the site's own landing page: no light beam, phone, ribbons, floating glass cards or handwriting.
 
 ## 4. Rhythm Grammar & Solver Rules (`lib/page-builder/rhythm.ts`, `compatibility.ts`, `generate.ts`)
 Each archetype defines 6 curated `SkeletonTemplate` sequences (36 total) varying band height (`compact | standard | tall | bleed`). `generateProPartnerPage()` solves slots in up to 64 deterministic attempts and verifies via `validatePage()`:

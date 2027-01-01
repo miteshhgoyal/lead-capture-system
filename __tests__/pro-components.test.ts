@@ -46,6 +46,9 @@ import { NavbarPro3, NavbarPro4, NavbarPro5, TestimonialsPro6, TestimonialsPro7,
 import { HeroPro10, HeroPro11, HeroPro12, HeroPro13, HeroPro14, HeroPro15, HeroPro16 } from "../components/landing/pro/sections/hero-pro-plus";
 import { FeaturesPro7, FeaturesPro8, FeaturesPro9, FeaturesPro10, FeaturesPro11, FeaturesPro12, StepsPro6, StepsPro7, StepsPro8, StepsPro9, StepsPro10, MentorPro5, MentorPro6, MentorPro7, MentorPro8, StatsPro5, StatsPro6, StatsPro7, StatsPro8 } from "../components/landing/pro/sections/body-pro-plus";
 import { TopicsPro1, TopicsPro2, TopicsPro3, TopicsPro4, AudiencePro1, AudiencePro2, AudiencePro3, AudiencePro4, OutcomesPro1, OutcomesPro2, OutcomesPro3, OutcomesPro4, OutcomesPro5, ComparePro1, ComparePro2, ComparePro3, ComparePro4, AgendaPro1, AgendaPro2, AgendaPro3, AgendaPro4, AgendaPro5 } from "../components/landing/pro/sections/extras-pro";
+import { HeroPro17, HeroPro18, HeroPro19, HeroPro20, HeroPro21, HeroPro22, HeroPro23, HeroPro24, HeroPro25 } from "../components/landing/pro/sections/hero-interactive";
+import { FeaturesPro13, FeaturesPro14, FeaturesPro15, StepsPro11, StepsPro12, MentorPro9, StatsPro9, TestimonialsPro10, OfferPro10 } from "../components/landing/pro/sections/body-interactive";
+import { FaqPro9, CtaPro9, CtaPro10, TopicsPro5, AudiencePro5, OutcomesPro6, ComparePro5, AgendaPro6, NavbarPro12, NavbarPro13, FooterPro7, FooterPro8 } from "../components/landing/pro/sections/close-interactive";
 import { buildExtraContent } from "../lib/page-builder/extra-pools";
 import { isValidIntroVideoUrl, parseIntroVideoUrl } from "../lib/page-builder/video";
 
@@ -222,6 +225,36 @@ describe("Pro Group 5: every pro section variant & ProLeadForm SSR", () => {
     ["features_pro5", FeaturesPro5, CONTENT_POOLS.features[0].content],
     ["features_pro6", FeaturesPro6, CONTENT_POOLS.features[0].content],
     ["steps_pro1", StepsPro1, CONTENT_POOLS.steps[0].content],
+    ["hero_pro17", HeroPro17, CONTENT_POOLS.hero[0].content],
+    ["hero_pro18", HeroPro18, CONTENT_POOLS.hero[0].content],
+    ["hero_pro19", HeroPro19, CONTENT_POOLS.hero[0].content],
+    ["hero_pro20", HeroPro20, CONTENT_POOLS.hero[0].content],
+    ["hero_pro21", HeroPro21, CONTENT_POOLS.hero[0].content],
+    ["hero_pro22", HeroPro22, CONTENT_POOLS.hero[0].content],
+    ["hero_pro23", HeroPro23, CONTENT_POOLS.hero[0].content],
+    ["hero_pro24", HeroPro24, CONTENT_POOLS.hero[0].content],
+    ["hero_pro25", HeroPro25, CONTENT_POOLS.hero[0].content],
+    ["features_pro13", FeaturesPro13, CONTENT_POOLS.features[0].content],
+    ["features_pro14", FeaturesPro14, CONTENT_POOLS.features[0].content],
+    ["features_pro15", FeaturesPro15, CONTENT_POOLS.features[0].content],
+    ["steps_pro11", StepsPro11, CONTENT_POOLS.steps[0].content],
+    ["steps_pro12", StepsPro12, CONTENT_POOLS.steps[0].content],
+    ["mentor_pro9", MentorPro9, CONTENT_POOLS.mentor[0].content],
+    ["stats_pro9", StatsPro9, CONTENT_POOLS.stats[0].content],
+    ["testimonials_pro10", TestimonialsPro10, CONTENT_POOLS.testimonials[0].content],
+    ["offer_pro10", OfferPro10, CONTENT_POOLS.offer[0].content],
+    ["faq_pro9", FaqPro9, CONTENT_POOLS.faq[0].content],
+    ["cta_pro9", CtaPro9, CONTENT_POOLS.cta[0].content],
+    ["cta_pro10", CtaPro10, CONTENT_POOLS.cta[0].content],
+    ["topics_pro5", TopicsPro5, buildExtraContent("webinar", "trading").topics],
+    ["audience_pro5", AudiencePro5, buildExtraContent("webinar", "trading").audience],
+    ["outcomes_pro6", OutcomesPro6, buildExtraContent("webinar", "trading").outcomes],
+    ["compare_pro5", ComparePro5, buildExtraContent("webinar", "trading").compare],
+    ["agenda_pro6", AgendaPro6, buildExtraContent("webinar", "trading").agenda],
+    ["navbar_pro12", NavbarPro12, CONTENT_POOLS.navbar[0].content],
+    ["navbar_pro13", NavbarPro13, CONTENT_POOLS.navbar[0].content],
+    ["footer_pro7", FooterPro7, CONTENT_POOLS.footer[0].content],
+    ["footer_pro8", FooterPro8, CONTENT_POOLS.footer[0].content],
     ["steps_pro2", StepsPro2, CONTENT_POOLS.steps[0].content],
     ["steps_pro3", StepsPro3, CONTENT_POOLS.steps[0].content],
     ["steps_pro4", StepsPro4, CONTENT_POOLS.steps[0].content],

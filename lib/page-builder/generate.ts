@@ -4,7 +4,7 @@ import { isProLibraryEnabled } from "./flags";
 import { PRO_MOTION_PRESETS } from "./motion-presets";
 import { CONTENT_POOLS } from "./pools";
 import { buildProContent } from "./pro-pools";
-import { entriesForSection, findRegistryEntry } from "./pro-registry";
+import { entriesForSection, findRegistryEntry, isCanvasVariant, isInteractiveVariant } from "./pro-registry";
 import { mulberry32, pick, randomSeed, shuffle, type Rng } from "./prng";
 import { buildSectionRhythmMap, expandOrder, SKELETON_TEMPLATES, templateOrderForPartner } from "./rhythm";
 import { FONT_PAIRINGS } from "./styles";
@@ -72,6 +72,9 @@ export interface GenerateOptions {
   /** Exclude previous variant per section when multiple compatible options exist. */
   excludeLayoutConfig?: Partial<LayoutConfig>;
 }
+
+/** How often a shuffled section goes straight to the interactive layouts; the rest of the time all are equal. */
+const INTERACTIVE_SHARE = 0.35;
 
 /** Order of sections on the original landing page. */
 export const LEGACY_SECTION_ORDER: SectionKey[] = [
@@ -262,7 +265,9 @@ export function generateProPartnerPage(partner: GenerateSubject = {}, options: G
     const prevHero = options.excludeLayoutConfig?.hero;
     const freshHeroPool =
       prevHero && heroCandidates.length > 1 ? heroCandidates.filter((id) => id !== prevHero) : heroCandidates;
-    const pickedHero = pick(rng, freshHeroPool.length > 0 ? freshHeroPool : ["hero_pro1"]);
+    const livelyHeroes = freshHeroPool.filter(isInteractiveVariant);
+    const heroPool = livelyHeroes.length > 0 && rng() < INTERACTIVE_SHARE ? livelyHeroes : freshHeroPool;
+    const pickedHero = pick(rng, heroPool.length > 0 ? heroPool : ["hero_pro1"]);
     layoutConfig.hero = pickedHero;
 
     // Check if hero + headline creates viewport overload or pair clash -> redraw headline treatment cleanly
@@ -308,7 +313,15 @@ export function generateProPartnerPage(partner: GenerateSubject = {}, options: G
       if (compatPro.length === 0) {
         compatPro = compatibleVariantsForSection(section, style, layoutConfig, attemptTheme, allPro);
       }
-      if (beat?.preferredVariants && compatPro.length > 1 && rng() < 0.7) {
+      // One moving canvas per page is a feature; two compete.
+      if (Object.values(layoutConfig).some((id) => id && isCanvasVariant(id))) {
+        const still = compatPro.filter((id) => !isCanvasVariant(id));
+        if (still.length > 0) compatPro = still;
+      }
+      const lively = compatPro.filter(isInteractiveVariant);
+      if (lively.length > 0 && rng() < INTERACTIVE_SHARE) {
+        compatPro = lively;
+      } else if (beat?.preferredVariants && compatPro.length > 1 && rng() < 0.7) {
         const preferred = compatPro.filter((id) => beat.preferredVariants!.includes(id));
         if (preferred.length > 0) compatPro = preferred;
       }

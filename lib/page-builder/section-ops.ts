@@ -2,7 +2,7 @@ import { z } from "zod";
 import { checkPageCompatibility, compatibleVariantsForSection } from "./compatibility";
 import { findImageHero, IMAGE_HEROES } from "./image-heroes";
 import { PRO_MOTION_PRESETS } from "./motion-presets";
-import { entriesForSection, findRegistryEntry } from "./pro-registry";
+import { entriesForSection, findRegistryEntry, isInteractiveVariant } from "./pro-registry";
 import { mulberry32, pick, randomSeed } from "./prng";
 import { findStyleSpec } from "./styles";
 import {
@@ -73,6 +73,8 @@ export interface VariantOptionMeta {
   label: string;
   description: string;
   isPro: boolean;
+  /** Answers the pointer, a tap or the scroll: listed in its own group in the picker. */
+  interactive?: boolean;
 }
 
 export interface PartnerLayoutState {
@@ -111,6 +113,7 @@ export function describeVariant(id: string, section: SectionKey): VariantOptionM
       label: pro.name,
       description: pro.inspiredBy,
       isPro: true,
+      ...(isInteractiveVariant(pro.id) ? { interactive: true } : {}),
     };
   }
   const imageHero = findImageHero(id);

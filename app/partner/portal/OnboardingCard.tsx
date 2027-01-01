@@ -20,7 +20,7 @@ import { ChannelConnect } from "@/components/partner/ChannelConnect";
 import { ContactEditor } from "@/components/partner/ContactEditor";
 import type { OnboardingData, StepState } from "@/lib/onboarding";
 
-const fmt = (iso: string) => new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+const fmt = (iso: string) => new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" });
 const ORDER = ["contact", "telegram", "bynix", "club", "leads"] as const;
 type StepKey = (typeof ORDER)[number];
 

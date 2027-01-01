@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { PARTNER_PAGE_EDITING } from "@/lib/partner-features";
+import { clearApiCache } from "@/lib/use-api";
 import { type ReactNode } from "react";
 import {
   IndianRupee,
@@ -55,6 +56,7 @@ export function PartnerShell({ partner, children }: Props) {
     } catch {
       /* ignore */
     }
+    clearApiCache(); // the next account in this tab must not see these leads
     router.replace("/partner/login");
   };
 

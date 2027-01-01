@@ -19,6 +19,7 @@ import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { MediaStrip } from "@/components/hub/attachments";
 import { useToast } from "@/components/admin/Toast";
+import { APP_TZ } from "@/lib/app-time";
 import { STYLE_MAX, STYLE_PRESETS, isPresetStyle } from "@/lib/telegram/styles";
 import { ChannelConnect } from "@/components/partner/ChannelConnect";
 
@@ -76,7 +77,7 @@ const REASONS: Record<string, string> = {
 };
 
 const CUSTOM = "__custom__";
-const fmt = (iso: string) => new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+const fmt = (iso: string) => new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: APP_TZ });
 
 function timeLeft(iso: string | null): string {
   if (!iso) return "";

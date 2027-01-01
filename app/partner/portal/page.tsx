@@ -18,6 +18,7 @@ import { getPartnerSession } from "@/lib/partner-auth";
 import { partnerLeadMatch, shareOf } from "@/lib/partner-revenue";
 import { getSinglePartnerPayments, summarizePartnerEarningsTrend, todayISTDateKey } from "@/lib/partner-payments";
 import { maskEmail, maskPhone } from "@/lib/mask";
+import { addDays, fmtDate } from "@/lib/app-time";
 import { compactINR, formatINR } from "@/lib/format";
 import {
   Badge,
@@ -58,17 +59,11 @@ export default async function PartnerDashboardPage() {
   await dbConnect();
 
   const match = partnerLeadMatch(partner) as never;
-  const startOfToday = new Date();
-  startOfToday.setHours(0, 0, 0, 0);
-  const weekAgo = new Date(startOfToday.getTime() - 7 * 24 * 3600 * 1000);
 
   // Lead stats are cached per partner (L1 + Redis, 20 s) and dropped as soon as a new lead arrives,
-  // so moving around the portal does not re-run 9 aggregations every time.
+  // so moving around the portal does not re-run the aggregations every time.
   const loadLeadStats = async () => {
-    const [total, today, week, recent, leadsByDayRaw, statusRaw, capitalRaw, experienceRaw, stateRaw] = await Promise.all([
-        Lead.countDocuments(match),
-        Lead.countDocuments({ $and: [match, { createdAt: { $gte: startOfToday } }] } as never),
-        Lead.countDocuments({ $and: [match, { createdAt: { $gte: weekAgo } }] } as never),
+    const [recent, leadsByDayRaw, statusRaw, capitalRaw, experienceRaw, stateRaw] = await Promise.all([
         Lead.find(match).select("name phone email status createdAt").sort({ createdAt: -1 }).limit(6).lean()
           .then((rows) => rows.map((l) => ({ _id: String(l._id), name: l.name, phone: l.phone, email: l.email, status: l.status, createdAt: new Date(l.createdAt).toISOString() }))),
         Lead.aggregate<{ _id: string; total: number; new: number; contacted: number; joined: number; notInterested: number }>([
@@ -107,7 +102,7 @@ export default async function PartnerDashboardPage() {
           { $limit: 5 },
         ]),
     ]);
-    return { total, today, week, recent, leadsByDayRaw, statusRaw, capitalRaw, experienceRaw, stateRaw };
+    return { recent, leadsByDayRaw, statusRaw, capitalRaw, experienceRaw, stateRaw };
   };
 
   const [paymentsData, stats, pendingTelegram, onboarding, channel] = await Promise.all([
@@ -117,7 +112,7 @@ export default async function PartnerDashboardPage() {
     getOnboarding(partner),
     ownerChannel(partner),
   ]);
-  const { total, today, week, leadsByDayRaw, statusRaw, capitalRaw, experienceRaw, stateRaw } = stats;
+  const { leadsByDayRaw, statusRaw, capitalRaw, experienceRaw, stateRaw } = stats;
   const recent = stats.recent.map((l) => ({ ...l, createdAt: new Date(l.createdAt) }));
 
   const revenue = paymentsData.revenue;
@@ -125,6 +120,11 @@ export default async function PartnerDashboardPage() {
   const share = shareOf(revenue.totalRevenue, percent);
   const earningsTrend = summarizePartnerEarningsTrend(paymentsData.rows);
   const todayKey = todayISTDateKey();
+  // Indian days, from the same rows as the chart, so the tiles and the chart always agree.
+  const weekKey = addDays(todayKey, -6);
+  const total = statusRaw.reduce((n, x) => n + x.count, 0);
+  const today = leadsByDayRaw.find((d) => d._id === todayKey)?.total ?? 0;
+  const week = leadsByDayRaw.reduce((n, d) => (d._id >= weekKey && d._id <= todayKey ? n + d.total : n), 0);
   const leadsTrend: PartnerDailyLeadsPoint[] = leadsByDayRaw.map((d) => ({
     date: d._id,
     total: d.total,
@@ -341,7 +341,7 @@ export default async function PartnerDashboardPage() {
                       </Badge>
                     </td>
                     <td className="whitespace-nowrap border-b border-stone-border bg-pure-white px-3 py-2.5 text-xs text-warm-gray tabular-nums group-hover:bg-stone-canvas">
-                      {l.createdAt.toLocaleDateString("en-IN")}
+                      {fmtDate(l.createdAt)}
                     </td>
                   </tr>
                 ))}

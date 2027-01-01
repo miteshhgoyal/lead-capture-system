@@ -1,7 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 import { Download } from "lucide-react";
 import {
   Badge,
@@ -10,6 +9,8 @@ import {
 } from "@/components/admin/AdminPrimitives";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { UnifiedFilterBar, type UnifiedFilterDef } from "@/components/ui/UnifiedFilterBar";
+import { fmtDateTime } from "@/lib/app-time";
+import { useApi } from "@/lib/use-api";
 import { formatINR } from "@/lib/format";
 import { EXPERIENCE_OPTIONS, INDIAN_STATES, OUTSIDE_INDIA } from "@/lib/validation/lead-client";
 
@@ -26,6 +27,13 @@ interface Row {
   createdAt: string;
 }
 
+interface LeadPage {
+  leads?: Row[];
+  availableStates?: string[];
+  pagination?: { total: number };
+  revenueAvailable?: boolean;
+}
+
 const STATUS: Record<string, { label: string; variant: BadgeVariant }> = {
   new: { label: "New", variant: "accent" },
   contacted: { label: "Contacted", variant: "warn" },
@@ -34,15 +42,8 @@ const STATUS: Record<string, { label: string; variant: BadgeVariant }> = {
 };
 
 export function LeadsClient() {
-  const router = useRouter();
-  const [rows, setRows] = useState<Row[]>([]);
-  const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(25);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [revenueAvailable, setRevenueAvailable] = useState(true);
-  const [stateOptions, setStateOptions] = useState<string[]>(() => [...INDIAN_STATES, OUTSIDE_INDIA]);
 
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
@@ -77,43 +78,12 @@ export function LeadsClient() {
     return q;
   }, [debounced, status, paid, stateF, experience, startDate, endDate, sortField, sortDir]);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const q = new URLSearchParams(filterQuery);
-      q.set("page", String(page));
-      q.set("limit", String(limit));
-      const res = await fetch(`/api/partner/leads?${q.toString()}`);
-      if (res.status === 401) {
-        router.push("/partner/login");
-        return;
-      }
-      const data = (await res.json()) as {
-        ok?: boolean;
-        leads?: Row[];
-        availableStates?: string[];
-        pagination?: { total: number };
-        revenueAvailable?: boolean;
-        error?: string;
-      };
-      if (!res.ok || !data.ok) throw new Error(data.error || "Failed to load leads");
-      setRows(data.leads ?? []);
-      if (Array.isArray(data.availableStates) && data.availableStates.length > 0) {
-        setStateOptions(data.availableStates);
-      }
-      setTotal(data.pagination?.total ?? 0);
-      setRevenueAvailable(data.revenueAvailable !== false);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load leads");
-    } finally {
-      setLoading(false);
-    }
-  }, [filterQuery, page, limit, router]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  // useApi drops the answer of an older filter, so the rows always belong to the filters on screen.
+  const { data, loading, fetching, error, reload } = useApi<LeadPage>(`/api/partner/leads?${filterQuery.toString()}&page=${page}&limit=${limit}`);
+  const rows = data?.leads ?? [];
+  const total = data?.pagination?.total ?? 0;
+  const revenueAvailable = data?.revenueAvailable !== false;
+  const stateOptions = data?.availableStates?.length ? data.availableStates : [...INDIAN_STATES, OUTSIDE_INDIA];
 
   const hasFilters = Boolean(search || status !== "all" || paid !== "all" || stateF !== "all" || experience !== "all" || startDate || endDate);
   const clear = () => {
@@ -175,7 +145,7 @@ export function LeadsClient() {
       sortable: true,
       render: (r) => (
         <span className="whitespace-nowrap text-xs text-mute tabular-nums">
-          {new Date(r.createdAt).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+          {fmtDateTime(r.createdAt)}
         </span>
       ),
     },
@@ -201,7 +171,7 @@ export function LeadsClient() {
       label: "State",
       emptyValue: "all",
       emptyLabel: "All states",
-      searchable: false,
+      searchable: true,
       value: stateF,
       onChange: (v) => {
         setStateF(v);
@@ -263,8 +233,9 @@ export function LeadsClient() {
         page={page}
         pageSize={limit}
         loading={loading}
+        isFetching={fetching}
         error={error}
-        onRetry={() => void load()}
+        onRetry={() => void reload()}
         sortField={sortField}
         sortDir={sortDir}
         getRowId={(r) => r.id}

@@ -21,11 +21,14 @@ import { PartnerRevenueTrendCard } from "@/components/revenue/PartnerRevenueTren
 const fmt = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }) : "–";
 
+/** The table holds each customer's payments, so a long list is sent page by page. */
+const CUSTOMERS_PER_PAGE = 25;
+
 /**
  * Revenue breakdown for one partner. Server-rendered: with `mask`, phone and email are masked on the server,
  * so the real values never reach the browser (partner portal). Admin passes mask={false}.
  */
-export async function PartnerRevenueView({ partnerId: id, mask, admin }: { partnerId: string; mask: boolean; admin: boolean }) {
+export async function PartnerRevenueView({ partnerId: id, mask, admin, page: asked }: { partnerId: string; mask: boolean; admin: boolean; page?: string | string[] }) {
   await dbConnect();
   const partner = await Partner.findById(id).select("name slug isActive sharePercent").lean();
   if (!partner) return null;
@@ -53,18 +56,22 @@ export async function PartnerRevenueView({ partnerId: id, mask, admin }: { partn
   }
   const products = [...byProduct.entries()].sort((a, b) => b[1].revenue - a[1].revenue);
 
-  type LeadAgg = { name: string; phone: string; email: string; joined: string; total: number; share: number; txns: typeof rows };
+  type LeadAgg = { id: string; name: string; phone: string; email: string; joined: string; total: number; share: number; txns: typeof rows };
   const byLead = new Map<string, LeadAgg>();
   for (const r of rows) {
-    const l = byLead.get(r.leadId) ?? { name: r.leadName, phone: r.leadPhone, email: r.leadEmail, joined: r.leadCreatedAt, total: 0, share: 0, txns: [] };
+    const l = byLead.get(r.leadId) ?? { id: r.leadId, name: r.leadName, phone: r.leadPhone, email: r.leadEmail, joined: r.leadCreatedAt, total: 0, share: 0, txns: [] };
     l.total += r.amount;
     l.share += r.share;
     l.txns.push(r);
     byLead.set(r.leadId, l);
   }
   const leads = [...byLead.values()].sort((a, b) => b.total - a.total);
-  for (const l of leads) l.txns.sort((a, b) => (b.paidAt ?? "").localeCompare(a.paidAt ?? ""));
+  const pages = Math.max(1, Math.ceil(leads.length / CUSTOMERS_PER_PAGE));
+  const page = Math.min(pages, Math.max(1, Number(asked) || 1));
+  const shown = leads.slice((page - 1) * CUSTOMERS_PER_PAGE, page * CUSTOMERS_PER_PAGE);
+  for (const l of shown) l.txns.sort((a, b) => (b.paidAt ?? "").localeCompare(a.paidAt ?? ""));
 
+  const pager = "inline-flex h-9 items-center rounded-full border border-stone-border px-4 font-medium text-ink-black transition hover:bg-stone-canvas";
   const th =
     "sticky top-0 z-[2] h-10 whitespace-nowrap border-b border-stone-border bg-stone-canvas px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wider text-warm-gray first:sticky first:left-0 first:z-[3]";
   const td =
@@ -186,6 +193,7 @@ export async function PartnerRevenueView({ partnerId: id, mask, admin }: { partn
       </Card>
 
       {/* By Customer */}
+      <span id="customers" className="block scroll-mt-20" />
       <Card className="overflow-hidden p-0">
         <div className="border-b border-hairline px-5 py-4">
           <CardHeader
@@ -204,8 +212,8 @@ export async function PartnerRevenueView({ partnerId: id, mask, admin }: { partn
           </div>
         ) : (
           <div className="divide-y divide-hairline">
-            {leads.map((l, i) => (
-              <details key={i} className="group">
+            {shown.map((l) => (
+              <details key={l.id} className="group">
                 <summary className="grid cursor-pointer grid-cols-2 items-center gap-2 px-5 py-3.5 text-sm transition-colors hover:bg-surface-hover sm:grid-cols-[1.4fr_1fr_1.4fr_.8fr_1fr_1fr]">
                   <span className="font-medium text-ink">{l.name}</span>
                   <span className="font-mono text-xs text-mute">{showPhone(l.phone)}</span>
@@ -248,6 +256,15 @@ export async function PartnerRevenueView({ partnerId: id, mask, admin }: { partn
               </details>
             ))}
           </div>
+        )}
+        {pages > 1 && (
+          <nav aria-label="Customer pages" className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline px-5 py-3 text-sm">
+            <span className="text-warm-gray tabular-nums">{(page - 1) * CUSTOMERS_PER_PAGE + 1} to {(page - 1) * CUSTOMERS_PER_PAGE + shown.length} of {leads.length.toLocaleString("en-IN")} customers</span>
+            <span className="flex gap-2">
+              {page > 1 && <Link href={`?page=${page - 1}#customers`} className={pager}>Previous</Link>}
+              {page < pages && <Link href={`?page=${page + 1}#customers`} className={pager}>Next</Link>}
+            </span>
+          </nav>
         )}
       </Card>
     </div>

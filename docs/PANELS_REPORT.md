@@ -5,6 +5,7 @@ Every panel, page, tab and section, the data each one shows, what can be done th
 - **Basis:** read from the source code at commit `226ca0a` on 29 December 2026. The app was not run for this report, so nothing here is a live test.
 - **Scope:** admin, sub-admin, trader, partner and public sides, plus the Telegram bot, integrations, background jobs, data and limits.
 - **Problems found while reading** are collected in [section 15](#15-problems-and-gaps-found-while-reading).
+- **Update, 1 January 2027:** F1 to F6 and the failing test in section 15 are fixed. See [FCL_PANEL_AUDIT.md](../FCL_PANEL_AUDIT.md).
 
 ## Contents
 

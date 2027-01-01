@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { LogoStylePicker } from "@/components/ui/LogoStylePicker";
 import { PageStylePicker } from "@/components/ui/PageStylePicker";
 import { ColorModePicker } from "@/components/ui/ColorModePicker";
@@ -37,6 +38,8 @@ import {
   Input,
   NativeSelect,
   PageHeader,
+  Pagination,
+  SearchInput,
   Skeleton,
   StatTile,
   Switch,
@@ -49,7 +52,8 @@ import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { ResetPasswordModal } from "@/components/admin/ResetPasswordModal";
 import { useToast } from "@/components/admin/Toast";
 import { UnifiedFilterBar, type UnifiedFilterDef } from "@/components/ui/UnifiedFilterBar";
-import { useApi } from "@/lib/use-api";
+import { apiGet, useApi } from "@/lib/use-api";
+import { fmtDate } from "@/lib/app-time";
 import { slugify, isReservedSlug } from "@/lib/validation/partner";
 import { DEFAULT_LANDING_ACCENT, getReadableTextColor } from "@/lib/theme-utils";
 import { compactINR, formatINR } from "@/lib/format";
@@ -152,6 +156,8 @@ export default function PartnersPage() {
   const [tab, setTab] = useState<FormTab>("details");
   /** The design tab draws live previews, so it is built on the first visit. */
   const [designSeen, setDesignSeen] = useState(false);
+  const [design, setDesign] = useState<{ partner?: PartnerItem; error?: string } | null>(null);
+  const [designTry, setDesignTry] = useState(0);
   const [discardOpen, setDiscardOpen] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [editingPartner, setEditingPartner] = useState<PartnerItem | null>(null);
@@ -240,6 +246,16 @@ export default function PartnersPage() {
     if (formState !== opened.current) setDiscardOpen(true);
     else setDrawerOpen(false);
   };
+  // The list leaves the page designs out; the Design tab loads this partner's, fresh each time the editor opens.
+  const designFor = designSeen && editingPartner ? editingPartner._id : "";
+  useEffect(() => {
+    if (!designFor) return;
+    const stop = new AbortController();
+    apiGet<{ partner: PartnerItem }>(`/api/admin/partners/${designFor}`, stop.signal)
+      .then((d) => setDesign({ partner: d.partner }))
+      .catch((e: Error) => { if (!stop.signal.aborted) setDesign({ error: e.message }); });
+    return () => stop.abort();
+  }, [designFor, designTry]);
   const openTab = (t: FormTab) => {
     setTab(t);
     if (t === "design") setDesignSeen(true);
@@ -286,6 +302,7 @@ export default function PartnersPage() {
 
   const openEditModal = (partner: PartnerItem) => {
     setEditingPartner(partner);
+    setDesign(null);
     setName(partner.name);
     setSlug(partner.slug);
     setSlugStatus("available");
@@ -369,6 +386,9 @@ export default function PartnersPage() {
         mutate((d) => ({ ...d, partners: d.partners.map((p) => (p._id === partner._id ? { ...p, isActive: !p.isActive } : p)) }));
         void reload();
         showToast(`Partner is now ${!partner.isActive ? "Active" : "Inactive"}`, "success");
+      } else {
+        const d = (await res.json().catch(() => null)) as { error?: string } | null;
+        showToast(d?.error || "Failed to change the status", "error");
       }
     } catch {
       showToast("Failed to toggle status", "error");
@@ -587,6 +607,12 @@ export default function PartnersPage() {
     return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
   });
 
+  const clearPartnerFilters = () => {
+    setPartnerSearch("");
+    setStatusFilter("all");
+    setSourceFilter("all");
+    setPartnerPage(1);
+  };
   const pagedPartners = sorted.slice((partnerPage - 1) * partnerPageSize, partnerPage * partnerPageSize);
 
   const partnerColumns: Column<PartnerItem>[] = [
@@ -714,7 +740,7 @@ export default function PartnersPage() {
       `Bynix: ${o.bynix.replace("_", " ")}`,
       o.clubError ? `Club: ${o.clubError}` : `Club: ${o.club.replace("_", " ")}${o.clubAccountId ? ` (ID ${o.clubAccountId})` : ""}`,
       t && t.channels > 0
-        ? `${t.channels} channel${t.channels === 1 ? "" : "s"}, ${t.sent} sent${t.lastSentAt ? `, last ${new Date(t.lastSentAt).toLocaleDateString()}` : ""}`
+        ? `${t.channels} channel${t.channels === 1 ? "" : "s"}, ${t.sent} sent${t.lastSentAt ? `, last ${fmtDate(t.lastSentAt)}` : ""}`
         : "No channel connected",
     ].join("\n");
     return (
@@ -755,12 +781,15 @@ export default function PartnersPage() {
         <button type="button" onClick={() => copyToClipboard(getLiveUrl(partner))} className={menuItem}>
           <Copy className="size-3.5 text-warm-gray" aria-hidden="true" /> Copy link
         </button>
-        <a href={`/admin/leads?partnerSlug=${partner.slug}`} className={menuItem}>
-          <Users className="size-3.5 text-warm-gray" aria-hidden="true" /> View leads
-        </a>
-        <a href={`/admin/partners/${partner._id}/revenue`} className={menuItem}>
+        {/* The leads screen belongs to full admins. */}
+        {!isSub && (
+          <Link href={`/admin/leads?partnerSlug=${partner.slug}`} className={menuItem}>
+            <Users className="size-3.5 text-warm-gray" aria-hidden="true" /> View leads
+          </Link>
+        )}
+        <Link href={`/admin/partners/${partner._id}/revenue`} className={menuItem}>
           <IndianRupee className="size-3.5 text-warm-gray" aria-hidden="true" /> Revenue details
-        </a>
+        </Link>
         <button type="button" onClick={() => setResetTarget(partner)} className={menuItem}>
           <KeyRound className="size-3.5 text-warm-gray" aria-hidden="true" /> Reset password
         </button>
@@ -824,7 +853,11 @@ export default function PartnersPage() {
         />
       </div>
 
-      {/* Mobile Sort bar */}
+      {/* Mobile search, filters and sort (the table has its own) */}
+      <div className="space-y-3 md:hidden">
+        <SearchInput placeholder="Search partners" value={partnerSearch} onClear={() => { setPartnerSearch(""); setPartnerPage(1); }} onChange={(e) => { setPartnerSearch(e.target.value); setPartnerPage(1); }} />
+        <UnifiedFilterBar filters={visibleFilters} onClearAll={clearPartnerFilters} className="border-t-0 pt-0" />
+      </div>
       <div className="flex items-center justify-end gap-2 md:hidden">
         <span className="text-xs font-medium text-warm-gray">Sort by</span>
         <NativeSelect
@@ -899,8 +932,10 @@ export default function PartnersPage() {
             icon={<UserCheck className="size-5" strokeWidth={1.5} aria-hidden="true" />}
             action={<Button size="sm" onClick={openCreateModal}>Add New Partner</Button>}
           />
+        ) : sorted.length === 0 ? (
+          <EmptyState title="No partners match these filters" description="Change or clear the filters to see more." icon={<UserCheck className="size-5" strokeWidth={1.5} aria-hidden="true" />} action={<Button variant="secondary" size="sm" onClick={clearPartnerFilters}>Clear filters</Button>} />
         ) : (
-          sorted.map((partner) => {
+          pagedPartners.map((partner) => {
             const liveUrl = getLiveUrl(partner);
             return (
               <Card key={partner._id} className="space-y-3 p-4">
@@ -938,7 +973,7 @@ export default function PartnersPage() {
                   ) : (
                     <Badge variant="warn">No Telegram</Badge>
                   )}
-                  <span>{new Date(partner.createdAt).toLocaleDateString()}</span>
+                  <span>{fmtDate(partner.createdAt)}</span>
                 </div>
 
                 <div>{renderOnboarding(partner)}</div>
@@ -978,6 +1013,9 @@ export default function PartnersPage() {
               </Card>
             );
           })
+        )}
+        {sorted.length > partnerPageSize && (
+          <Pagination page={partnerPage} totalPages={Math.ceil(sorted.length / partnerPageSize)} total={sorted.length} pageSize={partnerPageSize} onPageChange={setPartnerPage} itemLabel="partners" />
         )}
       </div>
 
@@ -1407,6 +1445,11 @@ export default function PartnersPage() {
 
         {hasDesign && designSeen && (
           <div hidden={tab !== "design"} className="py-6">
+            {design?.error ? (
+              <ErrorState message={design.error} onRetry={() => { setDesign(null); setDesignTry((n) => n + 1); }} />
+            ) : !design?.partner ? (
+              <div className="space-y-3" aria-busy="true" aria-label="Loading the page design"><Skeleton className="h-10" /><Skeleton className="h-64" /></div>
+            ) : (
             <SectionControlsPanel
               key={editingPartner._id}
               mode="admin"
@@ -1415,20 +1458,21 @@ export default function PartnersPage() {
               partnerSlug={slug || editingPartner.slug}
               partnerTagline={tagline}
               partnerBio={mentorBio}
-              heroMedia={editingPartner.heroMedia}
+              heroMedia={design.partner.heroMedia}
               primaryColor={primaryColor}
               testimonials={testimonials}
-              contentConfig={editingPartner.contentConfig}
-              sectionOrder={editingPartner.sectionOrder}
-              layoutConfig={editingPartner.layoutConfig}
-              themeConfig={editingPartner.themeConfig}
-              originalLayoutConfig={editingPartner.originalLayoutConfig}
-              sectionHistory={editingPartner.sectionHistory}
-              lockedSections={editingPartner.lockedSections}
+              contentConfig={design.partner.contentConfig}
+              sectionOrder={design.partner.sectionOrder}
+              layoutConfig={design.partner.layoutConfig}
+              themeConfig={design.partner.themeConfig}
+              originalLayoutConfig={design.partner.originalLayoutConfig}
+              sectionHistory={design.partner.sectionHistory}
+              lockedSections={design.partner.lockedSections}
               onUpdated={() => {
                 void reload();
               }}
             />
+            )}
           </div>
         )}
       </FormModal>

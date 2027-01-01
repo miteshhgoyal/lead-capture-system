@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Button, Card, CardHeader, DatePickerTrigger, Switch } from "@/components/admin/AdminPrimitives";
+import { useState } from "react";
+import { Button, Card, CardHeader, DatePickerTrigger, ErrorState, Skeleton, Switch } from "@/components/admin/AdminPrimitives";
 import { useToast } from "@/components/admin/Toast";
+import { useApi } from "@/lib/use-api";
 
 interface Rules {
   useDateWindow: boolean;
@@ -14,26 +15,16 @@ interface Rules {
 /** Global rules for which payments count as partner revenue (applies everywhere: partners table, portal, payments). */
 export function RevenueRulesCard({ onSaved }: { onSaved?: () => void }) {
   const { showToast } = useToast();
-  const [r, setR] = useState<Rules>({ useDateWindow: false, startDate: null, endDate: null, afterLeadOnly: false });
-  const [summary, setSummary] = useState("");
+  const { data, error, reload, mutate } = useApi<{ rules: Rules; summary: string }>("/api/admin/revenue-rules");
+  // Unsaved edits sit on top of the saved rules.
+  const [draft, setDraft] = useState<Partial<Rules> | null>(null);
   const [saving, setSaving] = useState(false);
-  const [dirty, setDirty] = useState(false);
-
-  useEffect(() => {
-    fetch("/api/admin/revenue-rules", { cache: "no-store" })
-      .then((x) => x.json())
-      .then((d) => {
-        if (d.ok) {
-          setR(d.rules);
-          setSummary(d.summary);
-        }
-      })
-      .catch(() => {});
-  }, []);
+  const r: Rules = { useDateWindow: false, startDate: null, endDate: null, afterLeadOnly: false, ...data?.rules, ...draft };
+  const summary = data?.summary ?? "";
+  const dirty = draft !== null;
 
   const set = (p: Partial<Rules>) => {
-    setR((o) => ({ ...o, ...p }));
-    setDirty(true);
+    setDraft((o) => ({ ...o, ...p }));
   };
 
   const save = async () => {
@@ -46,9 +37,8 @@ export function RevenueRulesCard({ onSaved }: { onSaved?: () => void }) {
       });
       const d = await res.json();
       if (!d.ok) throw new Error(d.error);
-      setR(d.rules);
-      setSummary(d.summary);
-      setDirty(false);
+      mutate((old) => ({ ...old, rules: d.rules, summary: d.summary }));
+      setDraft(null);
       showToast("Revenue rules saved – all revenue numbers recalculated", "success");
       onSaved?.();
     } catch (e) {
@@ -57,6 +47,10 @@ export function RevenueRulesCard({ onSaved }: { onSaved?: () => void }) {
       setSaving(false);
     }
   };
+
+  // Never show switches that look off while the real rules are unknown.
+  if (error && !data) return <ErrorState title="Could not load the revenue rules" message={error} onRetry={() => void reload()} />;
+  if (!data) return <Skeleton className="h-56 rounded-xl" />;
 
   return (
     <Card className="space-y-4">

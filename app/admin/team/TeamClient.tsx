@@ -1,33 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { Button, Card, ErrorState, Field, Input, PageHeader, Skeleton } from "@/components/admin/AdminPrimitives";
 import { useToast } from "@/components/admin/Toast";
 import { TeamTree, TreeTotalsRow } from "@/components/admin/TeamTree";
+import { useApi } from "@/lib/use-api";
 import type { AdminTree } from "@/lib/admin-tree";
 
 export function TeamClient({ name }: { name: string }) {
   const { showToast } = useToast();
-  const [tree, setTree] = useState<AdminTree | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { data, error, reload } = useApi<{ tree: AdminTree }>("/api/admin/team");
+  const tree = data?.tree;
   const [pw, setPw] = useState({ current: "", next: "" });
   const [savingPw, setSavingPw] = useState(false);
-
-  const load = useCallback(async () => {
-    setError(null);
-    try {
-      const res = await fetch("/api/admin/team", { cache: "no-store" });
-      const data = await res.json();
-      if (!res.ok || !data.ok) throw new Error(data.error || "Could not load your tree");
-      setTree(data.tree);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load your tree");
-    }
-  }, []);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   const changePassword = async () => {
     if (pw.next.length < 8) return showToast("New password must be at least 8 characters.", "error");
@@ -53,7 +38,7 @@ export function TeamClient({ name }: { name: string }) {
     <div className="space-y-6">
       <PageHeader title="My tree" description={`${name}, your sub-admins and your partners.`} />
       {error ? (
-        <ErrorState title="Could not load your tree" message={error} onRetry={() => void load()} />
+        <ErrorState title="Could not load your tree" message={error} onRetry={() => void reload()} />
       ) : !tree ? (
         <div className="space-y-3">
           <Skeleton className="h-20 rounded-xl" />

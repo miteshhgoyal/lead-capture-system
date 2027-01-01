@@ -17,11 +17,14 @@ import { checkMobile } from "@/lib/validation/contact";
 import { claimSignupChannel, pendingSignupChannel } from "@/lib/signup-channel";
 import { emailVerified, phoneVerified, verificationPolicy } from "@/lib/contact-verification";
 
+/** Page designs: about 15 KB per partner and only needed by the Design tab, which loads one partner (GET /api/admin/partners/[id]). */
+const HEAVY = "-layoutConfig -originalLayoutConfig -sectionHistory -contentConfig -sectionOrder -heroMedia -brief -artDirection -variantConfig -seed -archetype -templateId";
+
 async function listPartners(admin: AdminClaims) {
   await dbConnect();
 
   const [partners, admins] = await Promise.all([
-    partnerScope(admin).then((f) => Partner.find(f).sort({ createdAt: -1 }).lean()),
+    partnerScope(admin).then((f) => Partner.find(f).select(HEAVY).sort({ createdAt: -1 }).lean()),
     AdminUser.find({}).select("name email role").lean(),
   ]);
   const adminNames = new Map(admins.map((a) => [String(a._id), { name: a.name || a.email, role: a.role }]));
@@ -43,7 +46,7 @@ async function listPartners(admin: AdminClaims) {
         },
       },
     ]),
-    getRevenueForPartners(partners),
+    getRevenueForPartners(),
     TelegramGroup.aggregate<{ _id: unknown; active: number; primary: number; lastSentAt: Date | null; sent: number }>([
       { $match: { active: true } },
       {
@@ -82,6 +85,7 @@ async function listPartners(admin: AdminClaims) {
     const creatorId = p.createdByAdminId ? String(p.createdByAdminId) : null;
     return {
       ...p,
+      themeConfig: p.themeConfig?.styleId ? { styleId: p.themeConfig.styleId } : null,
       _id: p._id.toString(),
       createdByAdminId: creatorId,
       createdByName: creatorId && adminNames.get(creatorId)?.role === "subadmin" ? adminNames.get(creatorId)!.name : null,

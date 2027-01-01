@@ -11,9 +11,11 @@ import {
 } from "@/components/admin/AdminPrimitives";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { UnifiedFilterBar, type UnifiedFilterDef } from "@/components/ui/UnifiedFilterBar";
+import { fmtDateTime } from "@/lib/app-time";
+import { useToast } from "@/components/admin/Toast";
 import { compactINR, formatINR } from "@/lib/format";
 import type { PaymentRow, PaymentsSummary } from "@/lib/partner-payments";
-import { useApi } from "@/lib/use-api";
+import { apiGet, useApi } from "@/lib/use-api";
 
 interface ApiResponse {
   ok?: boolean;
@@ -27,10 +29,9 @@ interface ApiResponse {
   products?: string[];
 }
 
-const fmtDate = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "–";
 
 export function PaymentsClient() {
+  const { showToast } = useToast();
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(25);
   const [refreshing, setRefreshing] = useState(false);
@@ -83,8 +84,11 @@ export function PaymentsClient() {
   const refreshSales = async () => {
     setRefreshing(true);
     try {
-      await fetch("/api/admin/payments?fresh=1&limit=1", { cache: "no-store" });
+      const fresh = await apiGet<ApiResponse>("/api/admin/payments?fresh=1&limit=5");
       await reload();
+      if (fresh.available === false) showToast("The Sales CRM could not be read. The numbers may be old.", "error");
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : "Could not refresh the payments.", "error");
     } finally {
       setRefreshing(false);
     }
@@ -186,7 +190,7 @@ export function PaymentsClient() {
   ];
 
   const columns: Column<PaymentRow>[] = [
-    { key: "paidAt", header: "Paid on", sortable: true, render: (r) => <span className="whitespace-nowrap text-xs text-mute tabular-nums">{fmtDate(r.paidAt)}</span> },
+    { key: "paidAt", header: "Paid on", sortable: true, render: (r) => <span className="whitespace-nowrap text-xs text-mute tabular-nums">{fmtDateTime(r.paidAt)}</span> },
     {
       key: "partnerName",
       header: "Partner",
@@ -215,7 +219,7 @@ export function PaymentsClient() {
           <div className="flex items-center gap-1.5 font-medium text-ink">
             <span className="truncate">{r.leadName}</span>
             {r.shared && (
-              <span title="This phone number is a lead of more than one partner; the payment is listed under each.">
+              <span title="This phone number is a lead of more than one partner; the payment counts only for the partner who brought the person first.">
                 <Badge variant="mute">Shared</Badge>
               </span>
             )}
@@ -242,7 +246,9 @@ export function PaymentsClient() {
       sortable: true,
       align: "right",
       render: (r) =>
-        r.sharePercent > 0 ? (
+        !r.owner ? (
+          <span className="text-xs text-mute" title="Another partner brought this person first, so this payment is not in the totals.">Not counted</span>
+        ) : r.sharePercent > 0 ? (
           <div className="tabular-nums">
             <div className="font-semibold text-ink">{formatINR(r.share)}</div>
             <div className="text-xs text-mute">{r.sharePercent}%</div>
@@ -262,7 +268,7 @@ export function PaymentsClient() {
         </div>
       ),
     },
-    { key: "leadCreatedAt", header: "Lead signed up", defaultVisible: false, render: (r) => <span className="whitespace-nowrap text-xs text-mute tabular-nums">{fmtDate(r.leadCreatedAt)}</span> },
+    { key: "leadCreatedAt", header: "Lead signed up", defaultVisible: false, render: (r) => <span className="whitespace-nowrap text-xs text-mute tabular-nums">{fmtDateTime(r.leadCreatedAt)}</span> },
   ];
 
   return (

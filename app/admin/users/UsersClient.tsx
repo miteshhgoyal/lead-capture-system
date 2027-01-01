@@ -175,7 +175,7 @@ export function UsersClient() {
                         <Badge variant={t.isActive ? "up" : "mute"}>{t.isActive ? "Active" : "Inactive"}</Badge>
                       </p>
                       <p className="truncate text-xs text-warm-gray">
-                        {t.email} · {t.lastLoginAt ? `last sign-in ${new Date(t.lastLoginAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}` : "never signed in"}
+                        {t.email} · {t.lastLoginAt ? `last sign-in ${new Date(t.lastLoginAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" })}` : "never signed in"}
                       </p>
                     </div>
                     <div className="flex gap-1">

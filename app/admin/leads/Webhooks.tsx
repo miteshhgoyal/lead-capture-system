@@ -232,7 +232,7 @@ Responses:
                   </Badge>
                 </div>
                 <p className="mt-0.5 text-xs text-mute">
-                  {h.partnerName || "No partner linked"} · Last lead: {h.lastLeadAt ? new Date(h.lastLeadAt).toLocaleDateString("en-IN") : "never"}
+                  {h.partnerName || "No partner linked"} · Last lead: {h.lastLeadAt ? new Date(h.lastLeadAt).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" }) : "never"}
                 </p>
               </div>
               <p className="text-xs tabular-nums text-mute">

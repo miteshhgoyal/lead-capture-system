@@ -1,6 +1,7 @@
 "use client";
 
-import { useDeferredValue, useEffect, useState, useCallback } from "react";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useState } from "react";
 import {
   Download,
   Eye,
@@ -28,7 +29,10 @@ import { useToast } from "@/components/admin/Toast";
 import { UnifiedFilterBar, type UnifiedFilterDef } from "@/components/ui/UnifiedFilterBar";
 import { CAPITAL_OPTIONS, EXPERIENCE_OPTIONS, INDIAN_STATES, OUTSIDE_INDIA, PROFESSION_OPTIONS, type LeadStatus } from "@/lib/validation/lead";
 import { LEAD_AGE_MAX, LEAD_AGE_MIN } from "@/lib/validation/lead-client";
+import { api, useOptions } from "@/components/hub/kit";
+import { fmtDate, fmtDateTime, fmtTime } from "@/lib/app-time";
 import { useApi } from "@/lib/use-api";
+import { useDebounced } from "@/lib/use-debounced";
 
 interface LeadItem {
   _id: string;
@@ -94,7 +98,9 @@ export function LeadsList() {
 
   // Filters
   const [search, setSearch] = useState("");
-  const [partnerFilter, setPartnerFilter] = useState("all");
+  // Arriving from Partners (?partnerSlug=...) starts with that partner chosen.
+  const linkedPartner = useSearchParams().get("partnerSlug");
+  const [partnerFilter, setPartnerFilter] = useState(linkedPartner || "all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [capitalFilter, setCapitalFilter] = useState("all");
   const [stateFilter, setStateFilter] = useState("all");
@@ -113,6 +119,8 @@ export function LeadsList() {
   // Selection & Bulk
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkStatus, setBulkStatus] = useState<LeadStatus>("contacted");
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
 
   // Lead Detail Drawer
   const [activeLead, setActiveLead] = useState<LeadItem | null>(null);
@@ -122,40 +130,42 @@ export function LeadsList() {
   // Delete Target
   const [deleteTarget, setDeleteTarget] = useState<LeadItem | null>(null);
 
-  // Pre-select the partner when arriving from the Performance/Partners page (?partnerSlug=...)
-  useEffect(() => {
-    const slug = new URLSearchParams(window.location.search).get("partnerSlug");
-    if (slug) setPartnerFilter(slug);
-  }, []);
-
-  // Partners for the filter dropdown (shared with the Partners page cache).
-  const partnersList = useApi<{ partners: { slug: string; name: string }[] }>("/api/admin/partners").data?.partners ?? [];
+  const partnersList = useOptions().data?.partners ?? [];
+  // Typed values wait for a pause, so one search is one request.
+  const q = useDebounced(search.trim());
+  const ageFrom = useDebounced(minAge);
+  const ageTo = useDebounced(maxAge);
 
   /** Shared by the table request and the export link, so the CSV always matches what is on screen. */
-  const applyFilterParams = useCallback((q: URLSearchParams) => {
-    if (search.trim()) q.set("q", search.trim());
-    if (partnerFilter !== "all") q.set("partnerSlug", partnerFilter);
-    if (statusFilter !== "all") q.set("status", statusFilter);
-    if (capitalFilter !== "all") q.set("capital", capitalFilter);
-    if (stateFilter !== "all") q.set("state", stateFilter);
-    if (experienceFilter !== "all") q.set("experience", experienceFilter);
-    if (countryFilter !== "all") q.set("country", countryFilter);
-    if (professionFilter !== "all") q.set("profession", professionFilter);
-    if (sourceFilter !== "all") q.set("source", sourceFilter);
-    if (deviceFilter !== "all") q.set("device", deviceFilter);
-    if (duplicateFilter !== "all") q.set("duplicate", duplicateFilter);
-    if (utmFilter !== "all") q.set("utm_source", utmFilter);
-    if (minAge) q.set("minAge", minAge);
-    if (maxAge) q.set("maxAge", maxAge);
-    if (startDate) q.set("startDate", startDate);
-    if (endDate) q.set("endDate", endDate);
-  }, [search, partnerFilter, statusFilter, capitalFilter, stateFilter, experienceFilter, countryFilter, professionFilter, sourceFilter, deviceFilter, duplicateFilter, utmFilter, minAge, maxAge, startDate, endDate]);
+  const applyFilterParams = useCallback((out: URLSearchParams) => {
+    if (q) out.set("q", q);
+    if (partnerFilter !== "all") out.set("partnerSlug", partnerFilter);
+    if (statusFilter !== "all") out.set("status", statusFilter);
+    if (capitalFilter !== "all") out.set("capital", capitalFilter);
+    if (stateFilter !== "all") out.set("state", stateFilter);
+    if (experienceFilter !== "all") out.set("experience", experienceFilter);
+    if (countryFilter !== "all") out.set("country", countryFilter);
+    if (professionFilter !== "all") out.set("profession", professionFilter);
+    if (sourceFilter !== "all") out.set("source", sourceFilter);
+    if (deviceFilter !== "all") out.set("device", deviceFilter);
+    if (duplicateFilter !== "all") out.set("duplicate", duplicateFilter);
+    if (utmFilter !== "all") out.set("utm_source", utmFilter);
+    if (ageFrom) out.set("minAge", ageFrom);
+    if (ageTo) out.set("maxAge", ageTo);
+    if (startDate) out.set("startDate", startDate);
+    if (endDate) out.set("endDate", endDate);
+  }, [q, partnerFilter, statusFilter, capitalFilter, stateFilter, experienceFilter, countryFilter, professionFilter, sourceFilter, deviceFilter, duplicateFilter, utmFilter, ageFrom, ageTo, startDate, endDate]);
 
   const params = new URLSearchParams({ page: String(page), limit: String(limit) });
   applyFilterParams(params);
-  // Typing in the search box stays smooth; the request follows.
-  const url = useDeferredValue(`/api/admin/leads?${params.toString()}`);
-  const { data, loading, error, reload, mutate } = useApi<LeadList>(url);
+  const url = `/api/admin/leads?${params.toString()}`;
+  const { data, loading, fetching, error, reload, mutate } = useApi<LeadList>(url);
+  // A selection belongs to the rows it was made on: never carry it to another page or filter.
+  const [selectedOn, setSelectedOn] = useState(url);
+  if (selectedOn !== url) {
+    setSelectedOn(url);
+    setSelectedIds(new Set());
+  }
   const leads = data?.leads ?? [];
   const totalLeads = data?.pagination.total ?? 0;
   const totalPages = data?.pagination.totalPages ?? 1;
@@ -163,23 +173,17 @@ export function LeadsList() {
   const facets = data?.facets ?? { countries: ["India"], professions: [...PROFESSION_OPTIONS], utmSources: [] };
   const patchLead = (id: string, change: Partial<LeadItem>) => mutate((d) => ({ ...d, leads: d.leads.map((l) => (l._id === id ? { ...l, ...change } : l)) }));
 
+  const failed = (e: unknown, what: string) => showToast(e instanceof Error ? e.message : what, "error");
+
   const handleStatusChange = async (leadId: string, newStatus: LeadStatus) => {
     try {
-      const res = await fetch(`/api/admin/leads/${leadId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: newStatus }),
-      });
-      if (res.ok) {
-        patchLead(leadId, { status: newStatus });
-        void reload();
-        if (activeLead && activeLead._id === leadId) {
-          setActiveLead((prev) => (prev ? { ...prev, status: newStatus } : null));
-        }
-        showToast(`Lead status updated to "${newStatus}"`, "success");
-      }
-    } catch {
-      showToast("Failed to update status", "error");
+      await api(`/api/admin/leads/${leadId}`, { method: "PATCH", body: { status: newStatus } });
+      patchLead(leadId, { status: newStatus });
+      setActiveLead((prev) => (prev?._id === leadId ? { ...prev, status: newStatus } : prev));
+      showToast(`Lead status updated to "${newStatus}"`, "success");
+      void reload();
+    } catch (e) {
+      failed(e, "Failed to update status");
     }
   };
 
@@ -187,19 +191,13 @@ export function LeadsList() {
     if (!activeLead) return;
     setSavingNotes(true);
     try {
-      const res = await fetch(`/api/admin/leads/${activeLead._id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ notes: editNotes }),
-      });
-      if (res.ok) {
-        patchLead(activeLead._id, { notes: editNotes });
-        void reload();
-        setActiveLead((prev) => (prev ? { ...prev, notes: editNotes } : null));
-        showToast("Notes updated", "success");
-      }
-    } catch {
-      showToast("Failed to update notes", "error");
+      await api(`/api/admin/leads/${activeLead._id}`, { method: "PATCH", body: { notes: editNotes } });
+      patchLead(activeLead._id, { notes: editNotes });
+      setActiveLead((prev) => (prev ? { ...prev, notes: editNotes } : null));
+      showToast("Notes updated", "success");
+      void reload();
+    } catch (e) {
+      failed(e, "Failed to update notes");
     } finally {
       setSavingNotes(false);
     }
@@ -208,14 +206,12 @@ export function LeadsList() {
   const handleDeleteLead = async () => {
     if (!deleteTarget) return;
     try {
-      const res = await fetch(`/api/admin/leads/${deleteTarget._id}`, { method: "DELETE" });
-      if (res.ok) {
-        mutate((d) => ({ ...d, leads: d.leads.filter((l) => l._id !== deleteTarget._id) }));
-        void reload();
-        showToast("Lead deleted", "success");
-      }
-    } catch {
-      showToast("Failed to delete lead", "error");
+      await api(`/api/admin/leads/${deleteTarget._id}`, { method: "DELETE" });
+      mutate((d) => ({ ...d, leads: d.leads.filter((l) => l._id !== deleteTarget._id) }));
+      showToast("Lead deleted", "success");
+      void reload();
+    } catch (e) {
+      failed(e, "Failed to delete lead");
     } finally {
       setDeleteTarget(null);
     }
@@ -223,49 +219,36 @@ export function LeadsList() {
 
   const handleBulkStatusUpdate = async () => {
     if (selectedIds.size === 0) return;
+    setBulkBusy(true);
     try {
-      const res = await fetch("/api/admin/leads", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ids: Array.from(selectedIds),
-          status: bulkStatus,
-        }),
-      });
-      const data = await res.json();
-      if (res.ok && data.ok) {
-        showToast(`Updated ${data.modifiedCount} leads to "${bulkStatus}"`, "success");
-        setSelectedIds(new Set());
-        void reload();
-      }
-    } catch {
-      showToast("Bulk update failed", "error");
+      const done = await api<{ modifiedCount: number }>("/api/admin/leads", { method: "PATCH", body: { ids: [...selectedIds], status: bulkStatus } });
+      showToast(`Updated ${done.modifiedCount} leads to "${bulkStatus}"`, "success");
+      setSelectedIds(new Set());
+      void reload();
+    } catch (e) {
+      failed(e, "Bulk update failed");
+    } finally {
+      setBulkBusy(false);
     }
   };
 
   const handleBulkDelete = async () => {
-    if (selectedIds.size === 0) return;
-    if (!confirm(`Are you sure you want to delete ${selectedIds.size} selected leads?`)) return;
-
+    setBulkBusy(true);
     try {
-      const res = await fetch("/api/admin/leads", {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ids: Array.from(selectedIds) }),
-      });
-      const data = await res.json();
-      if (res.ok && data.ok) {
-        showToast(`Deleted ${data.deletedCount} leads`, "success");
-        setSelectedIds(new Set());
-        void reload();
-      }
-    } catch {
-      showToast("Bulk delete failed", "error");
+      const done = await api<{ deletedCount: number }>("/api/admin/leads", { method: "DELETE", body: { ids: [...selectedIds] } });
+      showToast(`Deleted ${done.deletedCount} leads`, "success");
+      setSelectedIds(new Set());
+      void reload();
+    } catch (e) {
+      failed(e, "Bulk delete failed");
+    } finally {
+      setBulkBusy(false);
+      setConfirmBulkDelete(false);
     }
   };
 
   const toggleSelectAll = () => {
-    if (selectedIds.size === leads.length && leads.length > 0) {
+    if (allSelected) {
       setSelectedIds(new Set());
     } else {
       setSelectedIds(new Set(leads.map((l) => l._id)));
@@ -292,7 +275,7 @@ export function LeadsList() {
     setEditNotes(lead.notes || "");
   };
 
-  const allSelected = leads.length > 0 && selectedIds.size === leads.length;
+  const allSelected = leads.length > 0 && leads.every((l) => selectedIds.has(l._id));
   const hasFilters = Boolean(
     search || minAge || maxAge || startDate || endDate ||
     [partnerFilter, statusFilter, capitalFilter, stateFilter, experienceFilter, countryFilter, professionFilter, sourceFilter, deviceFilter, duplicateFilter, utmFilter].some((v) => v !== "all")
@@ -591,8 +574,8 @@ export function LeadsList() {
       sortable: false,
       render: (lead) => (
         <div className="whitespace-nowrap text-xs tabular-nums">
-          <div className="text-ink-black">{new Date(lead.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "2-digit" })}</div>
-          <div className="text-warm-gray">{new Date(lead.createdAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</div>
+          <div className="text-ink-black">{fmtDate(lead.createdAt)}</div>
+          <div className="text-warm-gray">{fmtTime(lead.createdAt)}</div>
         </div>
       ),
     },
@@ -640,7 +623,7 @@ export function LeadsList() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-warm-gray">{`${totalLeads.toLocaleString()} registrations. Click a row for full details.`}</p>
+        <p className="text-sm text-warm-gray">{`${totalLeads.toLocaleString("en-IN")} ${hasFilters ? "matching registrations" : "registrations"}. Click a row for full details.`}</p>
         <a href={getExportUrl()} download>
           <Button variant="soft" size="md" icon={<Download className="size-4" strokeWidth={1.35} aria-hidden="true" />}>
             Export Data
@@ -691,10 +674,10 @@ export function LeadsList() {
               <option value="joined">Mark Joined</option>
               <option value="not-interested">Mark Not Interested</option>
             </NativeSelect>
-            <Button size="sm" onClick={handleBulkStatusUpdate}>
+            <Button size="sm" onClick={handleBulkStatusUpdate} loading={bulkBusy && !confirmBulkDelete}>
               Apply Status
             </Button>
-            <Button size="sm" variant="danger" onClick={handleBulkDelete}>
+            <Button size="sm" variant="danger" onClick={() => setConfirmBulkDelete(true)} disabled={bulkBusy}>
               Delete Selected
             </Button>
           </div>
@@ -709,8 +692,8 @@ export function LeadsList() {
           <ErrorState message={error} onRetry={() => void reload()} />
         ) : leads.length === 0 ? (
           <EmptyState
-            title="No leads found"
-            description="No leads match your current filters."
+            title={hasFilters ? "No leads match these filters" : "No leads yet"}
+            description={hasFilters ? "Change or reset the filters to see more." : "New registrations appear here."}
             icon={<Users className="size-5" strokeWidth={1.5} aria-hidden="true" />}
             action={hasFilters ? <Button variant="secondary" size="sm" onClick={resetFilters}>Reset filters</Button> : undefined}
           />
@@ -751,8 +734,7 @@ export function LeadsList() {
                         {lead.isDuplicate && <Badge variant="warn">DUP</Badge>}
                       </div>
                       <div className="mt-0.5 text-xs text-mute tabular-nums">
-                        {new Date(lead.createdAt).toLocaleDateString()}{" "}
-                        {new Date(lead.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                        {fmtDateTime(lead.createdAt)}
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center">
@@ -841,6 +823,7 @@ export function LeadsList() {
           page={page}
           pageSize={limit}
           loading={loading}
+          isFetching={fetching}
           error={error}
           onRetry={() => void reload()}
           getRowId={(l) => l._id}
@@ -859,7 +842,7 @@ export function LeadsList() {
           }}
           searchPlaceholder="Search by name, phone, email…"
           toolbar={<UnifiedFilterBar filters={leadFilters} onClearAll={resetFilters} />}
-          emptyMessage="No leads match your current filters."
+          emptyMessage={hasFilters ? "No leads match these filters." : "No leads yet."}
         />
       </div>
 
@@ -940,6 +923,17 @@ export function LeadsList() {
           </div>
         )}
       </Drawer>
+
+      <ConfirmDialog
+        isOpen={confirmBulkDelete}
+        title={`Delete ${selectedIds.size} ${selectedIds.size === 1 ? "lead" : "leads"}?`}
+        description="The selected leads are removed for good. This cannot be undone."
+        confirmText="Delete leads"
+        danger
+        loading={bulkBusy}
+        onConfirm={() => void handleBulkDelete()}
+        onCancel={() => setConfirmBulkDelete(false)}
+      />
 
       {/* Delete Confirmation */}
       <ConfirmDialog

@@ -58,6 +58,7 @@ import { slugify, isReservedSlug } from "@/lib/validation/partner";
 import { DEFAULT_LANDING_ACCENT, getReadableTextColor } from "@/lib/theme-utils";
 import { compactINR, formatINR } from "@/lib/format";
 import { PhoneInput, isValidMobile } from "@/components/partner/ContactFields";
+import { ShufflePreview } from "@/components/landing/pro/LayoutPreviewDrawer";
 import { SectionControlsPanel } from "@/components/landing/pro/SectionControlsPanel";
 import type { HeroMedia } from "@/lib/page-builder/image-heroes";
 import type {
@@ -412,24 +413,6 @@ export default function PartnersPage() {
       showToast("Network error", "error");
     } finally {
       setDeleteTarget(null);
-    }
-  };
-
-  const handleRegenerate = async () => {
-    if (!regenTarget) return;
-    try {
-      const res = await fetch(`/api/admin/partners/${regenTarget._id}/regenerate`, { method: "POST" });
-      const json = await res.json();
-      if (res.ok && json.ok) {
-        showToast(`New page generated for ${regenTarget.name}`, "success");
-        void reload();
-      } else {
-        showToast(json.error || "Failed to regenerate page", "error");
-      }
-    } catch {
-      showToast("Network error", "error");
-    } finally {
-      setRegenTarget(null);
     }
   };
 
@@ -1513,15 +1496,18 @@ export default function PartnersPage() {
         }}
       />
 
-      <ConfirmDialog
-        isOpen={!!regenTarget}
-        title="Regenerate Page"
-        description={`Pick a brand new layout, copy, theme and section order for "${regenTarget?.name}"? The current look will be replaced.`}
-        confirmText="Regenerate"
-        variant="primary"
-        onConfirm={handleRegenerate}
-        onCancel={() => setRegenTarget(null)}
-      />
+      {regenTarget && (
+        <ShufflePreview
+          partnerId={regenTarget._id}
+          name={regenTarget.name}
+          onClose={() => setRegenTarget(null)}
+          onPublished={() => {
+            showToast(`New page published for ${regenTarget.name}`, "success");
+            setRegenTarget(null);
+            void reload();
+          }}
+        />
+      )}
 
       <ConfirmDialog
         isOpen={!!deleteTarget}

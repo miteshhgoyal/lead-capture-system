@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Check, Copy, ExternalLink, Shuffle } from "lucide-react";
 import { Button, Card } from "@/components/admin/AdminPrimitives";
 import { useToast } from "@/components/admin/Toast";
+import { ShufflePreview } from "@/components/landing/pro/LayoutPreviewDrawer";
 import { PARTNER_PAGE_EDITING } from "@/lib/partner-features";
 
 /** Public link of the partner with copy / open / shuffle-layout actions. */
@@ -12,7 +13,7 @@ export function ShareLinkCard({ slug, bare = false }: { slug: string; bare?: boo
   const router = useRouter();
   const { showToast } = useToast();
   const [copied, setCopied] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [shuffling, setShuffling] = useState(false);
   const path = `/${slug}`;
 
   const copy = async () => {
@@ -22,24 +23,6 @@ export function ShareLinkCard({ slug, bare = false }: { slug: string; bare?: boo
       setTimeout(() => setCopied(false), 1500);
     } catch {
       showToast("Could not copy. Copy the link manually.", "error");
-    }
-  };
-
-  const shuffle = async () => {
-    setBusy(true);
-    try {
-      const res = await fetch("/api/partner/shuffle", { method: "POST" });
-      const data = (await res.json()) as { ok?: boolean; error?: string };
-      if (res.ok && data.ok) {
-        showToast("Your page has a brand new Pro layout.", "success");
-        router.refresh();
-      } else {
-        showToast(data.error ?? "Could not shuffle.", "error");
-      }
-    } catch {
-      showToast("Network error. Please try again.", "error");
-    } finally {
-      setBusy(false);
     }
   };
 
@@ -73,15 +56,24 @@ export function ShareLinkCard({ slug, bare = false }: { slug: string; bare?: boo
         <Button
           variant="secondary"
           size="sm"
-          onClick={shuffle}
-          loading={busy}
+          onClick={() => setShuffling(true)}
           className="w-full sm:w-auto"
           icon={<Shuffle className="size-3.5" strokeWidth={1.35} aria-hidden="true" />}
         >
-          {busy ? "Shuffling…" : "Shuffle layout"}
+          Shuffle layout
         </Button>
         )}
       </div>
+      {shuffling && (
+        <ShufflePreview
+          onClose={() => setShuffling(false)}
+          onPublished={() => {
+            setShuffling(false);
+            showToast("Your new page is live.", "success");
+            router.refresh();
+          }}
+        />
+      )}
     </div>
   );
 

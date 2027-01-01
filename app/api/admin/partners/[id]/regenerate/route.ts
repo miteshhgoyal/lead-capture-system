@@ -5,6 +5,7 @@ import { dbConnect } from "@/lib/db";
 import { Partner } from "@/lib/models/Partner";
 import { canAccessPartner } from "@/lib/admin-scope";
 import { requireAdmin } from "@/lib/admin-auth";
+import { parseSeed } from "@/lib/page-builder/draft";
 import { regeneratePartnerPage } from "@/lib/page-builder/persist";
 
 /** Admin only: re-rolls this partner's landing page (new seed, layouts, copy, theme and section order). */
@@ -18,9 +19,12 @@ export async function POST(_req: Request, props: { params: Promise<{ id: string 
       return NextResponse.json({ ok: false, error: "Invalid ID" }, { status: 400 });
     }
 
-    const body = (await _req.json().catch(() => ({}))) as { archetype?: "webinar" | "dev-tool" | "consumer-app" | "portfolio" | "local-service" | "editorial-luxury" };
+    const body = (await _req.json().catch(() => ({}))) as { seed?: unknown; archetype?: "webinar" | "dev-tool" | "consumer-app" | "portfolio" | "local-service" | "editorial-luxury" };
+    const seed = parseSeed(body?.seed);
     const config = await regeneratePartnerPage(id, {
       pro: true,
+      // The seed of the preview on screen, so what was seen is what is published.
+      ...(seed === undefined ? {} : { seed }),
       ...(body?.archetype ? { archetype: body.archetype } : {}),
     });
     if (!config) {

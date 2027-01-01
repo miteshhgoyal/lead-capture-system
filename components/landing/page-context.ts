@@ -1,4 +1,5 @@
 import type { LogoStyle } from "@/lib/logo-style";
+import type { IPartner } from "@/lib/models/Partner";
 import type { PageStyle } from "@/lib/page-style";
 import type { ColorMode } from "@/lib/color-mode";
 import type { SiteSettingsData } from "@/lib/defaults";
@@ -38,6 +39,27 @@ export interface PartnerView {
   introVideoUrl?: string;
   heroMedia?: HeroMedia | null;
   socialLinks?: PartnerSocialLinks;
+}
+
+/** Picks the fields a page needs from a stored partner. */
+export function toPartnerView(partner: IPartner): PartnerView {
+  return {
+    name: partner.name,
+    slug: partner.slug,
+    telegramLink: partner.telegramLink,
+    whatsappLink: partner.whatsappGroupLink,
+    tagline: partner.tagline,
+    mentorBio: partner.mentorBio,
+    logoUrl: partner.logoUrl,
+    logoStyle: partner.logoStyle,
+    pageStyle: partner.pageStyle,
+    colorMode: partner.colorMode,
+    theme: { primaryColor: partner.theme?.primaryColor },
+    testimonials: (partner.testimonials ?? []).map((t) => ({ name: t.name, role: t.role, quote: t.quote })),
+    introVideoUrl: partner.introVideoUrl,
+    heroMedia: partner.heroMedia,
+    socialLinks: partner.socialLinks,
+  };
 }
 
 /** A saved page: which variant per section, what copy, which theme, in what order. */

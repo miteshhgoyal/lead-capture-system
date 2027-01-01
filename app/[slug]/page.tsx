@@ -6,7 +6,7 @@ import { Partner, type IPartner } from "@/lib/models/Partner";
 import { getSettings } from "@/lib/settings";
 import { isReservedSlug } from "@/lib/validation/partner";
 import { ensurePartnerPage } from "@/lib/page-builder/persist";
-import { resolvePage, type PartnerView } from "@/components/landing/page-context";
+import { resolvePage, toPartnerView } from "@/components/landing/page-context";
 import { LandingPage } from "@/components/landing/LandingPage";
 import "@/components/landing/sections/hero-image.css";
 import { FontPairingShell } from "@/components/landing/pro/fonts/FontPairingShell";
@@ -43,26 +43,6 @@ const getPartnerPage = cache(async (slugParam: string) => {
     { l1TtlMs: 10_000, shouldCache: (v) => Boolean(v) }
   );
 });
-
-function toPartnerView(partner: IPartner): PartnerView {
-  return {
-    name: partner.name,
-    slug: partner.slug,
-    telegramLink: partner.telegramLink,
-    whatsappLink: partner.whatsappGroupLink,
-    tagline: partner.tagline,
-    mentorBio: partner.mentorBio,
-    logoUrl: partner.logoUrl,
-    logoStyle: partner.logoStyle,
-    pageStyle: partner.pageStyle,
-    colorMode: partner.colorMode,
-    theme: { primaryColor: partner.theme?.primaryColor },
-    testimonials: (partner.testimonials ?? []).map((t) => ({ name: t.name, role: t.role, quote: t.quote })),
-    introVideoUrl: partner.introVideoUrl,
-    heroMedia: partner.heroMedia,
-    socialLinks: partner.socialLinks,
-  };
-}
 
 export async function generateMetadata(props: PartnerPageProps): Promise<Metadata> {
   const params = await props.params;

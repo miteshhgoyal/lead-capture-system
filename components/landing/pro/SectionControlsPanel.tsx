@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Lock, RotateCcw, Shuffle, Sparkles, Unlock, Undo2 } from "lucide-react";
 import { DEFAULT_SETTINGS } from "@/lib/defaults";
 import { buildContent, LEGACY_SECTION_ORDER } from "@/lib/page-builder/generate";
-import { describeVariant, getAvailableVariantsForSection, type PartnerLayoutState } from "@/lib/page-builder/section-ops";
+import { describeVariant, getAvailableVariantsForSection, pickNextSectionVariant, type PartnerLayoutState } from "@/lib/page-builder/section-ops";
 import { PRO_STYLES } from "@/lib/page-builder/styles";
 import { buildThemeVars, LEGACY_THEME } from "@/lib/page-builder/theme";
 import {
@@ -19,9 +19,9 @@ import {
   type ThemeConfig,
 } from "@/lib/page-builder/types";
 import { findImageHero, type HeroMedia } from "@/lib/page-builder/image-heroes";
-import { resolvePage, type PagePlan } from "../page-context";
-import { RenderSection } from "../registry";
+import { resolvePage } from "../page-context";
 import { ImageHeroControls } from "./ImageHeroControls";
+import { LayoutPreviewDrawer, ShufflePreview, type LayoutDraft } from "./LayoutPreviewDrawer";
 
 interface Props {
   mode: "partner" | "admin";
@@ -69,13 +69,13 @@ const SECTION_TITLE: Record<SectionKey, string> = {
   footer: "Footer",
 };
 
-interface PreviewState {
-  section: SectionKey;
-  variantId: string;
-  label: string;
-  description: string;
-  tried: string[];
-}
+const draftTitle = (draft: Trial) =>
+  draft.kind === "style"
+    ? `Page style: ${PRO_STYLES.find((s) => s.id === draft.styleId)?.name ?? draft.styleId}`
+    : `${SECTION_TITLE[draft.section]}: ${describeVariant(draft.variantId, draft.section).label}`;
+
+/** Changes tried so far; the last one is on screen. */
+type Trial = Exclude<LayoutDraft, { kind: "page" }>;
 
 export function SectionControlsPanel(props: Props) {
   const router = useRouter();
@@ -89,7 +89,10 @@ export function SectionControlsPanel(props: Props) {
 
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<{ kind: "info" | "error"; text: string } | null>(null);
-  const [preview, setPreview] = useState<PreviewState | null>(null);
+  const [trials, setTrials] = useState<Trial[]>([]);
+  const [publishError, setPublishError] = useState<string | null>(null);
+  const [shuffling, setShuffling] = useState(false);
+  const draft = trials[trials.length - 1];
 
   const shuffleEndpoint =
     props.mode === "partner"
@@ -99,9 +102,6 @@ export function SectionControlsPanel(props: Props) {
     props.mode === "partner"
       ? "/api/partner/page/section-choose"
       : `/api/admin/partners/${props.partnerId}/section-choose`;
-  const fullShuffleEndpoint =
-    props.mode === "partner" ? "/api/partner/shuffle" : `/api/admin/partners/${props.partnerId}/regenerate`;
-
   const state: PartnerLayoutState = useMemo(
     () => ({
       layoutConfig,
@@ -118,28 +118,6 @@ export function SectionControlsPanel(props: Props) {
     const order = props.sectionOrder && props.sectionOrder.length > 0 ? props.sectionOrder : LEGACY_SECTION_ORDER;
     return order.filter((k) => (ALL_SECTION_KEYS as readonly string[]).includes(k));
   }, [props.sectionOrder]);
-
-  const previewResolved = useMemo(() => {
-    if (!preview) return null;
-    const plan: PagePlan = {
-      layoutConfig: { ...layoutConfig, [preview.section]: preview.variantId },
-      contentConfig: props.contentConfig ?? buildContent(() => 0),
-      themeConfig,
-      sectionOrder: orderedSections,
-    };
-    return resolvePage({
-      partner: {
-        name: props.partnerName,
-        slug: props.partnerSlug,
-        theme: { primaryColor: props.primaryColor },
-        testimonials: props.testimonials ?? [{ name: "Learner Note", quote: "Clear structured framework." }],
-      },
-      settings: DEFAULT_SETTINGS,
-      isCustomPartner: true,
-      plan,
-      preview: true,
-    });
-  }, [preview, layoutConfig, props.contentConfig, themeConfig, orderedSections, props.partnerName, props.partnerSlug, props.primaryColor, props.testimonials]);
 
   /** Hero copy and context for the image hero preview, resolved exactly like the public page. */
   const heroResolved = useMemo(
@@ -181,82 +159,61 @@ export function SectionControlsPanel(props: Props) {
     router.refresh();
   };
 
-  const handleShufflePreview = async (section: SectionKey, excludeList: string[] = []) => {
-    setBusyKey(`shuffle:${section}`);
+  const startPreview = (trial: Trial) => {
     setStatusMsg(null);
-    try {
-      const res = await fetch(shuffleEndpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ section, action: "preview", exclude: excludeList }),
-      });
-      const data = (await res.json()) as {
-        ok?: boolean;
-        error?: string;
-        noAlternative?: boolean;
-        message?: string;
-        candidate?: { id: string; label: string; description: string };
-      };
-      if (!res.ok || !data.ok) {
-        setStatusMsg({ kind: "error", text: data.error ?? "Could not find another variant." });
-        return;
-      }
-      if (data.noAlternative || !data.candidate) {
-        setPreview(null);
-        setStatusMsg({
-          kind: "info",
-          text: data.message ?? `No other compatible variant is available for ${SECTION_TITLE[section]} in this style.`,
-        });
-        return;
-      }
-      setPreview({
-        section,
-        variantId: data.candidate.id,
-        label: data.candidate.label,
-        description: data.candidate.description,
-        tried: [...excludeList, data.candidate.id],
-      });
-    } catch {
-      setStatusMsg({ kind: "error", text: "Network error while loading variant preview." });
-    } finally {
-      setBusyKey(null);
+    setPublishError(null);
+    setTrials([trial]);
+  };
+  const closePreview = () => {
+    setTrials([]);
+    setPublishError(null);
+  };
+
+  /** Draws a layout for one section, skipping the ones already tried in this preview. */
+  const shuffleSection = (section: SectionKey, tried: Trial[] = []) => {
+    const exclude = tried.flatMap((t) => (t.kind === "section" ? [t.variantId] : []));
+    const next = pickNextSectionVariant(state, section, { exclude });
+    setPublishError(null);
+    if (next.ok) {
+      setStatusMsg(null);
+      setTrials([...tried, { kind: "section", section, variantId: next.variant.id }]);
+    } else if (tried.length) {
+      setPublishError("You have seen every layout that fits this style.");
+    } else {
+      setStatusMsg({ kind: "info", text: next.message });
     }
   };
 
-  const handleApplyPreview = async () => {
-    if (!preview) return;
-    setBusyKey(`apply:${preview.section}`);
-    setStatusMsg(null);
+  const handlePublish = async () => {
+    if (!draft) return;
+    setBusyKey("publish");
+    setPublishError(null);
     try {
-      const res = await fetch(shuffleEndpoint, {
+      const res = await fetch(chooseEndpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ section: preview.section, action: "apply", variantId: preview.variantId }),
+        body: JSON.stringify(draft.kind === "style" ? { styleId: draft.styleId } : { section: draft.section, variantId: draft.variantId }),
       });
       const data = (await res.json()) as {
         ok?: boolean;
         error?: string;
         layoutConfig?: LayoutConfig;
+        themeConfig?: ThemeConfig;
         sectionHistory?: SectionHistoryMap;
       };
       if (!res.ok || !data.ok) {
-        setStatusMsg({ kind: "error", text: data.error ?? "Failed to apply section variant." });
+        setPublishError(data.error ?? "Could not publish this change.");
         return;
       }
-      applyServerUpdate({ layoutConfig: data.layoutConfig, sectionHistory: data.sectionHistory });
-      setStatusMsg({ kind: "info", text: `Updated ${SECTION_TITLE[preview.section]} to ${preview.label}.` });
-      setPreview(null);
+      if (draft.kind === "style" && data.layoutConfig) setOriginalLayoutConfig(data.layoutConfig);
+      applyServerUpdate(data);
+      closePreview();
+      setStatusMsg({ kind: "info", text: `Published: ${draftTitle(draft)}.` });
     } catch {
-      setStatusMsg({ kind: "error", text: "Network error while saving section variant." });
+      setPublishError("Network error. Nothing was published.");
     } finally {
       setBusyKey(null);
     }
-  };
-
-  const handleSelectVariant = async (section: SectionKey, nextId: string) => {
-    if (!nextId || nextId === layoutConfig[section]) return;
-    const meta = describeVariant(nextId, section);
-    setPreview({ section, variantId: nextId, label: meta.label, description: meta.description, tried: [nextId] });
   };
 
   const handleUndo = async (section: SectionKey) => {
@@ -276,7 +233,6 @@ export function SectionControlsPanel(props: Props) {
       };
       if (res.ok && data.ok) {
         applyServerUpdate({ layoutConfig: data.layoutConfig, sectionHistory: data.sectionHistory });
-        setPreview(null);
         setStatusMsg({ kind: "info", text: `Undid last change on ${SECTION_TITLE[section]}.` });
       } else {
         setStatusMsg({ kind: "error", text: data.error ?? "Nothing to undo." });
@@ -303,7 +259,6 @@ export function SectionControlsPanel(props: Props) {
       };
       if (res.ok && data.ok) {
         applyServerUpdate({ layoutConfig: data.layoutConfig, sectionHistory: data.sectionHistory });
-        setPreview(null);
         setStatusMsg({ kind: "info", text: `Reset ${SECTION_TITLE[section]} to its original variant.` });
       } else {
         setStatusMsg({ kind: "error", text: data.error ?? "Could not reset section." });
@@ -331,78 +286,23 @@ export function SectionControlsPanel(props: Props) {
     }
   };
 
-  const handleApplyStyle = async (styleId: string) => {
-    setBusyKey(`style:${styleId}`);
-    setStatusMsg(null);
-    try {
-      const res = await fetch(chooseEndpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ styleId, preview: false }),
-      });
-      const data = (await res.json()) as {
-        ok?: boolean;
-        error?: string;
-        themeConfig?: ThemeConfig;
-        layoutConfig?: LayoutConfig;
-      };
-      if (res.ok && data.ok) {
-        applyServerUpdate({ themeConfig: data.themeConfig, layoutConfig: data.layoutConfig });
-        setOriginalLayoutConfig(data.layoutConfig ?? originalLayoutConfig);
-        setPreview(null);
-        setStatusMsg({ kind: "info", text: `Switched page style to "${styleId}".` });
-      } else {
-        setStatusMsg({ kind: "error", text: data.error ?? "Could not apply style." });
-      }
-    } catch {
-      setStatusMsg({ kind: "error", text: "Network error while updating style." });
-    } finally {
-      setBusyKey(null);
-    }
-  };
-
-  const handleFullShuffle = async () => {
-    setBusyKey("full-shuffle");
-    setStatusMsg(null);
-    try {
-      const res = await fetch(fullShuffleEndpoint, { method: "POST" });
-      const data = (await res.json()) as {
-        ok?: boolean;
-        error?: string;
-        layoutConfig?: LayoutConfig;
-        themeConfig?: ThemeConfig;
-      };
-      if (res.ok && data.ok) {
-        if (data.layoutConfig) setOriginalLayoutConfig(data.layoutConfig);
-        setSectionHistory({});
-        applyServerUpdate({ layoutConfig: data.layoutConfig, themeConfig: data.themeConfig, sectionHistory: {} });
-        setPreview(null);
-        setStatusMsg({ kind: "info", text: "Full-page shuffle complete (locked sections preserved)." });
-      } else {
-        setStatusMsg({ kind: "error", text: data.error ?? "Could not shuffle page." });
-      }
-    } finally {
-      setBusyKey(null);
-    }
-  };
-
   return (
     <div className="space-y-6 rounded-xl border border-hairline bg-card p-5">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-4">
         <div>
           <h3 className="text-base font-semibold text-ink">Page Style &amp; Section Layout Controls</h3>
           <p className="text-xs text-mute">
-            Shuffle or pick individual section variants safely without disturbing your other sections or copy.
+            Pick or shuffle any layout and see it on the real page first. Nothing changes for visitors until you press Publish.
           </p>
         </div>
         <button
           type="button"
-          onClick={handleFullShuffle}
-          disabled={busyKey === "full-shuffle"}
+          onClick={() => setShuffling(true)}
+          disabled={busyKey !== null}
           className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-hairline bg-bg px-3.5 py-2 text-xs font-semibold text-ink transition hover:border-accent"
         >
           <Sparkles className="size-4 text-accent" aria-hidden="true" />
-          {busyKey === "full-shuffle" ? "Shuffling…" : "Shuffle unlocked page"}
+          Shuffle unlocked page
         </button>
       </div>
 
@@ -454,7 +354,7 @@ export function SectionControlsPanel(props: Props) {
                 key={s.id}
                 type="button"
                 disabled={busyKey !== null}
-                onClick={() => handleApplyStyle(s.id)}
+                onClick={() => startPreview({ kind: "style", styleId: s.id })}
                 className={`min-h-[44px] rounded-xl border p-3 text-left transition ${
                   active ? "border-accent bg-accent/5 ring-1 ring-accent/40" : "border-hairline bg-bg hover:border-hairline-strong"
                 }`}
@@ -475,63 +375,32 @@ export function SectionControlsPanel(props: Props) {
         </div>
       </div>
 
-      {/* Live Preview Panel */}
-      {preview && previewResolved && (
-        <div className="space-y-3 rounded-xl border-2 border-accent/50 bg-bg p-4 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-accent">
-                Live Preview · {SECTION_TITLE[preview.section]}
-              </span>
-              <h4 className="text-sm font-semibold text-ink">
-                {preview.label} ({preview.variantId})
-              </h4>
-              <p className="text-xs text-mute">{preview.description}</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={handleApplyPreview}
-                disabled={busyKey !== null}
-                className="min-h-[44px] rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-accent-ink hover:opacity-90"
-              >
-                {busyKey === `apply:${preview.section}` ? "Applying…" : "Apply"}
-              </button>
-              <button
-                type="button"
-                onClick={() => handleShufflePreview(preview.section, preview.tried)}
-                disabled={busyKey !== null}
-                className="min-h-[44px] rounded-lg border border-hairline bg-card px-3 py-2 text-xs font-semibold text-ink hover:border-accent"
-              >
-                Try another
-              </button>
-              <button
-                type="button"
-                onClick={() => setPreview(null)}
-                className="min-h-[44px] rounded-lg border border-hairline bg-card px-3 py-2 text-xs text-mute hover:text-ink"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-
-          <div
-            data-pro-theme={themeConfig.styleId ? "true" : undefined}
-            data-pro-style={themeConfig.styleId || undefined}
-            data-btn={themeConfig.buttonStyle}
-            data-type={themeConfig.typeStyle}
-            data-surface={themeConfig.surface}
-            style={themeVars as CSSProperties}
-            className="max-h-[420px] overflow-auto rounded-lg border border-hairline bg-bg"
-          >
-            <RenderSection
-              name={preview.section}
-              variantId={preview.variantId}
-              content={previewResolved.content[preview.section]}
-              ctx={previewResolved.ctx}
-            />
-          </div>
-        </div>
+      {draft && (
+        <LayoutPreviewDrawer
+          title={draftTitle(draft)}
+          description={draft.kind === "section" ? describeVariant(draft.variantId, draft.section).description : PRO_STYLES.find((s) => s.id === draft.styleId)?.summary ?? ""}
+          draft={draft}
+          partnerId={props.mode === "admin" ? props.partnerId : undefined}
+          busy={busyKey === "publish"}
+          error={publishError}
+          onPublish={handlePublish}
+          onClose={closePreview}
+          onNext={draft.kind === "section" ? () => shuffleSection(draft.section, trials) : undefined}
+          onBack={trials.length > 1 ? () => setTrials((t) => t.slice(0, -1)) : undefined}
+        />
+      )}
+      {shuffling && (
+        <ShufflePreview
+          partnerId={props.mode === "admin" ? props.partnerId : undefined}
+          name={props.mode === "admin" ? props.partnerName : undefined}
+          onClose={() => setShuffling(false)}
+          onPublished={(data) => {
+            setShuffling(false);
+            if (data.layoutConfig) setOriginalLayoutConfig(data.layoutConfig);
+            applyServerUpdate({ layoutConfig: data.layoutConfig, themeConfig: data.themeConfig, sectionHistory: {} });
+            setStatusMsg({ kind: "info", text: "Published the new page. Locked sections were kept." });
+          }}
+        />
       )}
 
       {/* Per-Section Controls */}
@@ -575,7 +444,7 @@ export function SectionControlsPanel(props: Props) {
                     aria-label={`Choose variant for ${SECTION_TITLE[section]}`}
                     value={currentId}
                     disabled={available.length <= 1 || busyKey !== null}
-                    onChange={(e) => handleSelectVariant(section, e.target.value)}
+                    onChange={(e) => startPreview({ kind: "section", section, variantId: e.target.value })}
                     className="min-h-[44px] rounded-lg border border-hairline bg-card px-2.5 py-1.5 text-xs text-ink"
                   >
                     {section === "hero" && findImageHero(currentId) && (
@@ -600,7 +469,7 @@ export function SectionControlsPanel(props: Props) {
                   <button
                     type="button"
                     disabled={available.length <= 1 || busyKey !== null}
-                    onClick={() => handleShufflePreview(section, [])}
+                    onClick={() => shuffleSection(section)}
                     className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-hairline bg-card px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-accent disabled:opacity-40"
                   >
                     <Shuffle className="size-3.5" aria-hidden="true" />

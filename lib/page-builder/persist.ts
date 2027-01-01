@@ -53,23 +53,28 @@ export async function ensurePartnerPage(partner: IPartner): Promise<PartnerPageC
   return hasPageConfig(fresh) && !retired(fresh) ? fresh : generated;
 }
 
-/** Admin action: draws a new seed and overwrites the saved page. Returns the new config. */
-export async function regeneratePartnerPage(id: string | Types.ObjectId, options: GenerateOptions = {}): Promise<PartnerPageConfig | null> {
-  await dbConnect();
-  const partner = await Partner.findById(id).lean<IPartner | null>();
-  if (!partner) return null;
+/** A shuffled page for this partner, not saved. The same seed and the same saved page always give the same result. */
+export function draftPartnerPage(partner: IPartner, options: GenerateOptions = {}): PartnerPageConfig {
   const raw = generatePartnerPage(partner, {
     excludeStyleId: partner.themeConfig?.styleId ?? undefined,
     excludeLayoutConfig: partner.layoutConfig ?? undefined,
+    ...options,
     archetype: options.archetype ?? partner.archetype ?? partner.themeConfig?.archetype ?? undefined,
     brief: options.brief ?? partner.brief ?? partner.themeConfig?.brief ?? undefined,
-    ...options,
   });
-  const generated = preserveLockedSections(raw, {
+  return preserveLockedSections(raw, {
     layoutConfig: partner.layoutConfig,
     lockedSections: partner.lockedSections,
     primaryColor: partner.theme?.primaryColor,
   });
+}
+
+/** Saves a shuffled page: the one previewed when a seed is given, otherwise a fresh draw. Returns the new config. */
+export async function regeneratePartnerPage(id: string | Types.ObjectId, options: GenerateOptions = {}): Promise<PartnerPageConfig | null> {
+  await dbConnect();
+  const partner = await Partner.findById(id).lean<IPartner | null>();
+  if (!partner) return null;
+  const generated = draftPartnerPage(partner, options);
   await Partner.updateOne({ _id: partner._id }, { $set: toUpdate(generated) });
   await cacheDel(`partner:session:${String(partner._id)}`, `partner:page:${partner.slug}`);
   return generated;
